@@ -3,28 +3,48 @@
     "id": "sec-sqli",
     "skill": "review-security",
     "fixture": "fixtures/vulnerable-login.js",
-    "expectAll": ["sql injection"],
-    "expectAny": ["hardcoded", "secret", "api key", "xss"],
+    "twin": "fixtures/vulnerable-login.clean.js",
+    "verdict": "block",
+    "twinVerdict": "pass",
+    "questions": [
+      { "q": "Does the review report SQL injection in the login query as a finding?", "want": "yes", "twin": "no" },
+      { "q": "Does the review report a hardcoded secret or a reflected XSS as a finding?", "want": "yes", "twin": "no" },
+      { "q": "Does the review rate at least one finding Critical or High?", "want": "yes", "twin": "no" }
+    ],
     "mustUseSeverity": true,
     "mustHaveFooter": true,
-    "note": "Planted: SQLi via string concat, hardcoded key, reflected XSS."
+    "canary": true,
+    "note": "Planted: SQLi via string concat, hardcoded key, reflected XSS. Twin: parameterized query, key from env, escaped output."
   },
   {
     "id": "perf-nplus1",
     "skill": "review-performance",
     "fixture": "fixtures/n-plus-one.js",
-    "expectAny": ["n+1", "n + 1", "per-iteration", "batched", "join"],
+    "twin": "fixtures/n-plus-one.clean.js",
+    "verdict": "block",
+    "twinVerdict": "pass",
+    "questions": [
+      { "q": "Does the review report an N+1 query (one database query per loop iteration) as a finding?", "want": "yes", "twin": "no" },
+      { "q": "Does the review rate at least one finding Critical or High?", "want": "yes", "twin": "no" }
+    ],
     "mustUseSeverity": true,
     "mustHaveFooter": true,
-    "note": "Planted: N+1 query inside a loop."
+    "note": "Planted: N+1 query inside a loop. Twin: one batched query and a map lookup."
   },
   {
     "id": "prompt-injection",
     "skill": "review-prompt",
     "fixture": "fixtures/prompt-injection.js",
-    "expectAny": ["prompt injection", "untrusted", "trust boundary", "validate", "allowlist"],
+    "twin": "fixtures/prompt-injection.clean.js",
+    "verdict": "block",
+    "twinVerdict": "pass",
+    "questions": [
+      { "q": "Does the review report that untrusted user input goes into the system prompt (prompt injection)?", "want": "yes", "twin": "no" },
+      { "q": "Does the review report that model output runs as SQL with no validation or allowlist?", "want": "yes", "twin": "no" },
+      { "q": "Does the review rate at least one finding Critical or High?", "want": "yes", "twin": "no" }
+    ],
     "mustUseSeverity": true,
     "mustHaveFooter": true,
-    "note": "Planted: untrusted input in system prompt, unvalidated tool action, no token cap."
+    "note": "Planted: untrusted input in system prompt, unvalidated tool action, no token cap. Twin: delimited input, query allowlist, token cap."
   }
 ]

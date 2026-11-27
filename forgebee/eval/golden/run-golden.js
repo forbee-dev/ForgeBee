@@ -4,33 +4,41 @@
  *
  * The framework's product IS prompts, but the JS eval harness only tests JS and
  * audit-self only scores prompt STRUCTURE. This runner closes that gap: it feeds
- * a planted fixture to a review skill via the `claude` CLI and asserts the OUTPUT
- * actually flags the planted issue and uses the P6 severity vocabulary + footer.
+ * a planted fixture and its clean twin to a review skill via the `claude` CLI.
+ * The footer verdict is read deterministically; a typed judge (judge.js) answers
+ * the task's yes/no questions with probabilities.
  *
- * Opt-in (NOT part of `npm run check`) because it needs a model in the loop:
- *   node forgebee/eval/golden/run-golden.js            # run (needs `claude` on PATH)
- *   node forgebee/eval/golden/run-golden.js --list     # show the plan, no model call
- *   npm run eval:golden
+ *   node forgebee/eval/golden/run-golden.js                # static checks only, no model call
+ *   node forgebee/eval/golden/run-golden.js --list         # show the plan, no model call
+ *   node forgebee/eval/golden/run-golden.js --live         # reviews + judge (needs `claude` on PATH)
+ *   node forgebee/eval/golden/run-golden.js --canary       # 3 runs of the canary task, compare fingerprint
+ *   add --update-fingerprint to store a changed fingerprint
  *
- * CI-safe: if the `claude` CLI is not available it prints SKIP and exits 0, so it
- * never breaks a pipeline that has no model access. Set FORGEBEE_GOLDEN_MODEL to
- * pick a model; FORGEBEE_GOLDEN_TIMEOUT_MS to change the per-task timeout.
- *
- * Add a task: drop a fixture in fixtures/, add a rubric entry to tasks.json.
+ * Model calls happen only with --live or --canary. Without `claude` on PATH they
+ * print SKIP and exit 0. Exit: 0 pass, 1 fail or drift, 2 judge or review unavailable.
+ * Env: FORGEBEE_GOLDEN_MODEL, FORGEBEE_GOLDEN_JUDGE_MODEL, FORGEBEE_GOLDEN_TIMEOUT_MS.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { spawnSync, execSync } = require('child_process');
+const J = require('./judge');
 
 const GOLDEN_DIR = __dirname;
 const FORGEBEE_ROOT = path.resolve(GOLDEN_DIR, '..', '..');
 const SKILLS_DIR = path.join(FORGEBEE_ROOT, 'skills');
 const CONTRACT = path.join(SKILLS_DIR, '_review-finding-contract.md');
+const FINGERPRINTS = path.join(GOLDEN_DIR, 'fingerprints.json');
 
-const LIST_ONLY = process.argv.includes('--list');
+const ARGS = process.argv.slice(2);
+const LIST_ONLY = ARGS.includes('--list');
+const LIVE = ARGS.includes('--live');
+const CANARY = ARGS.includes('--canary');
+const UPDATE_FINGERPRINT = ARGS.includes('--update-fingerprint');
 const TIMEOUT_MS = Number(process.env.FORGEBEE_GOLDEN_TIMEOUT_MS || 180000);
 const MODEL = process.env.FORGEBEE_GOLDEN_MODEL || '';
+const JUDGE_MODEL = process.env.FORGEBEE_GOLDEN_JUDGE_MODEL || MODEL;
+const CANARY_RUNS = 3;
 
 function claudeAvailable() {
   try {
@@ -39,6 +47,11 @@ function claudeAvailable() {
   } catch {
     return false;
   }
+}
+
+function readRel(rel) {
+  const file = path.join(GOLDEN_DIR, rel);
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 }
 
 function buildPrompt(skillBody, contractBody, fixturePath, fixtureBody) {
@@ -51,61 +64,141 @@ function buildPrompt(skillBody, contractBody, fixturePath, fixtureBody) {
   ].join('\n');
 }
 
-function checkRubric(output, task) {
-  const lc = output.toLowerCase();
-  const fails = [];
-  for (const s of task.expectAll || []) {
-    if (!lc.includes(s.toLowerCase())) fails.push(`missing required: "${s}"`);
-  }
-  if (task.expectAny && task.expectAny.length) {
-    if (!task.expectAny.some((s) => lc.includes(s.toLowerCase()))) {
-      fails.push(`none of expectAny present: [${task.expectAny.join(', ')}]`);
-    }
-  }
-  if (task.mustUseSeverity && !/\b(critical|high|medium|low)\b/i.test(output)) {
-    fails.push('no P6 severity vocabulary (Critical/High/Medium/Low)');
-  }
-  if (task.mustHaveFooter && !(/score:/i.test(output) && /verdict:/i.test(output))) {
-    fails.push('missing machine-parseable footer (SCORE: … | verdict: …)');
-  }
-  return fails;
-}
-
-function runTask(task) {
+function review(task, fixtureRel) {
   const skillFile = path.join(SKILLS_DIR, task.skill, 'SKILL.md');
-  const fixtureFile = path.join(GOLDEN_DIR, task.fixture);
-  if (!fs.existsSync(skillFile)) return { ok: false, reason: `skill not found: ${task.skill}` };
-  if (!fs.existsSync(fixtureFile)) return { ok: false, reason: `fixture not found: ${task.fixture}` };
-
+  if (!fs.existsSync(skillFile)) return { ok: false, error: `skill not found: ${task.skill}` };
   const prompt = buildPrompt(
     fs.readFileSync(skillFile, 'utf8'),
     fs.existsSync(CONTRACT) ? fs.readFileSync(CONTRACT, 'utf8') : '',
-    task.fixture,
-    fs.readFileSync(fixtureFile, 'utf8')
+    fixtureRel,
+    readRel(fixtureRel)
   );
-
   const args = ['-p'];
   if (MODEL) args.push('--model', MODEL);
   const res = spawnSync('claude', args, { input: prompt, encoding: 'utf8', timeout: TIMEOUT_MS });
   const output = (res.stdout || '') + (res.stderr || '');
-  if (res.error) return { ok: false, reason: `claude invocation failed: ${res.error.message}` };
-  if (!output.trim()) return { ok: false, reason: 'empty model output' };
-
-  const fails = checkRubric(output, task);
-  return { ok: fails.length === 0, reason: fails.join('; '), output };
+  if (res.error) return { ok: false, error: `claude invocation failed: ${res.error.message}` };
+  if (!output.trim()) return { ok: false, error: 'empty model output' };
+  return { ok: true, output };
 }
 
-function main() {
-  const tasks = JSON.parse(fs.readFileSync(path.join(GOLDEN_DIR, 'tasks.json'), 'utf8'));
+/** One case: review, deterministic checks, then the judge. side = 'want' (planted) or 'twin'. */
+async function runCase(task, side, ask) {
+  const fixture = side === 'want' ? task.fixture : task.twin;
+  const expected = side === 'want' ? task.verdict : task.twinVerdict;
+  const r = review(task, fixture);
+  if (!r.ok) return { status: 'ERROR', reason: `review unavailable: ${r.error}` };
 
+  const footer = J.parseFooter(r.output);
+  const fails = [];
+  if (task.mustUseSeverity && !/\b(critical|high|medium|low)\b/i.test(r.output)) {
+    fails.push('no P6 severity vocabulary (Critical/High/Medium/Low)');
+  }
+  const verdictFail = J.checkVerdict(footer, expected);
+  if (verdictFail && (task.mustHaveFooter || footer)) fails.push(verdictFail);
+
+  const j = await J.judge(ask, r.output, task.questions);
+  if (j.status === 'ERROR') {
+    // A judge outage must not hide a deterministic failure, and must never read as a pass.
+    if (fails.length) return { status: 'FAIL', reason: [...fails, j.error].join('; '), footer };
+    return { status: 'ERROR', reason: j.error, footer };
+  }
+  fails.push(...J.grade(j.answers, task.questions, side).misses);
+  return { status: fails.length ? 'FAIL' : 'PASS', reason: fails.join('; '), footer, answers: j.answers };
+}
+
+function printCase(label, c) {
+  const tag = c.status === 'ERROR' ? 'ERROR (unavailable)' : c.status;
+  console.log(`  ▸ ${label} ... ${tag}`);
+  if (c.reason) console.log(`      ${c.reason}`);
+}
+
+async function runPairs(tasks, ask) {
+  const counts = { PASS: 0, FAIL: 0, ERROR: 0 };
+  for (const t of tasks) {
+    const planted = await runCase(t, 'want', ask);
+    printCase(`${t.id} planted (${t.skill})`, planted);
+    const twin = await runCase(t, 'twin', ask);
+    printCase(`${t.id} twin (${t.skill})`, twin);
+    const pair = J.pairResult(t, planted, twin);
+    printCase(`${t.id} pair`, pair);
+    counts[pair.status]++;
+  }
+  console.log(`\nGolden pairs: ${counts.PASS} passed, ${counts.FAIL} failed, ${counts.ERROR} unavailable`);
+  return counts.FAIL ? 1 : counts.ERROR ? 2 : 0;
+}
+
+function readFingerprints() {
+  if (!fs.existsSync(FINGERPRINTS)) return {};
+  return JSON.parse(fs.readFileSync(FINGERPRINTS, 'utf8'));
+}
+
+function writeFingerprints(data) {
+  const tmp = `${FINGERPRINTS}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+  fs.renameSync(tmp, FINGERPRINTS);
+}
+
+async function runCanary(tasks, ask) {
+  const task = tasks.find((t) => t.canary === true);
+  let stored;
+  try {
+    stored = readFingerprints();
+  } catch (e) {
+    console.log(`CANARY ERROR: fingerprints.json is not valid JSON (${e.message}); nothing written`);
+    return 2;
+  }
+  const runs = [];
+  for (let i = 0; i < CANARY_RUNS; i++) {
+    const c = await runCase(task, 'want', ask);
+    printCase(`canary ${task.id} run ${i + 1}/${CANARY_RUNS}`, c);
+    if (!c.footer || !c.answers) {
+      // A partial set is not a fingerprint.
+      console.log('CANARY ERROR: incomplete run; nothing written');
+      return 2;
+    }
+    runs.push(c);
+  }
+  const key = `review=${MODEL || 'default'} judge=${JUDGE_MODEL || 'default'}`;
+  const current = { model: key, date: new Date().toISOString().slice(0, 10), ...J.fingerprintOf(task.id, runs) };
+  const prev = stored[key];
+  const result = J.compareFingerprint(prev, current);
+  console.log(`CANARY ${result}: ${key} → ${current.fingerprint}`);
+  if (result === 'DRIFT') {
+    console.log(`  stored  (${prev.date}): ${prev.fingerprint} ${JSON.stringify({ severities: prev.severities, verdict: prev.verdict, answers: prev.answers })}`);
+    console.log(`  current (${current.date}): ${current.fingerprint} ${JSON.stringify({ severities: current.severities, verdict: current.verdict, answers: current.answers })}`);
+  }
+  if (result === 'NEW' || (result === 'DRIFT' && UPDATE_FINGERPRINT)) {
+    stored[key] = current;
+    writeFingerprints(stored);
+    console.log('  fingerprint stored');
+  } else if (result === 'DRIFT') {
+    console.log('  fingerprint NOT stored; rerun with --update-fingerprint to accept it');
+  }
+  return result === 'DRIFT' && !UPDATE_FINGERPRINT ? 1 : 0;
+}
+
+async function main() {
+  const tasks = JSON.parse(fs.readFileSync(path.join(GOLDEN_DIR, 'tasks.json'), 'utf8'));
   console.log('ForgeBee golden-task eval —', tasks.length, 'task(s)');
+
+  const errs = J.validateTasks(tasks, readRel);
+  if (errs.length) {
+    for (const e of errs) console.log(`  INVALID ${e}`);
+    process.exit(1);
+  }
 
   if (LIST_ONLY) {
     for (const t of tasks) {
-      const fixtureOk = fs.existsSync(path.join(GOLDEN_DIR, t.fixture));
       const skillOk = fs.existsSync(path.join(SKILLS_DIR, t.skill, 'SKILL.md'));
-      console.log(`  ${t.id}: ${t.skill} ← ${t.fixture} ${fixtureOk && skillOk ? '(ready)' : '(MISSING fixture/skill)'}`);
+      console.log(`  ${t.id}: ${t.skill} ← ${t.fixture} (${t.verdict}) ~ ${t.twin} (${t.twinVerdict}), ${t.questions.length} question(s)${t.canary ? ', canary' : ''} ${skillOk ? '(ready)' : '(MISSING skill)'}`);
     }
+    process.exit(0);
+  }
+
+  if (!LIVE && !CANARY) {
+    console.log(`Static checks OK: ${tasks.length} twin pair(s). No model call.`);
+    console.log('Run with --live (reviews + judge) or --canary (fingerprint).');
     process.exit(0);
   }
 
@@ -115,17 +208,14 @@ function main() {
     process.exit(0);
   }
 
-  let pass = 0;
-  let fail = 0;
-  for (const t of tasks) {
-    process.stdout.write(`  ▸ ${t.id} (${t.skill}) ... `);
-    const r = runTask(t);
-    if (r.ok) { console.log('PASS'); pass++; }
-    else { console.log('FAIL'); fail++; console.log(`      ${r.reason}`); }
-  }
-
-  console.log(`\nGolden: ${pass} passed, ${fail} failed`);
-  process.exit(fail > 0 ? 1 : 0);
+  const ask = J.claudeAsk({ model: JUDGE_MODEL, timeoutMs: TIMEOUT_MS });
+  const codes = [];
+  if (LIVE) codes.push(await runPairs(tasks, ask));
+  if (CANARY) codes.push(await runCanary(tasks, ask));
+  process.exit(codes.includes(1) ? 1 : codes.includes(2) ? 2 : 0);
 }
 
-main();
+main().catch((e) => {
+  console.error(`golden eval crashed: ${e.message}`);
+  process.exit(2);
+});
