@@ -14,6 +14,7 @@
     "check:drift": "node scripts/check-drift.js --strict",
     "check:leaks": "node scripts/leak-scan.js",
     "check:version": "bash scripts/bump-version.sh --check",
+    "check:freshness": "node scripts/check-freshness.js",
     "check:opencode": "node opencode/test-install-opencode.js",
     "eval": "node forgebee/eval/harness/run.js",
     "eval:golden": "node forgebee/eval/golden/run-golden.js",

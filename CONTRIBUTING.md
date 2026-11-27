@@ -121,6 +121,10 @@ block and are exempt.
 `leak-scan.js`: 0 clean, 1 hits, 2 usage or environment error. Print the location and rule
 only. Never print a matched secret.
 
+### Freshness
+
+`scripts/freshness.json` lists a review date for each file in `forgebee/rules/`, `forgebee/references/`, and `forgebee/skills/_*.md`. Run `npm run check:freshness` to list files that are missing from the manifest or older than 180 days. It only reports and exits 0. It is not part of `npm run check`. After you review a file, run `node scripts/check-freshness.js --reviewed <path>`. Add a new covered file to the manifest.
+
 ## Model-tier policy
 
 Assign `model` by task shape, not by who dispatches the agent:
@@ -148,7 +152,8 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 
 ```bash
 npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
-npm run eval:golden  # optional, needs `claude` on PATH — prompt-output regression
+npm run eval:golden  # optional, static checks only, no model call
+npm run eval:golden -- --live  # optional, reviews + judge, needs `claude` on PATH
 ```
 
 `npm run check` must be green. CI runs the aggregate via `.github/workflows/check.yml`

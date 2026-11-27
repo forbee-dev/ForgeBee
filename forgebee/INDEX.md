@@ -23,7 +23,7 @@
 | Focused single-dimension review | `/review` (or specific: `/security`, `/perf`, etc.) |
 | Bug with a clear cause | `/debug` → `debugger-detective` |
 | Bug with unclear cause | `/investigate` (forensic case file) → handoff to `debugger-detective` |
-| Stress-test a plan or design | `/elicit pre-mortem` (or any of 18 methods) |
+| Stress-test a plan or design | `/elicit pre-mortem` (or any of 22 methods) |
 | Plan a feature (no code yet) | `/plan` (BMAD-style phased) or `/idea` (validation + MVP) |
 | Architecture decision with trade-offs | `/architect` |
 | Marketing / content / growth | `/growth` (orchestrator) or `/content` (single piece) |

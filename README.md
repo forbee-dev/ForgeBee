@@ -474,7 +474,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | `checkpoint` | `PreCompact` | Saves the active pipeline phase before compaction |
 | `audit-trail` | `PreToolUse` (Agent), `Stop` | Append-only JSONL log of dispatches (agent, model, effort) and session events |
 | `permission-denied-logger` | `PermissionDenied` | Logs classifier denials to the audit trail |
-| `notification` | `Notification` | Desktop notification when Claude needs you |
+| `notification` | `Notification` | Desktop notification when Claude needs you. Quiet hours and a per-session cap limit it |
 
 **Continuous learning**
 
@@ -486,6 +486,30 @@ All review skills share one contract: review the whole branch, read the callers 
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
 | `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome |
+
+### Status line (optional)
+
+`session-load` writes `.claude/session-cache/statusline.json` at session start. `forgebee/tools/statusline.js` prints one line from that file: pending instincts, dead hooks, and gate rows to label. It reads only the cache. It runs no git and no network call.
+
+A plugin cannot set `statusLine`. Run `forgebee-setup`, or copy the script yourself:
+
+```bash
+cp forgebee/tools/statusline.js ~/.claude/forgebee-statusline.js
+```
+
+Add this to your `settings.json`. Copy the script again after a plugin update.
+
+```json
+"statusLine": { "type": "command", "command": "node ~/.claude/forgebee-statusline.js" }
+```
+
+### Notification settings
+
+| Variable | Default | Effect |
+|:---------|:--------|:-------|
+| `FORGEBEE_QUIET_HOURS` | unset | Local-time window, for example `22-08` or `22:30-07:00`. It can wrap midnight. No notification shows inside it. An invalid value turns it off |
+| `FORGEBEE_NOTIFY_MAX` | `10` | Maximum notifications for each session. An invalid value uses `10` |
+| `FORGEBEE_NOTIFY_DRY` | unset | Set to `1` to print the notification and not show it |
 
 ---
 
@@ -552,7 +576,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, and version checks, plus 17 eval scenarios for the hooks. `npm run eval:golden` feeds planted defects to the review skills and checks that they find them.
+It tests itself: `npm run check` runs the index, reference, agent-contract, and version checks, plus 17 eval scenarios for the hooks. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>
