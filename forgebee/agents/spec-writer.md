@@ -90,6 +90,7 @@ You receive: the ticket or prompt text, the goal and outcome the orchestrator ex
 4. Model tier per workstream: `mechanical`, `implement`, or `design`.
 5. No scope the goal does not need (P3). No workstream for tests or security unless the change adds a code path a real suite can cover, or touches auth, payments, user data, or untrusted input.
 6. Follow P7 — Lean Output. No preamble, no recap.
+7. Tests by risk, not per criterion. Use the test scope from the handoff; if none came, propose one and state the count. No automated test for markup, styles, copy, or config: give those criteria a manual verify line. Do not add criteria the goal does not need.
 
 ## Never
 

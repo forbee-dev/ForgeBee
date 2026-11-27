@@ -53,7 +53,7 @@ Do this yourself. A research agent costs a fresh session, and the spec-writer wo
 | Tier | Blast radius | Build agents | Spec |
 |---|---|---|---|
 | **Direct** | 1–2 files, change clear | **0–1** | Inline, in chat |
-| **Small** | 3–6 files, one concern | **1** | `spec-writer` |
+| **Small** | 3–6 files, one concern | **1** | You write it, as a file |
 | **Medium** | 7–15 files, or 2 concerns | **2–3** | `spec-writer` |
 | **Large** | 15+ files | **3–5** | `spec-writer` |
 
@@ -73,7 +73,11 @@ No such unknown → skip the grill. Never ask what the code can answer.
 
 **Direct tier:** write the spec inline in chat: goal, outcome, rejected claims, the change (file + what), acceptance criteria with a verify line each.
 
-**Small and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, and the grill answers. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
+**Small tier:** you did the research in Step 2, so write the spec yourself, with the same sections, to `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A spec agent would re-derive what you know.
+
+**Test scope (all tiers):** before the spec, state the tests by risk and their count: new logic with branches, a regression risk on live output, one E2E per real browser behavior. No test for markup, styles, copy, or config. Acceptance criteria that are not tests get a manual verify line.
+
+**Medium and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, the grill answers, and the test scope. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
 
 Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria. **Wait for approval.** Changes requested → update the spec, show it again.
 
