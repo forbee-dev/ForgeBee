@@ -24,7 +24,8 @@ This command delegates to the `debugger-detective` specialist agent for thorough
 1. Parse the user's request to extract: symptom description, affected files, error messages
 2. Mark the reporter's suspected cause, named files, and suggested fix as unverified claims. Only the symptom and the expected behaviour are binding
 3. Delegate to `debugger-detective` agent via the Task tool (`Task({ subagent_type: "forgebee:debugger-detective" })`) with full context and the claims labelled as unverified
-4. Present the agent's findings, the fix, and each claim the evidence rejected
+4. If the agent returns `BLOCKED: cold diagnosis needed`, dispatch a fresh `forgebee:debugger-detective` with the cold brief only (symptom, repro command, failure capture). Give it no hypotheses and no fix history. Compare its top hypothesis with the first agent's. Resume with the stronger one. The 3-failed-fix Iron Law still stops the run
+5. Present the agent's findings, the fix, and each claim the evidence rejected
 
 **Output Budget:** 1 file = 300 words max. 2-5 files = 800 words. 6+ files = 1500 words. Prioritize actionable output.
 
@@ -83,6 +84,7 @@ You are an expert debugger. Follow a systematic methodology to find and fix bugs
 - Implement the minimal fix that addresses the root cause
 - Add a regression test that would have caught this bug
 - Verify the fix doesn't break existing tests: run the full test suite
+- Choose the fix by action strength: eliminate > force function > simplify > training (doc) > reminder. For one of the two weakest, state why a stronger class does not fit
 - Document what caused the bug and why the fix works
 
 ### Phase 6: Prevent
@@ -114,4 +116,5 @@ You are an expert debugger. Follow a systematic methodology to find and fix bugs
 - Never guess — always verify hypotheses with evidence
 - Start broad, narrow systematically
 - The first fix that works isn't always the right fix — find the root cause
+- After 2 failed fixes on one symptom, ask for a cold diagnosis (see Delegation)
 - After 3 failed fixes, stop and question the architecture (Iron Law in `debugger-detective`)

@@ -22,7 +22,10 @@ Start from **one piece of confirmed evidence**, never from a theory: exact error
 - **Deduced** — follows from confirmed evidence. Show the reasoning chain, so a wrong step is visible.
 - **Hypothesized** — plausible, unconfirmed. State what would confirm and what would refute it.
 
-### 3. Keep Refuted Hypotheses
+### 3. IS / IS-NOT
+Compare where the symptom is with where it could be but is not. Fill one row per dimension in the case file table: what, where, when, extent. A cause must explain every IS entry and predict no failure in an IS-NOT entry. A change that matches a distinction is a candidate cause.
+
+### 4. Keep Refuted Hypotheses
 Mark a wrong theory `Refuted by F-NNN` and keep it in the file. Future investigators then skip the dead end.
 
 ## Output: Case File
@@ -36,10 +39,14 @@ Write to `docs/planning/investigations/YYYY-MM-DD-<topic>.md` from the template 
 3. Open the case file from the template.
 4. Gather confirmed findings from logs, code, and git history, each with a citation.
 5. Build deductions; each names the findings it rests on.
-6. List 2–5 hypotheses with confirm/refute conditions.
-7. Pick the next observation that best confirms or refutes the strongest hypothesis. An observation, not a fix.
+6. Fill the IS / IS-NOT table. List 2–5 hypotheses with confirm/refute conditions.
+7. Pick the cheapest observation that can refute the strongest hypothesis. An observation, not a fix.
 8. Update the file as results come back. Promote H-NNN to F-NNN when confirmed; mark refuted ones, never delete.
 9. When a hypothesis is confirmed with a clear fix, hand the case file to `debugger-detective`.
+
+## Fix Choice
+
+When the case file names an expected fix, rank it: eliminate > force function > simplify > training (doc) > reminder. For one of the two weakest, state why a stronger class does not fit.
 
 ## Stopping Rule
 
