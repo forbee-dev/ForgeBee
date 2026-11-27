@@ -47,7 +47,13 @@ try {
     const r = run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'yes do it' });
     const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
     assert.ok(ctx.includes('orchestrator mode') && ctx.includes('forgebee:'), ctx);
-    assert.ok(ctx.includes('`sonnet`/`medium`') && ctx.includes('`opus`/`high`'), 'model tiers missing');
+    assert.ok(ctx.includes('`sonnet`/`medium`') && ctx.includes('`opus`/`high`') && ctx.includes('`haiku`/`low`'), 'model tiers missing');
+    assert.ok(ctx.includes('a script could do it'), 'tier question set missing');
+    assert.ok(/Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`/.test(ctx), 'blast floor missing');
+    assert.ok(ctx.includes('`BLOCKED: needs judgment`'), 'needs-judgment clause missing');
+    // Tier line may grow by at most 120 chars over its old length (619).
+    const tierLine = ctx.split('\n').find(l => l.startsWith('- Give each dispatch'));
+    assert.ok(tierLine.length <= 619 + 120, `tier line is ${tierLine.length} chars`);
     assert.ok(ctx.includes('Do not set `name`'), 'name drops effort');
     assert.ok(ctx.includes('`.claude/agents/`'), 'project agents not routable');
     // Claude Code drops additionalContext over 2KB to a file, silently.
