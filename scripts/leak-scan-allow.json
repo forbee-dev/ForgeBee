@@ -1,0 +1,3 @@
+[
+  { "path": "forgebee/eval/golden/fixtures/vulnerable-login.js", "rule": "secret:secret" }
+]
