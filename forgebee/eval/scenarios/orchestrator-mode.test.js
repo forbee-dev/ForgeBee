@@ -50,7 +50,7 @@ try {
     assert.ok(ctx.includes('`sonnet`/`medium`') && ctx.includes('`opus`/`high`') && ctx.includes('`haiku`/`low`'), 'model tiers missing');
     assert.ok(ctx.includes('a script could do it'), 'tier question set missing');
     assert.ok(/Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`/.test(ctx), 'blast floor missing');
-    assert.ok(ctx.includes('`BLOCKED: needs judgment`'), 'needs-judgment clause missing');
+    assert.ok(ctx.includes('needs judgment → `Status: BLOCKED`'), 'needs-judgment clause missing');
     // Tier line may grow by at most 120 chars over its old length (619).
     const tierLine = ctx.split('\n').find(l => l.startsWith('- Give each dispatch'));
     assert.ok(tierLine.length <= 619 + 120, `tier line is ${tierLine.length} chars`);

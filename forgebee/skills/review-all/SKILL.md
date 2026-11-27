@@ -59,7 +59,7 @@ A review that runs nothing is an opinion. Resolve the project's test, lint, type
 
 ## Step 3 — Spec check (when a spec is given)
 
-Walk the acceptance criteria one by one. Run or read the verify line of each. An unmet criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
+Walk each Test strategy row, one for each acceptance criterion and anti-criterion. No Test strategy → walk the criteria and their verify lines. Run or read each verify line. An unmet criterion or a broken anti-criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
 
 ## Step 4 — Inline pass
 

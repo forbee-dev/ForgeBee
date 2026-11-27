@@ -576,7 +576,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, and version checks, plus 17 eval scenarios for the hooks. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH. See `forgebee/eval/golden/README.md`.
+It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>

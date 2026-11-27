@@ -45,8 +45,8 @@ and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
 
-A skill has `## Ideal State` (what a correct run leaves behind) and `## Anti-criteria`
-(what must stay unchanged). `/audit-self` scores both.
+The `/audit-self` scorecard checks a skill for `## Ideal State` (what a correct run leaves
+behind) and `## Anti-criteria` (what must stay unchanged). Existing skills do not carry them yet.
 
 Each `## Gotchas` entry starts with `- YYYY-MM-DD (incident|test|repro):`.
 `scripts/check-frontmatter.js` fails an entry without a date and a source.

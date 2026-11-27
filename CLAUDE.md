@@ -189,8 +189,8 @@ npm run deploy:production # Deploy to production
 - `/instinct-import` — Import instincts from a file
 
 **Meta:**
-- `/workflow` — Full pipeline for work that needs an ADR or touches auth/payments/data model: Grill (when triggered) → Plan → Architect → Execution Plan → Execute → **Review loop** (`review-all`, fix, repeat, max 3 rounds) → Verify → **Checkpoint Preview** → Deliver. Critical tier adds a Requirements Debate and a Skeptic Pass. Pass `--strict` to require a design spec via `brainstorming`. Auto-tracks in PM system.
-- `/team` — Default ticket-to-code flow: Understand (goal + outcome; ticket claims are unverified) → Research → Grill (unknowns only) → Spec (`spec-writer`, user approval) → Build (the lead dispatches leaf specialists) → Review loop (`review-all`, fix all severities, max 3 rounds, then the user).
+- `/workflow` — Full pipeline for work that needs an ADR or touches auth/payments/data model: Grill (when triggered) → Plan → Architect → Execution Plan → Execute → **Review loop** (`review-all`, fix, repeat, max 3 rounds) → Verify → Blind acceptance (when a runnable surface exists) → **Checkpoint Preview** → Deliver. Critical tier adds a Requirements Debate and a Skeptic Pass. Pass `--strict` to require a design spec via `brainstorming`. Auto-tracks in PM system.
+- `/team` — Default ticket-to-code flow: Understand (goal + outcome; ticket claims are unverified) → Research → Grill (unknowns only) → Spec (inline for Direct, a lead-written file for Small, `spec-writer` from Medium; user approval) → Build (the lead dispatches leaf specialists) → Review loop (`review-all`, fix all severities, max 3 rounds, then the user) → Blind acceptance (Medium and Large, runnable surface).
 - `/pm` — Automated project management: reads state.yaml, syncs TASKS.md, regenerates dashboards, surfaces blockers
 - `/audit` — Governance audit trail: query permission decisions, agent dispatches (agent, model, effort), and verification results
 - `/release` — Pre-flight gate, version bump across all manifests, changelog, tag, and PR

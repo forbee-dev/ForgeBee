@@ -85,5 +85,5 @@ Then show the final log and ask the user to confirm shared understanding. Take n
 - Never ask a question whose answer depends on another open question in the same round.
 - Never ask a question without a recommended answer.
 - Never skip the say-back after a round.
-- Never re-ask a Confirmed decision from the log.
+- Never re-ask a Confirmed decision from the log. The one exception: the challenge question re-tests an answer settled in the previous round.
 - Never start implementation while the frontier has open decisions that the user has not accepted as risks.

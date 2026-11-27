@@ -1,7 +1,7 @@
 ---
 name: team
 description: Ticket-to-code orchestrator — finds the goal, checks the ticket's claims against the code, writes a spec, dispatches specialists, then loops review-all until the change is clean
-allowed-tools: Read, Glob, Grep, Bash, Task, Skill
+allowed-tools: Read, Write, Glob, Grep, Bash, Task, Skill
 model: opus
 ---
 
@@ -73,13 +73,13 @@ No such unknown → skip the grill. Never ask what the code can answer.
 
 **Direct tier:** write the spec inline in chat: goal, outcome, rejected claims, the change (file + what), acceptance criteria with a verify line each.
 
-**Small tier:** you did the research in Step 2, so write the spec yourself, with the same sections, to `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A spec agent would re-derive what you know.
+**Small tier:** you did the research in Step 2, so write the spec yourself to `docs/planning/specs/YYYY-MM-DD-<slug>.md`, with the `## Spec Template` sections from `${CLAUDE_PLUGIN_ROOT}/agents/spec-writer.md`. A spec agent would re-derive what you know.
 
 **Test scope (all tiers):** before the spec, state the tests by risk and their count: new logic with branches, a regression risk on live output, one E2E per real browser behavior. No test for markup, styles, copy, or config. Acceptance criteria that are not tests get a manual verify line.
 
 **Medium and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, the grill answers, and the test scope. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
 
-Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, anti-criteria, open questions. **Wait for approval.** Changes requested → update the spec, show it again.
+Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, anti-criteria, open questions. **Wait for approval.** Approval needs `## Open questions` empty, or each open question accepted by the user as a named risk and moved to `## Risks`. Changes requested → update the spec, show it again.
 
 **Pre-build probe:** after approval, run the spec's `## Pre-build probe` commands yourself. A shape that differs from what the spec assumes → update the spec and show the change before Step 5.
 
@@ -119,7 +119,7 @@ Reject a `DONE` with no evidence (test, lint, or build output; the verify line o
 
 When all workstreams report `DONE`:
 
-**Verifier brief:** every check you dispatch gets the steps and the evidence to return, never the expected result. The implementer, or a fork of it, never grades its own build.
+**Verifier brief:** every check you dispatch gets the steps and the evidence to return, never the expected result. The implementer, or a fork of it, never grades its own build. Exception: your own Direct-tier tiny change; a fresh reviewer costs more than the change.
 
 **Each round:**
 
@@ -157,13 +157,7 @@ When all workstreams report `DONE`:
 
 Wait for the user's decision.
 
-**Blind acceptance** (Medium and Large, when a runnable surface exists: URL, page, or CLI). Direct and Small skip it: a fresh agent costs more than the change. Dispatch a fresh `forgebee:verification-enforcer` with `Blind acceptance` and four items only:
-1. The user's words, verbatim (ticket or prompt).
-2. The spec path.
-3. Where the running thing is: URL, page, or command.
-4. The return shape: `criterion in the user's words | observed | PASS / FAIL / DEFERRED`.
-
-No criteria, diff, findings, or agent reports. A `FAIL` row is a `High` finding for the next round; no round left → stop and bring the user in. `DEFERRED` rows go to "For you to check" with watcher and cap.
+**Blind acceptance** (Medium and Large, when a runnable surface exists: URL, page, or CLI). Direct and Small skip it: a fresh agent costs more than the change. Dispatch a fresh `forgebee:verification-enforcer` with the brief from `## Blind acceptance` in `${CLAUDE_PLUGIN_ROOT}/agents/verification-enforcer.md`. Never pass the spec path or the criteria. A `FAIL` row is a `High` finding for the next round; no round left → stop and bring the user in. `DEFERRED` rows go to "For you to check" with watcher and cap.
 
 ## Step 7: Report
 

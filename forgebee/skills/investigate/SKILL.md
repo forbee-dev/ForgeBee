@@ -46,7 +46,7 @@ Write to `docs/planning/investigations/YYYY-MM-DD-<topic>.md` from the template 
 
 ## Fix Choice
 
-When the case file names an expected fix, rank it: eliminate > force function > simplify > training (doc) > reminder. For one of the two weakest, state why a stronger class does not fit.
+When the case file names an expected fix, rank it on the fix-strength ladder in `${CLAUDE_PLUGIN_ROOT}/agents/debugger-detective.md`.
 
 ## Stopping Rule
 

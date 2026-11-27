@@ -54,7 +54,7 @@ Saved tokens per verdict = characters removed from always-loaded or invoked text
 
 `node scripts/check-drift.js [root]` lists phrase drift (forced order, shouted mandates, shame wording) and reference drift (dead paths, unknown names, pinned model ids). Each hit is a candidate, not a verdict. A hit inside a code fence, a blockquote, or backticks cites the pattern and is `Low`. A human judges each hit with Step 1 and Step 2.
 
-## Gotchas
+## Judgment traps
 
 - A process rule can look like a step but be a guard. "Reproduce before fixing" and "a fresh reviewer after two failed fixes" protect evidence and independence. Ask what the rule protects before you call it method.
 - File length alone is not a finding. Sort the rules first. A long file of preferences and tool contracts has no drift.

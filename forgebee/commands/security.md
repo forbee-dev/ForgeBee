@@ -13,7 +13,7 @@ Find and fix security vulnerabilities. Every finding has a severity, file:line r
 ## Never
 
 - Never downgrade severity to avoid blocking a release
-- Never skip the dependency audit
+- Never skip the dependency audit, except in `threat-model` mode, which replaces it
 - Never approve code with hardcoded secrets
 - Never write attack payloads or exploitation steps in `threat-model` output
 

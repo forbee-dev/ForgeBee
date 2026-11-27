@@ -48,4 +48,4 @@ The fix is a separate task for `debugger-detective`.
 - **Handed off:** YYYY-MM-DD to debugger-detective
 - **With finding:** F-NNN
 - **Expected fix:** <one sentence, not the fix itself>
-- **Fix strength:** eliminate | force function | simplify | training (doc) | reminder. For the last two, state why a stronger class does not fit.
+- **Fix strength:** <class on the fix-strength ladder in `debugger-detective`>
