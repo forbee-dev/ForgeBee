@@ -8,11 +8,13 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt, hookGuard } = require('./_common.js');
+const { instructionShapes } = require('./_shapes.js');
 
-process.on('uncaughtException', () => process.exit(0));
+hookGuard('learn-recall');
 
 const SCRIPTS = path.resolve(__dirname, '..', '..', 'skills', 'continuous-learning', 'scripts');
+// The platform caps a hook string at 10,000 chars (code.claude.com/docs/en/hooks); 1,500 is a context-cost choice.
 const MAX_CHARS = 1500;
 const MIN_PROMPT_CHARS = 12;
 const OBS_TAIL_BYTES = 4 * 1024 * 1024;
@@ -92,6 +94,8 @@ function main() {
   let context = HEADER;
   const injected = [];
   for (const { learning } of hits) {
+    // Files dropped in by hand skip the write-side filter.
+    if (instructionShapes(`${learning.title}\n${lc.decidedLead(learning)}`).length) continue;
     const line = hitLine(learning, lc);
     if (context.length + 1 + line.length > MAX_CHARS) continue;
     context += '\n' + line;

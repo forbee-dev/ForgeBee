@@ -225,7 +225,7 @@ try {
     assert.ok(/1 pending \(1 ≥0\.5\)/.test(c), c);
   });
 
-  test('digest: 50 long instincts stay at or under 2000 chars', () => {
+  test('digest: 50 long instincts stay at or under 4000 chars', () => {
     const ctx = fresh();
     const dir = path.join(ctx.learning, 'instincts', 'personal');
     fs.mkdirSync(dir, { recursive: true });
@@ -234,7 +234,7 @@ try {
         `---\nid: long-${i}\ntrigger: "when ${'t'.repeat(180)}"\nconfidence: 0.8\ndomain: general\nscope: global\nstatus: active\n---\n\n## Action\n${'a'.repeat(400)}\n`);
     }
     const c = digest(ctx);
-    assert.ok(c.length > 0 && c.length <= 2000, `length ${c.length}`);
+    assert.ok(c.length > 0 && c.length <= 4000, `length ${c.length}`);
     assert.ok(/more: node ".*instinct-cli\.js" status/.test(c), 'no truncation marker');
   });
 

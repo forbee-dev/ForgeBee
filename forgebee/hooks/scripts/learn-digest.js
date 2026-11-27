@@ -10,15 +10,19 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt } = require('./_common.js');
+const crypto = require('crypto');
+const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt, hookGuard } = require('./_common.js');
+const { instructionShapes } = require('./_shapes.js');
 
-process.on('uncaughtException', () => process.exit(0));
+hookGuard('learn-digest', { every: true });
 
 const SCRIPTS = path.resolve(__dirname, '..', '..', 'skills', 'continuous-learning', 'scripts');
 const CLI = path.join(SCRIPTS, 'instinct-cli.js');
-// additionalContext over ~2 KB is dropped silently.
-const MAX_CHARS = 2000;
-const LIST_BUDGET = 1200;
+// The platform caps a hook string at 10,000 chars; over that it saves a file and
+// injects a 2,000-char preview (code.claude.com/docs/en/hooks). 4,000 is a
+// context-cost choice, not a platform limit.
+const MAX_CHARS = 4000;
+const LIST_BUDGET = 2400;
 const COOLDOWN_HOURS = 24;
 const LIST_HEADER = '## Learned instincts (apply)';
 
@@ -32,6 +36,8 @@ function instinctLine(inst) {
   const m = (inst.content || '').match(/## Action\s*\n\s*(.+?)(?:\n\n|\n##|$)/s);
   const action = m ? m[1].trim().split('\n')[0] : inst.id;
   const trigger = String(inst.trigger || inst.id).replace(/^when\s+/i, '');
+  // Files dropped in by hand skip the write-side filter.
+  if (instructionShapes(`${trigger}\n${action}`).length) return '';
   const conf = Number(inst.confidence) || 0.5;
   return redactForPrompt(`- [${conf.toFixed(1)}] when ${clip(trigger, 120)} → ${clip(action, 160)}`);
 }
@@ -68,6 +74,7 @@ function codeLearningLines(projectDir, cfg) {
   const standing = learnings.filter(l => l.standing)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5)
+    .filter(l => !instructionShapes(`${l.title}\n${lc.decidedLead(l)}`).length)
     .map(l => `- Standing: ${lc.safeTitle(clip(l.title, 100))} — ${redactForPrompt(lc.decidedLead(l))}`);
   return { standing, count: `${learnings.length} code learnings in ${lc.LEARNINGS_REL}/ — recalled per prompt` };
 }
@@ -121,6 +128,7 @@ function main() {
     let used = 0;
     for (let i = 0; i < active.length; i++) {
       const line = instinctLine(active[i]);
+      if (!line) continue;
       const left = active.length - i - 1;
       const reserve = left ? more(left).length + 1 : 0;
       if (used + line.length + 1 + reserve > budget) {
@@ -133,12 +141,20 @@ function main() {
     if (lines.length) list = `${LIST_HEADER}\n${lines.join('\n')}`;
   }
 
-  const context = [head, list, codeBlock(), pendingLine, evolve].filter(Boolean).join('\n\n');
+  const context = [head, list, codeBlock(), pendingLine, evolve].filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
   if (!context) return;
+  // A resumed session already holds an unchanged digest in its history.
+  const sessionId = String(input.session_id || 'default').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 128);
+  const receipt = path.join(projectDir, '.claude', 'session-cache', 'learn-digest', `${sessionId}.sha`);
+  const hash = crypto.createHash('sha256').update(context).digest('hex');
+  let previous = '';
+  try { previous = fs.readFileSync(receipt, 'utf8').trim(); } catch { /* no receipt yet */ }
+  if (input.source === 'resume' && previous === hash) return;
+  safeWriteFlag(receipt, hash);
   output({
     hookSpecificOutput: {
       hookEventName: 'SessionStart',
-      additionalContext: context.slice(0, MAX_CHARS),
+      additionalContext: context,
     },
   });
 }
