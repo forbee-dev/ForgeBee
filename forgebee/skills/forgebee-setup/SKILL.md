@@ -47,6 +47,16 @@ A classifier approves safe operations. ForgeBee's permission-guard Tier-0 blockl
 
 Without auto mode, manual (`default`) mode works. ForgeBee never auto-approves commands; add `permissions.allow` rules in `settings.json` for the commands you trust.
 
+## Status Line (optional)
+
+A plugin cannot set `statusLine`. Ask the user first. If they agree, copy `${CLAUDE_PLUGIN_ROOT}/tools/statusline.js` to `~/.claude/forgebee-statusline.js`. Show this setting for their `settings.json`, and never edit that file without their approval:
+
+```json
+"statusLine": { "type": "command", "command": "node ~/.claude/forgebee-statusline.js" }
+```
+
+The script reads `.claude/session-cache/statusline.json`, which the SessionStart hook writes. Copy the script again after a plugin update.
+
 ## Additional Resources
 
 - **`references/claude-md-template.md`** — full CLAUDE.md template.
