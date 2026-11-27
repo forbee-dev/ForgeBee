@@ -30,7 +30,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" 
 
 If pending instincts exist, present each to the user with its signal, confidence, and session count. For each:
 - **Activate**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --activate <id>`
-- **Reject**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --reject <id>`
+- **Reject**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --reject <id> [--reason "<text>"]`. The reason is optional.
 
 A rejection is permanent. The id goes to `.claude/learnings/rejected-instincts.json`, and `add` and `review --auto` refuse it.
 

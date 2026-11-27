@@ -103,8 +103,8 @@ test('instinct add: shaped trigger is refused', () => {
 
 test('instinct add: negated directive and Array<string> save', () => {
   const ctx = fresh();
-  assert.strictEqual(addInstinct(ctx, 'never-skip', '## Action\nNever skip tests.').status, 0);
-  assert.strictEqual(addInstinct(ctx, 'generic-type', '## Action\nType it as Array<string>.').status, 0);
+  assert.strictEqual(addInstinct(ctx, 'never-skip', '## Action\nNever skip tests.\n\n## Check\nCovered: no — no loaded rule names it\nChanges: the saved behavior\nExplains: the fixture action\n').status, 0);
+  assert.strictEqual(addInstinct(ctx, 'generic-type', '## Action\nType it as Array<string>.\n\n## Check\nCovered: no — no loaded rule names it\nChanges: the saved behavior\nExplains: the fixture action\n').status, 0);
   assert.strictEqual(instinctFiles(ctx).length, 2);
   assert.deepStrictEqual(refusedRows(ctx), []);
 });

@@ -37,6 +37,10 @@ Promotion creates a real collision path: a project instinct and a global instinc
 
 A losing instinct is **not** retired — it stays scoped to where it's valid (the project instinct still governs its own project). Conflict resolution decides which one *applies in the current context*, not which one survives.
 
+## Rejected Ideas
+
+`review --reject <id> --reason "<text>"` stores `{id, reason, date}` in `.claude/learnings/rejected-instincts.json`. Write the reason so a later session sees why the idea failed and does not propose it again. Old entries without a reason stay valid.
+
 ## Privacy
 
 - Observations stay **local** on your machine

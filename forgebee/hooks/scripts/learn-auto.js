@@ -26,7 +26,9 @@ const ASK_INSTINCTS =
   'that meet the continuous-learning threshold: the same action seen 3+ times across 2+ event types, or one explicit user correction. ' +
   `For each pattern run: node "${CLI}" add --id <kebab-id> --trigger "when ..." --confidence <0.3|0.5|0.7|0.9> ` +
   '--domain <code-style|testing|git|debugging|workflow|security|general> [--scope global], with the body on stdin ' +
-  'as "## Action" and "## Evidence" sections. One pattern per instinct. Skip one-time events, typos, and tooling habits. ' +
+  'as "## Action", "## Evidence", and "## Check" sections. The Check section has three lines: ' +
+  '"Covered: no — <why no loaded rule covers it>", "Changes: <the behavior that changes>", "Explains: <which Evidence lines it explains>". ' +
+  'A lapse on a rule already loaded needs no new instinct. One pattern per instinct. Skip one-time events, typos, and tooling habits. ' +
   'End the reply with one line per saved instinct: 🧠 Learned: <id> (<confidence>)';
 const ASK_CODE =
   '\n\nIf this turn worked out something about the code (a decision, a dead end, a trap), also save one code learning: ' +

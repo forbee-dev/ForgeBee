@@ -40,7 +40,7 @@ function run(ctx, script, args, stdin) {
 
 function addInstinct(ctx, id, action, confidence = '0.8') {
   const r = run(ctx, ICLI, ['add', '--id', id, '--trigger', `when working on ${id}`, '--confidence', confidence,
-    '--domain', 'general', '--scope', 'global'], `## Action\n${action}\n`);
+    '--domain', 'general', '--scope', 'global'], `## Action\n${action}\n\n## Check\nCovered: no — no loaded rule names it\nChanges: the saved behavior\nExplains: the fixture action\n`);
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 }
 
