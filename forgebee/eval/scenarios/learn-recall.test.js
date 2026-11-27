@@ -189,6 +189,31 @@ try {
     const c = recall(ctx, 'tune the webhook retry logic in src/hook.js', 's9');
     assert.ok(c.length > 0 && c.length <= 1500, `length ${c.length}`);
   });
+
+  test('recall log: one row per call, hash only, no prompt words, rotates at 256 KB', () => {
+    const ctx = fresh();
+    writeLearning(ctx, 'a.md', { title: 'Webhook retry backoff' });
+    const logFile = path.join(ctx.proj, '.claude', 'logs', 'recall.jsonl');
+    const prompt = 'tune the webhook retry logic please';
+    recall(ctx, prompt, 'lg1');
+    recall(ctx, 'rename the footer component colour', 'lg2');
+    const rows = fs.readFileSync(logFile, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    assert.strictEqual(rows.length, 2);
+    const crypto = require('crypto');
+    assert.strictEqual(rows[0].q, crypto.createHash('sha256').update(prompt).digest('hex').slice(0, 12));
+    assert.strictEqual(rows[0].session, 'lg1');
+    assert.deepStrictEqual(rows[0].hits, ['a.md']);
+    assert.deepStrictEqual(rows[0].injected, ['a.md']);
+    assert.deepStrictEqual(rows[1].hits, []);
+    const raw = fs.readFileSync(logFile, 'utf8').toLowerCase();
+    for (const w of ['tune', 'logic', 'please', 'footer', 'component', 'colour', 'rename']) {
+      assert.ok(!raw.includes(w), `prompt word "${w}" in log`);
+    }
+    fs.writeFileSync(logFile, 'x'.repeat(256 * 1024 + 1));
+    recall(ctx, 'tune the webhook retry logic again', 'lg3');
+    assert.ok(fs.existsSync(`${logFile}.1`), 'no rotation');
+    assert.strictEqual(fs.readFileSync(logFile, 'utf8').trim().split('\n').length, 1);
+  });
 } finally {
   fs.rmSync(SCRATCH, { recursive: true, force: true });
 }
