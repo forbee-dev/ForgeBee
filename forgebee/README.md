@@ -10,7 +10,7 @@ forgebee/
 ├── settings.json                # Plugin default: main thread runs as forgebee:orchestrator
 ├── hooks/
 │   ├── hooks.json               # Hook event wiring
-│   └── scripts/                 # 27 wired lifecycle hooks (+ _common.js shared helper)
+│   └── scripts/                 # 30 wired lifecycle hooks (+ _common.js shared helper)
 ├── agents/
 │   ├── *.md                     # 46 specialist agent personas + orchestrator, direct (main-thread)
 ├── references/                  # Reference material extracted from agents (outside agents/ so it is not loaded as agents)
@@ -70,7 +70,7 @@ forgebee/
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
 - **34 skills** — 14 inline + 20 context:fork
-- **27 lifecycle hooks** across 8 events
+- **30 lifecycle hooks** across 9 events
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 
 ### Other capabilities

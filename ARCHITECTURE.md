@@ -30,7 +30,7 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Hooks (Claude Code only)
 
-`forgebee/hooks/hooks.json` wires 29 Node lifecycle hooks (`forgebee/hooks/scripts/`,
+`forgebee/hooks/hooks.json` wires 30 Node lifecycle hooks (`forgebee/hooks/scripts/`,
 plus `skills/continuous-learning/scripts/observe.js`) to Claude Code events (SessionStart,
 UserPromptSubmit, PreToolUse, PostToolUse, PreCompact, Stop, SubagentStop, PermissionDenied,
 Notification).
@@ -72,6 +72,11 @@ the README.
   injects active instincts. `learn-recall.js` (UserPromptSubmit) injects matching code
   learnings from `docs/learnings/`. `/learn` and `/evolve` are the manual entry points. Scoring/scope/conflict rules live in
   `forgebee/skills/continuous-learning/references/scope-and-confidence.md`.
+- **Correction capture** — `correction-capture.js` (UserPromptSubmit) runs no model call. `_signals.js` matches a correction, frustration, or re-ask in the words the user typed. It skips subagent prompts, machine text, and pasted blocks. It appends `.claude/learnings/corrections.jsonl` (kind, signals, words, up to three recent tools, turn) and the outcome of the previous turn to `.claude/learnings/turn-outcomes.jsonl` (`corrected`, `re-asked`, or `accepted`). Files rotate at 1 MB to `.1`.
+- **Correction replay** — `learn-digest.js` (SessionStart) adds up to 10 corrections from the last 30 days, at most 1,200 chars. It reads `corrections.jsonl` and `.1`. It quotes each line as data, not as an instruction, and drops lines that match instruction shapes.
+- **Instinct pre-save check** — `instinct-cli.js add` needs a `## Check` section with `Covered: no — <reason>`, `Changes:`, and `Explains:` lines. `Covered: yes` refuses the save, because a loaded rule already covers the lapse.
+- **Reject reason** — `instinct-cli.js review --reject <id> --reason "<text>"` stores `{id, reason, date}` in `.claude/learnings/rejected-instincts.json`. The reason is redacted and capped at 300 chars.
+- **Recall log** — `learn-recall.js` (UserPromptSubmit) appends one row per prompt to `.claude/logs/recall.jsonl`: `ts`, `session`, a 12-character SHA-256 query hash, a term count, hit file names, and the injected files. It stores no prompt words. `FORGEBEE_HOOK_LOG=0` turns it off. The file rotates at 256 KB.
 
 ## Build & quality scripts (`scripts/`)
 
