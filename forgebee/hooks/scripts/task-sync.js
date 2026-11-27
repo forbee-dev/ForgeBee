@@ -10,6 +10,8 @@ const path = require('path');
 const { execSync } = require('child_process');
 const common = require('./_common.js');
 
+common.hookGuard('task-sync', { every: true });
+
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
 const TASKS_FILE = path.join(PROJECT_DIR, 'TASKS.md');
@@ -237,4 +239,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  common.hookFailed('task-sync', e);
+  process.exit(0);
+});

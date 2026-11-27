@@ -16,7 +16,11 @@ const {
   writeFile,
   output,
   log,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('project-triage', { every: true });
 
 function main() {
   try {
@@ -118,6 +122,7 @@ function main() {
 
     process.exit(0);
   } catch (error) {
+    hookFailed('project-triage', error);
     log(`Unexpected error: ${error.message}`);
     process.exit(0); // best-effort context hook — never surface a hook error to the user
   }

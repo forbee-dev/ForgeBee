@@ -14,11 +14,14 @@ const { detectProject, ensureGlobalDirs, ensureDir, LEARNING_DIR } = require('./
 
 let redactForPrompt;
 let SECRET_NAME;
+let hookGuard;
+let hookFailed;
 try {
-  ({ redactForPrompt, SECRET_NAME } = require('../../../hooks/scripts/_common.js'));
+  ({ redactForPrompt, SECRET_NAME, hookGuard, hookFailed } = require('../../../hooks/scripts/_common.js'));
 } catch (e) {
   process.exit(0); // no redactor — record nothing rather than raw secrets
 }
+hookGuard('observe');
 
 const MAX_ARCHIVES = 5;
 
@@ -181,6 +184,7 @@ async function main() {
 
     process.exit(0);
   } catch (error) {
+    hookFailed('observe', error);
     // Never fail the hook — just exit silently
     process.exit(0);
   }

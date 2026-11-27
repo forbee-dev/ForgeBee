@@ -9,10 +9,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, safeWriteFlag } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, safeWriteFlag, hookGuard, hookFailed } = require('./_common.js');
 
 // A missed ask costs one learning; a broken Stop hook costs the session.
-process.on('uncaughtException', () => process.exit(0));
+hookGuard('learn-auto', { every: true });
 
 const SCRIPTS = path.resolve(__dirname, '..', '..', 'skills', 'continuous-learning', 'scripts');
 const CLI = path.join(SCRIPTS, 'instinct-cli.js');
@@ -112,5 +112,5 @@ function main() {
   fs.writeSync(1, JSON.stringify({ decision: 'block', reason }));
 }
 
-try { main(); } catch { /* never fail the Stop */ }
+try { main(); } catch (e) { hookFailed('learn-auto', e); /* never fail the Stop */ }
 process.exit(0);

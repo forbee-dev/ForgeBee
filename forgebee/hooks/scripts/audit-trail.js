@@ -11,7 +11,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, hookGuard } = require('./_common.js');
+
+hookGuard('audit-trail', { every: true });
 
 const PROJECT_DIR = getProjectDir();
 initializeProjectDirs();

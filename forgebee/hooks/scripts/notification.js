@@ -4,6 +4,9 @@
  */
 
 const { execSync } = require('child_process');
+const { hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('notification', { every: true });
 
 try {
   if (process.platform === 'darwin') {
@@ -11,6 +14,7 @@ try {
   } else {
     execSync('notify-send "Claude Code" "Needs your attention"', { stdio: 'pipe' });
   }
-} catch {
+} catch (e) {
+  hookFailed('notification', e);
   // Notification failed silently — not critical
 }

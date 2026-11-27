@@ -9,7 +9,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, output, readStdinJsonSync } = require('./_common.js');
+const { getProjectDir, output, readStdinJsonSync, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('pm-sync', { every: true });
 
 async function main() {
   const projectDir = getProjectDir();
@@ -93,6 +95,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('pm-sync', e);
   process.exit(0);
 });

@@ -7,12 +7,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, hookGuard } = require('./_common.js');
 const PROJECT_DIR = getProjectDir();
 
 // Wired as a PreCompact lifecycle hook (forgebee/hooks/hooks.json) — it must never
 // fail the event. Any error (missing/unparseable state, I/O) exits 0.
-process.on('uncaughtException', () => process.exit(0));
+hookGuard('checkpoint', { every: true });
 
 // When invoked as a lifecycle hook (no explicit feature in stdin), derive the
 // active pipeline + phase from the PM state so the auto-save is meaningful.

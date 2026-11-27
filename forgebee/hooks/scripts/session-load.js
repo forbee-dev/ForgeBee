@@ -12,7 +12,11 @@ const {
   readFile,
   output,
   log,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('session-load', { every: true });
 
 function main() {
   try {
@@ -93,6 +97,7 @@ function main() {
     output(contextOutput);
     process.exit(0);
   } catch (error) {
+    hookFailed('session-load', error);
     log(`Unexpected error: ${error.message}`);
     process.exit(0); // best-effort context hook — never surface a hook error to the user
   }

@@ -38,6 +38,7 @@ When the user runs `/audit`, determine what they want to see:
 2. **By type** — filter to permissions, debates, verifications, or escalations
 3. **By feature** — show all governance events for a specific feature
 4. **Summary** — counts and patterns across the full log
+5. **Hooks** (`/audit hooks`) — hook health from the failure and timing logs
 
 ## Commands
 
@@ -58,6 +59,17 @@ tail -20 .claude/audit/audit-$(date +%Y-%m).jsonl 2>/dev/null | while read line;
 # Filter by type
 cat .claude/audit/audit-$(date +%Y-%m).jsonl 2>/dev/null | grep '"type":"debate"' | tail -50
 ```
+
+## Hooks Health
+
+When the user runs `/audit hooks`, run the health report and show it as is:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/tools/hooks-health.js"        # table
+node "${CLAUDE_PLUGIN_ROOT}/tools/hooks-health.js" --json # machine-readable
+```
+
+Each hook gets a verdict: `alive`, `dead` (an error after the last good run, or silence in the last 3 sessions), or `no-evidence` (no log rows). The timing flag compares p95 with the hook timeout: `slow` at 50 % or more, `timeout-risk` at 90 % or more. Fast runs are sampled, so p95 reads high. Report `dead` and `timeout-risk` hooks first, with the last error text. Set `FORGEBEE_HOOK_LOG=0` to turn the logs off.
 
 ## Presentation
 

@@ -8,7 +8,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, ensureDir, output } = require('./_common.js');
+const { getProjectDir, ensureDir, output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('suggest-compact');
 
 async function main() {
   let input = '';
@@ -78,6 +80,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('suggest-compact', e);
   process.exit(0);
 });

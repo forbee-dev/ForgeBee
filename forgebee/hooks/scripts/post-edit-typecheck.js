@@ -9,7 +9,9 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { output } = require('./_common.js');
+const { output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('post-edit-typecheck');
 
 async function main() {
   let input = '';
@@ -179,7 +181,7 @@ function typecheckPhp(file) {
   return [];
 }
 
-main().catch(() => {
-  // Silently fail
+main().catch((e) => {
+  hookFailed('post-edit-typecheck', e);
   process.exit(0);
 });

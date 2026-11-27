@@ -833,6 +833,70 @@ function findProjectRoot(startDir = process.cwd()) {
 // MODULE EXPORTS
 // ============================================================================
 
+// ============================================================================
+// HOOK FAILURE AND TIMING LOG
+// ============================================================================
+
+const HOOK_LOG_MAX_BYTES = 256 * 1024;
+const HOOK_SLOW_MS = 100;
+const HOOK_SAMPLE_RATE = 0.1;
+let hookErrorWritten = false;
+
+// One synchronous append. A logging fault must never change a hook result.
+function appendHookLog(file, row) {
+  if (process.env.FORGEBEE_HOOK_LOG === '0') return;
+  try {
+    const dir = path.join(getProjectDir(), '.claude', 'logs');
+    fs.mkdirSync(dir, { recursive: true });
+    const target = path.join(dir, file);
+    let size = 0;
+    try { size = fs.statSync(target).size; } catch { /* first write */ }
+    if (size >= HOOK_LOG_MAX_BYTES) fs.renameSync(target, `${target}.1`);
+    fs.appendFileSync(target, `${JSON.stringify(row)}\n`);
+  } catch { /* logging is best-effort */ }
+}
+
+/**
+ * Records a swallowed hook error. The caller keeps its own exit code.
+ * @param {string} name - hook name
+ * @param {*} err - the caught error
+ * @returns {void}
+ */
+function hookFailed(name, err) {
+  hookErrorWritten = true;
+  let msg;
+  try { msg = String((err && err.message) || err).slice(0, 2000); } catch { msg = 'unprintable error'; }
+  appendHookLog('hook-errors.jsonl', { ts: new Date().toISOString(), hook: name, error: redactForPrompt(msg).slice(0, 200) });
+}
+
+/**
+ * Logs an uncaught crash and run time for one hook process. Call once, at the top.
+ * Default: a crash exits 0, as every fail-open hook does today.
+ * `failClosed`: a crash blocks with exit 2, for a hook that must never pass unchecked.
+ * @param {string} name - hook name
+ * @param {{every?: boolean, failClosed?: boolean}} [opts] - every: log each run, not a sample
+ * @returns {void}
+ */
+function hookGuard(name, { every = false, failClosed = false } = {}) {
+  const start = Date.now();
+  const crash = (err) => {
+    hookFailed(name, err);
+    if (failClosed) {
+      try { console.error(`BLOCKED: ${name} crashed — command not checked (fail closed)`); } catch { /* stderr closed */ }
+      process.exit(2);
+    }
+    process.exit(0);
+  };
+  process.prependListener('uncaughtException', crash);
+  process.prependListener('unhandledRejection', crash);
+  process.on('exit', (code) => {
+    const ms = Date.now() - start;
+    if (every || ms >= HOOK_SLOW_MS || hookErrorWritten || Math.random() < HOOK_SAMPLE_RATE) {
+      appendHookLog('hook-timing.jsonl', { ts: new Date().toISOString(), hook: name, ms, code });
+    }
+  });
+}
+
 module.exports = {
   // Platform detection
   isWindows,
@@ -865,6 +929,8 @@ module.exports = {
   safeWriteFlag,
   validateHookFields,
   redactForPrompt,
+  hookGuard,
+  hookFailed,
   SECRET_PATTERNS,
   SECRET_NAME,
 

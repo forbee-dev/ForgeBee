@@ -9,7 +9,9 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { findProjectRoot, log } = require('./_common.js');
+const { findProjectRoot, log, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('post-edit-format');
 
 const FORMAT_TIMEOUT_MS = 10000;
 
@@ -153,7 +155,7 @@ function formatCss(file) {
   }
 }
 
-main().catch(() => {
-  // Silently fail
+main().catch((e) => {
+  hookFailed('post-edit-format', e);
   process.exit(0);
 });

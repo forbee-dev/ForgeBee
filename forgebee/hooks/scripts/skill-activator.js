@@ -12,6 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const common = require('./_common.js');
 
+common.hookGuard('skill-activator');
+
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
 const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest.json');
@@ -514,4 +516,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  common.hookFailed('skill-activator', e);
+  process.exit(0);
+});

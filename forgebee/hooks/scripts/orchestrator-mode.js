@@ -15,7 +15,9 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readStdinJson, output, getProjectDir, ensureDir } = require('./_common.js');
+const { readStdinJson, output, getProjectDir, ensureDir, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('orchestrator-mode');
 
 // A one-liner is cheaper done inline than in a fresh subagent. Past this size, or
 // after this many edits in one request, it is real work and goes to a specialist.
@@ -136,4 +138,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  hookFailed('orchestrator-mode', e);
+  process.exit(0);
+});

@@ -15,7 +15,11 @@ const {
   findForgebeeRoot,
   readFile,
   output,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('load-context-rules', { every: true });
 
 // Body budget; header and the deferred-path line add ~300 bytes on top.
 const MAX_BYTES = 3200;
@@ -65,6 +69,7 @@ function main() {
       },
     });
   } catch (error) {
+    hookFailed('load-context-rules', error);
     // Best-effort context hook — never block session start.
     process.exit(0);
   }

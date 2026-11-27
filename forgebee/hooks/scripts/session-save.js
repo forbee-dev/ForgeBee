@@ -15,7 +15,11 @@ const {
   runCommand,
   getISOString,
   log,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('session-save', { every: true });
 
 async function main() {
   try {
@@ -136,6 +140,7 @@ async function main() {
 
     process.exit(0);
   } catch (error) {
+    hookFailed('session-save', error);
     log(`Unexpected error: ${error.message}`);
     process.exit(1);
   }

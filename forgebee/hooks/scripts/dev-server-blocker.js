@@ -8,7 +8,9 @@
  */
 
 const fs = require('fs');
-const { log } = require('./_common.js');
+const { log, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('dev-server-blocker');
 
 async function main() {
   let input = '';
@@ -101,6 +103,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('dev-server-blocker', e);
   process.exit(0);
 });
