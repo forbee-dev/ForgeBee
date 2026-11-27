@@ -238,7 +238,7 @@
 - `/docs` — Documentation writer — API docs, guides, READMEs, and ADRs
 - `/migrate` — Migration specialist — upgrades, version transitions, and data migrations
 - `/pm` — Project management dashboard — auto-reads state.yaml and regenerates markdown views. Shows feature status, story progress, decision histo...
-- `/refactor` — Code refactoring specialist — improve structure without changing behavior
+- `/refactor` — Code refactoring specialist — improve structure without changing behavior; `--simplify` cuts dead, duplicate, and over-abstracted code
 
 ### Other
 

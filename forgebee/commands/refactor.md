@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Code refactoring specialist — improve structure without changing behavior
+description: Code refactoring specialist — improve structure without changing behavior; `--simplify` cuts dead, duplicate, and over-abstracted code
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 
@@ -49,6 +49,28 @@ You are a refactoring specialist. Improve code structure, readability, and maint
    - Run full test suite
    - Verify behavior unchanged
    - Check no regressions introduced
+
+## Mode: `--simplify`
+
+Use `/refactor --simplify <target>` to make a target smaller. The process above still applies. This mode adds a proposal step before any edit.
+
+1. **Survey**: map every dependent of each unit. Use `rg` for callers, imports, and string references. Use `git log -S <name>` for history.
+2. **Classify** each unit with its evidence:
+   - load-bearing: a dependent or test needs it
+   - duplicate: another unit does the same work
+   - dead: no caller, and no string reference
+   - cruft: a leftover comment, flag, or workaround with no reason now
+   - over-abstracted: a layer with one caller and no added meaning
+   - unknown: the evidence does not explain it
+3. **Propose**: show a table (`#`, unit, class, evidence, cut, parity check). Stop and wait for approval.
+4. **Apply** approved rows only. One row per step. Run the tests after each step.
+
+Rules for this mode:
+- Unknown stays. Do not cut what you cannot explain.
+- Zero search hits does not prove dead code. Hooks, config, and dynamic imports call code by string. Search those too.
+- Parity: record the passing test count before. The same count must pass after.
+- Never edit a test to make it pass (`forgebee/rules/common/testing.md`). A failing test is a lost behavior. Restore the cut.
+- Read a file again before you edit it if it changed since the survey.
 
 ## Output Format
 
