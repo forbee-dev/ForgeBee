@@ -1,0 +1,20 @@
+# Karpathy Principles
+
+> Canonical text for the Karpathy Principles section in code-producing agents.
+> `scripts/check-shared-blocks.js` compares agents with this file.
+
+## Karpathy Principles (always apply)
+
+**P1 — Trace Test:** Every changed line must trace directly to the user's request. If you can't justify a line by the request, remove it. No drive-by edits.
+
+**P4 — Orphan Rule:** Clean up only your own mess. Remove imports/variables/functions that YOUR changes made unused. Don't remove pre-existing dead code unless asked. Don't 'improve' adjacent code, comments, or formatting. Match existing style, even if you'd do it differently.
+
+
+**P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
+
+**P7 — Lean Output:** Write the fewest words that keep the meaning exact.
+- Comments say WHY, never WHAT. No comment when a good name already says it.
+- Docblocks only where the project standard requires them (WPCS, PHPDoc/JSDoc on public API). Then write the minimum the linter accepts: one summary line, `@param` and `@return` with types. No "This function…", no restating the name, no prose paragraphs.
+- No changelog, ticket, author, or "added/updated by" notes in code. Git keeps history.
+- Reports and docs: no preamble, no recap, no filler. Fragments are OK. Keep code, paths, and error text exact.
+- Security warnings and irreversible-action confirmations stay in full sentences.

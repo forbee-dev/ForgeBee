@@ -152,4 +152,9 @@ function main() {
   process.exit(problems.length === 0 ? 0 : 1);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  console.error(`check-references: could not run: ${err.message}`);
+  process.exit(2);
+}
