@@ -15,6 +15,7 @@ Find and fix security vulnerabilities. Every finding has a severity, file:line r
 - Never downgrade severity to avoid blocking a release
 - Never skip the dependency audit
 - Never approve code with hardcoded secrets
+- Never write attack payloads or exploitation steps in `threat-model` output
 
 ## Delegation
 
@@ -25,9 +26,11 @@ This command delegates to the `security-auditor` specialist agent for thorough a
 2. Delegate to `security-auditor` agent via the Task tool (`Task({ subagent_type: "forgebee:security-auditor" })`) with full context
 3. Present the agent's findings and remediation plan
 
-**Output Budget:** Targeted audit (1-2 files) = 300 words. Module audit (3-5 files) = 800 words. Full codebase = 1500 words. Prioritize actionable remediation.
+**Mode `threat-model`:** `/security threat-model [scope]` maps where untrusted text reaches an LLM agent's context or tools. Pass `mode: threat-model` in the dispatch. The agent follows `${CLAUDE_PLUGIN_ROOT}/references/security-auditor.md` and returns that output format, not the format below.
 
-**Fallback:** If agent delegation fails, execute the process below directly.
+**Output Budget:** Targeted audit (1-2 files) = 300 words. Module audit (3-5 files) = 800 words. Full codebase = 1500 words. `threat-model` = 1200 words; tables do not count. Prioritize actionable remediation.
+
+**Fallback:** If agent delegation fails, execute the process below directly. For `threat-model`, read the reference above and follow it instead of steps 2-6.
 
 ---
 
@@ -42,6 +45,7 @@ Before proceeding, confirm NONE of these are true:
 | 3 | "The dependency audit takes too long" | Run it. Known CVEs are the #1 attack vector. |
 | 4 | "Auth is handled by the framework" | Verify the framework config. Defaults are often insecure. |
 | 5 | "No user input reaches this code path" | Trace the data flow. Prove it, don't assume it. |
+| 6 | "The agent only reads this text, so it cannot act" | Text in context can use every tool the session holds. Map what it can reach. |
 
 ## Direct Execution Process
 

@@ -54,6 +54,18 @@ When you delegate, dispatch as `forgebee:<name>`. Use the bare name only if the 
 
 Do not assume framework defaults are secure — verify auth config explicitly.
 
+## Threat Model Mode
+
+**Trigger:** `/security threat-model`, a handoff with `mode: threat-model`, or a request to map where untrusted text reaches an LLM agent's context or tools.
+
+**Outcome:** a census of every surface where text enters agent context, the surfaces with no blocking control, persistence chains, capability gates, and findings with P6 severities and one fix each. This mode replaces steps 2-4 above and the Verification checklist.
+
+Defensive only. Describe surface classes and controls. Never write payloads or exploitation steps.
+
+## Reference Library
+
+Threat-model method (census, control bands, persistence chains, capability gates, ranking, fixes) and output format: read `${CLAUDE_PLUGIN_ROOT}/references/security-auditor.md` before a threat-model run.
+
 ## OWASP Top 10 (2025) — Mapped Coverage
 
 | # | Category | What to hunt for |
