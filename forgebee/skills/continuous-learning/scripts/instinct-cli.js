@@ -15,6 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
 const {
   LEARNING_DIR, PROJECTS_DIR, REGISTRY_FILE,
   GLOBAL_PERSONAL_DIR, GLOBAL_INHERITED_DIR, GLOBAL_EVOLVED_DIR,
@@ -281,6 +282,15 @@ function printInstinctsByDomain(instincts) {
 // Import Command
 // ─────────────────────────────────────────────
 
+function refuseSafely({ cli, entry, shapes, text }) {
+  try {
+    const { redactForPrompt } = require('../../../hooks/scripts/_common.js');
+    recordRefused({ projectDir: process.env.CLAUDE_PROJECT_DIR || process.cwd(), cli, entry, shapes, text, redact: redactForPrompt });
+  } catch (e) {
+    console.error(`Warning: could not record refused text: ${e.message}`);
+  }
+}
+
 function cmdImport(source, options = {}) {
   const project = detectProject();
   let targetScope = options.scope || 'project';
@@ -306,6 +316,12 @@ function cmdImport(source, options = {}) {
     }
     if (inst.tainted) {
       console.warn(`Skipping ${inst.id}: body contains a '---' line`);
+      return false;
+    }
+    const shapes = instructionShapes(`${inst.trigger || ''}\n${inst.content || ''}`);
+    if (shapes.length) {
+      refuseSafely({ cli: 'instinct-cli', entry: { id: inst.id }, shapes, text: `${inst.trigger || ''}\n${inst.content || ''}` });
+      console.warn(`Skipping ${inst.id}: ${refusedMessage(shapes)}`);
       return false;
     }
     return true;
@@ -1294,6 +1310,13 @@ function cmdAdd(options) {
   // parseInstinctFile treats a bare --- line as a new frontmatter block.
   if (body.split('\n').some(l => l.trim() === '---')) {
     console.error("Error: body must not contain a '---' line.");
+    return 1;
+  }
+
+  const shapes = instructionShapes(`${trigger}\n${body}`);
+  if (shapes.length) {
+    refuseSafely({ cli: 'instinct-cli', entry: { id }, shapes, text: `${trigger}\n${body}` });
+    console.error(refusedMessage(shapes));
     return 1;
   }
 

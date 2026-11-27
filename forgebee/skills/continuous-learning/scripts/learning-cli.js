@@ -14,6 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
+
 let SECRET_PATTERNS = null;
 try {
   ({ SECRET_PATTERNS } = require('../../../hooks/scripts/_common.js'));
@@ -297,6 +299,16 @@ function cmdAdd(options) {
   }
 
   const projectDir = projectRoot();
+  const shapes = instructionShapes(`${title}\n${body}`);
+  if (shapes.length) {
+    try {
+      recordRefused({ projectDir, cli: 'learning-cli', entry: { title }, shapes, text: `${title}\n${body}`, redact: redactForPrompt });
+    } catch (e) {
+      console.error(`Warning: could not record refused text: ${e.message}`);
+    }
+    console.error(refusedMessage(shapes));
+    return 1;
+  }
   const candidates = options.touches !== undefined
     ? String(options.touches).split(',').map(t => relPath(projectDir, t)).filter(Boolean)
     : defaultTouches(projectDir, body);
