@@ -12,7 +12,19 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const TOOL = path.resolve(__dirname, '..', '..', 'tools', 'verify-urls.js');
-const { refuseAddress, refuseHostname, verifyUrl } = require(TOOL);
+const { MAX_INPUT_BYTES, MAX_ROWS, main, refuseAddress, refuseHostname, verifyUrl, visibleText } = require(TOOL);
+
+const TWO_MB = 2 * 1024 * 1024;
+// Bodies that made the old backtracking patterns quadratic.
+const HOSTILE = {
+  lt: '<'.repeat(TWO_MB),
+  comment: '<!--'.repeat(TWO_MB / 4),
+  script: '<script>'.repeat(TWO_MB / 8),
+  'open-tag': '<a'.repeat(TWO_MB / 2),
+  tags: '<a>'.repeat(Math.floor(TWO_MB / 3)),
+};
+// Linear parse of 2 MB takes milliseconds; the old parse took minutes.
+const PARSE_BOUND_MS = 1000;
 
 let seen = [];
 const server = http.createServer((req, res) => {
@@ -34,6 +46,8 @@ const server = http.createServer((req, res) => {
   } else if (u === '/big') {
     res.write('x'.repeat(2 * 1024 * 1024 + 10));
     res.end(' late phrase');
+  } else if (u.startsWith('/hostile/')) {
+    res.end(HOSTILE[u.slice('/hostile/'.length)]);
   } else if (u === '/hang') {
     res.write('start'); // never ends: only the timeout can finish this request
   } else {
@@ -45,6 +59,7 @@ const LOOP = { allowLoopback: true };
 const refusedBy = async (url, opts) => verifyUrl(url, 'x', opts || {});
 
 async function run() {
+  let r;
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -55,11 +70,12 @@ async function run() {
     'link-local': ['169.254.169.254', 'fe80::1'],
     'unique-local': ['fc00::1', 'fd00:ec2::254'],
     unspecified: ['0.0.0.0', '::'],
+    metadata: ['168.63.129.16', '::ffff:168.63.129.16'],
   };
   for (const [cls, list] of Object.entries(cases)) {
     for (const a of list) assert.strictEqual(refuseAddress(a), cls, `${a} should be ${cls}`);
   }
-  for (const a of ['8.8.8.8', '172.32.0.1', '2606:4700::1111']) assert.strictEqual(refuseAddress(a), null, a);
+  for (const a of ['8.8.8.8', '172.32.0.1', '2606:4700::1111', '168.63.129.15', '168.63.129.17']) assert.strictEqual(refuseAddress(a), null, a);
   assert.strictEqual(refuseAddress('127.0.0.1', LOOP), null, 'switch allows loopback');
   assert.strictEqual(refuseAddress('10.0.0.1', LOOP), 'private', 'switch allows loopback only');
   assert.strictEqual(refuseAddress('169.254.169.254', LOOP), 'link-local');
@@ -90,11 +106,36 @@ async function run() {
   assert.strictEqual((await refusedBy('http://a.example/', { resolve: mixed })).verdict, 'REFUSED', 'one bad record refuses');
   const failing = async () => { throw new Error('ENOTFOUND'); };
   assert.strictEqual((await refusedBy('http://a.example/', { resolve: failing })).verdict, 'DEAD');
+  // A resolver that never answers must not outlive the deadline.
+  let t0 = Date.now();
+  r = await refusedBy('http://a.example/', { resolve: () => new Promise(() => {}), timeoutMs: 100 });
+  assert.deepStrictEqual([r.verdict, r.reason], ['DEAD', 'timeout'], 'DNS is inside the deadline');
+  assert.ok(Date.now() - t0 < PARSE_BOUND_MS, `DNS wait ${Date.now() - t0} ms`);
+
+  // Markup parse: linear on hostile bodies, and inside the deadline.
+  for (const [name, body] of Object.entries(HOSTILE)) {
+    t0 = Date.now();
+    visibleText(body);
+    const ms = Date.now() - t0;
+    assert.ok(ms < PARSE_BOUND_MS, `visibleText on 2 MB ${name} body took ${ms} ms`);
+  }
+  assert.strictEqual(visibleText(HOSTILE.tags, Date.now() - 1), null, 'parse stops at the deadline');
+  assert.strictEqual(visibleText('a <b>c</b> &amp; d<e'), 'a c & d<e');
+  assert.strictEqual(visibleText('x<script>hidden'), 'x', 'unclosed script hides the rest');
+  assert.strictEqual(visibleText('x<!-- hidden'), 'x', 'unclosed comment hides the rest');
 
   // Fetch cases against the local server.
+  for (const name of Object.keys(HOSTILE)) {
+    t0 = Date.now();
+    r = await verifyUrl(`${base}/hostile/${name}`, 'phrase', { allowLoopback: true, timeoutMs: 5000 });
+    const ms = Date.now() - t0;
+    assert.strictEqual(r.verdict, 'UNSUPPORTED', `hostile ${name}: ${JSON.stringify(r)}`);
+    assert.ok(ms < PARSE_BOUND_MS, `verifyUrl on 2 MB ${name} body took ${ms} ms`);
+  }
+
   const viaName = async () => [{ address: '127.0.0.1', family: 4 }];
   const port = server.address().port;
-  let r = await verifyUrl(`${base}/page`, 'quick brown fox', LOOP);
+  r = await verifyUrl(`${base}/page`, 'quick brown fox', LOOP);
   assert.strictEqual(r.verdict, 'SUPPORTED');
   r = await verifyUrl(`http://site.example:${port}/page`, 'QUICK   brown fox', { ...LOOP, resolve: viaName });
   assert.strictEqual(r.verdict, 'SUPPORTED', 'connects through the resolved address');
@@ -122,36 +163,51 @@ async function run() {
   assert.strictEqual(h['user-agent'], 'url-verifier/1.0');
   for (const k of ['cookie', 'authorization', 'referer']) assert.ok(!(k in h), `${k} must not be sent`);
 
-  // CLI: exit codes. Spawn is async so the local server can answer.
+  // CLI: exit codes. main() runs in-process, because only an in-process option opens loopback.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-verify-urls-'));
-  const cli = (args, input) => new Promise(resolve => {
-    const child = require('child_process').spawn(process.execPath, [TOOL, ...args], {
-      env: { ...process.env, FORGEBEE_VERIFY_URLS_ALLOW_LOOPBACK: '1' },
-    });
+  const runMain = async (lines, opts) => {
+    const file = path.join(dir, 'in.jsonl');
+    fs.writeFileSync(file, lines);
+    let out = '';
+    const code = await main([file], { ...opts, write: line => { out += line; } });
+    return { code, rows: out.trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) };
+  };
+  const row = (url, phrase) => `${JSON.stringify({ url, phrase })}\n`;
+  let c = await runMain(row(`${base}/page`, 'quick brown fox'), LOOP);
+  assert.strictEqual(c.code, 0);
+  assert.strictEqual(c.rows[0].verdict, 'SUPPORTED');
+  c = await runMain(row(`${base}/page`, 'nope'), LOOP);
+  assert.strictEqual(c.code, 1);
+  c = await runMain(row(`${base}/page`, 'brown'));
+  assert.deepStrictEqual([c.code, c.rows[0].verdict], [1, 'REFUSED'], 'main without the option refuses loopback');
+
+  // Row cap: the overflow is reported, not dropped in silence. Invalid URLs open no socket.
+  c = await runMain(row('not a url', 'x').repeat(MAX_ROWS + 3));
+  assert.strictEqual(c.code, 1);
+  assert.strictEqual(c.rows.length, MAX_ROWS + 1);
+  assert.deepStrictEqual(c.rows[MAX_ROWS], { verdict: 'SKIPPED', reason: 'row-limit', skipped: 3, limit: MAX_ROWS });
+  // Input cap: a large input does not run.
+  c = await runMain(`${row('not a url', 'x')}${' '.repeat(MAX_INPUT_BYTES)}\n`);
+  assert.deepStrictEqual([c.code, c.rows.length], [2, 0], 'input over the cap = could not run');
+
+  // Spawned CLI: stdin, file argument, exit 2 cases, and no environment switch.
+  const cli = (args, input, env) => new Promise(resolve => {
+    const child = require('child_process').spawn(process.execPath, [TOOL, ...args], { env: { ...process.env, ...env } });
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.on('close', code => resolve({ code, out }));
     child.stdin.end(input || '');
   });
-  let c = await cli([], `${JSON.stringify({ url: `${base}/page`, phrase: 'quick brown fox' })}\n`);
-  assert.strictEqual(c.code, 0);
-  assert.strictEqual(JSON.parse(c.out).verdict, 'SUPPORTED');
-  c = await cli([], `${JSON.stringify({ url: `${base}/page`, phrase: 'nope' })}\n`);
-  assert.strictEqual(c.code, 1);
   c = await cli([], 'not json\n');
   assert.strictEqual(c.code, 2, 'bad input = could not run');
   c = await cli([path.join(dir, 'missing.jsonl')]);
   assert.strictEqual(c.code, 2, 'unreadable file = could not run');
-  const file = path.join(dir, 'in.jsonl');
-  fs.writeFileSync(file, `${JSON.stringify({ url: `${base}/page`, phrase: 'brown' })}\n`);
-  assert.strictEqual((await cli([file])).code, 0);
-  // Without the switch the same loopback URL is refused.
-  const off = spawnSync(process.execPath, [TOOL], {
-    input: `${JSON.stringify({ url: `${base}/page`, phrase: 'brown' })}\n`, encoding: 'utf8',
-    env: { ...process.env, FORGEBEE_VERIFY_URLS_ALLOW_LOOPBACK: '' },
-  });
-  assert.strictEqual(off.status, 1);
-  assert.strictEqual(JSON.parse(off.stdout).verdict, 'REFUSED');
+  // The old environment switch must not open loopback.
+  c = await cli([], row(`${base}/page`, 'brown'), { FORGEBEE_VERIFY_URLS_ALLOW_LOOPBACK: '1' });
+  assert.deepStrictEqual([c.code, JSON.parse(c.out).verdict], [1, 'REFUSED'], 'environment cannot open loopback');
+  fs.writeFileSync(path.join(dir, 'cli.jsonl'), row(`${base}/page`, 'brown'));
+  c = await cli([path.join(dir, 'cli.jsonl')]);
+  assert.deepStrictEqual([c.code, JSON.parse(c.out).verdict], [1, 'REFUSED'], 'file argument runs, loopback refused');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 

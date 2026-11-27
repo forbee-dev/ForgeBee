@@ -6,6 +6,8 @@
  * Verdicts: SUPPORTED (phrase found), UNSUPPORTED (page loads, phrase absent),
  *           DEAD (status >= 400, network error, timeout, too many redirects),
  *           REFUSED (target not allowed, nothing sent).
+ * At most 50 rows run. One last line {verdict: "SKIPPED", reason: "row-limit", skipped, limit}
+ * reports the rows over the limit. Input over 1 MB does not run.
  * Exit 0 = every URL SUPPORTED, 1 = at least one other verdict, 2 = could not run.
  *
  * Every URL comes from the web, so it is hostile input (SSRF). The tool checks the
@@ -23,6 +25,10 @@ const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 10000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const USER_AGENT = 'url-verifier/1.0';
+const MAX_PARSE_CHARS = MAX_BODY_BYTES;
+const MAX_ROWS = 50;
+const MAX_INPUT_BYTES = 1024 * 1024;
+const TIMED_OUT = Symbol('timed-out');
 
 // [prefix, length, class] blocks that a cited URL must never reach.
 const V4_BLOCKS = [
@@ -30,6 +36,8 @@ const V4_BLOCKS = [
   ['127.0.0.0', 8, 'loopback'], ['169.254.0.0', 16, 'link-local'], ['172.16.0.0', 12, 'private'],
   ['192.0.0.0', 24, 'private'], ['192.168.0.0', 16, 'private'], ['198.18.0.0', 15, 'private'],
   ['224.0.0.0', 4, 'multicast'], ['240.0.0.0', 4, 'reserved'],
+  // Azure WireServer: a public address that serves host secrets to the VM.
+  ['168.63.129.16', 32, 'metadata'],
 ];
 const V6_BLOCKS = [
   ['::', 128, 'unspecified'], ['::1', 128, 'loopback'], ['fc00::', 7, 'unique-local'],
@@ -82,6 +90,15 @@ function refuseHostname(host) {
 
 const defaultResolve = host => dns.promises.lookup(host, { all: true, verbatim: true });
 
+// The OS lookup cannot be cancelled, so the caller stops waiting at the deadline.
+function withinDeadline(promise, deadline) {
+  let timer;
+  const expire = new Promise(resolve => {
+    timer = setTimeout(resolve, Math.max(deadline - Date.now(), 0), TIMED_OUT);
+  });
+  return Promise.race([promise, expire]).finally(() => clearTimeout(timer));
+}
+
 /** Checks a URL and resolves its host. Returns {refused} or {url, address, family}. */
 async function vetUrl(raw, opts) {
   let url;
@@ -96,7 +113,8 @@ async function vetUrl(raw, opts) {
   if (net.isIP(host)) {
     addrs = [{ address: host, family: net.isIP(host) }];
   } else {
-    try { addrs = await opts.resolve(host); } catch { return { dead: 'dns-failure' }; }
+    try { addrs = await withinDeadline(opts.resolve(host), opts.deadline); } catch { return { dead: 'dns-failure' }; }
+    if (addrs === TIMED_OUT) return { dead: 'timeout' };
     if (!addrs || !addrs.length) return { dead: 'dns-failure' };
   }
   // Every address must pass: one bad record is enough to refuse the host.
@@ -153,25 +171,64 @@ function fetchOnce(vetted, remainingMs) {
 
 const normalize = s => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
-function visibleText(html) {
-  return normalize(html
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+function rawTextName(s, lt) {
+  for (const name of ['script', 'style']) {
+    if (s.startsWith(name, lt + 1) && !/\w/.test(s[lt + 1 + name.length] || '')) return name;
+  }
+  return null;
+}
+
+// Each indexOf either moves `i` past what it scanned or ends the loop, so the
+// pass is linear. A backtracking pattern on hostile markup is quadratic.
+function stripMarkup(html, deadline) {
+  const s = html.slice(0, MAX_PARSE_CHARS).toLowerCase();
+  const out = [];
+  let i = 0;
+  let steps = 0;
+  while (i < s.length) {
+    if ((steps++ & 4095) === 0 && Date.now() > deadline) return null;
+    const lt = s.indexOf('<', i);
+    if (lt === -1) { out.push(s.slice(i)); break; }
+    out.push(s.slice(i, lt));
+    if (s.startsWith('<!--', lt)) {
+      const end = s.indexOf('-->', lt + 4);
+      if (end === -1) break; // An unclosed comment hides the rest of the page.
+      out.push(' ');
+      i = end + 3;
+      continue;
+    }
+    const gt = s.indexOf('>', lt + 1);
+    if (gt === -1) { out.push(s.slice(lt)); break; } // No tag can close, so the rest is text.
+    if (gt === lt + 1) { out.push('<'); i = lt + 1; continue; }
+    out.push(' ');
+    i = gt + 1;
+    const name = rawTextName(s, lt);
+    if (name) {
+      const close = s.indexOf(`</${name}`, i);
+      const closeEnd = close === -1 ? -1 : s.indexOf('>', close);
+      if (closeEnd === -1) break; // An unclosed script hides the rest of the page, as in a browser.
+      i = closeEnd + 1;
+    }
+  }
+  return out.join('');
+}
+
+/** Returns the lowercased visible text, or null when the deadline passes during the parse. */
+function visibleText(html, deadline = Infinity) {
+  const text = stripMarkup(html, deadline);
+  if (text === null) return null;
+  return normalize(text
     .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&#0*39;|&apos;/gi, "'")
     .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&'));
 }
 
 /**
  * Verifies one URL against one phrase.
- * opts: resolve(host) -> [{address, family}], allowLoopback (test only), timeoutMs.
+ * opts: resolve(host) -> [{address, family}], allowLoopback (in-process tests only), timeoutMs.
  */
 async function verifyUrl(rawUrl, phrase, opts = {}) {
-  const o = {
-    resolve: opts.resolve || defaultResolve,
-    allowLoopback: opts.allowLoopback === undefined ? process.env.FORGEBEE_VERIFY_URLS_ALLOW_LOOPBACK === '1' : opts.allowLoopback,
-  };
   const deadline = Date.now() + (opts.timeoutMs || TIMEOUT_MS);
+  const o = { resolve: opts.resolve || defaultResolve, allowLoopback: opts.allowLoopback === true, deadline };
   let current = String(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const vetted = await vetUrl(current, o);
@@ -185,7 +242,9 @@ async function verifyUrl(rawUrl, phrase, opts = {}) {
     }
     if (r.status >= 400) return { url: rawUrl, verdict: 'DEAD', status: r.status };
     const want = normalize(String(phrase || ''));
-    const found = want !== '' && visibleText(r.body).includes(want);
+    const text = visibleText(r.body, deadline);
+    if (text === null) return { url: rawUrl, verdict: 'DEAD', reason: 'timeout' };
+    const found = want !== '' && text.includes(want);
     return { url: rawUrl, verdict: found ? 'SUPPORTED' : 'UNSUPPORTED', status: r.status };
   }
   return { url: rawUrl, verdict: 'DEAD', reason: 'too-many-redirects' };
@@ -203,20 +262,46 @@ function parseLines(text) {
   return items;
 }
 
-async function main(argv) {
+// Reads at most one byte over the cap, so a large input cannot fill memory.
+function readInput(file) {
+  const fd = file ? fs.openSync(file, 'r') : 0;
+  try {
+    const buf = Buffer.alloc(MAX_INPUT_BYTES + 1);
+    let len = 0;
+    while (len < buf.length) {
+      const n = fs.readSync(fd, buf, len, buf.length - len, null);
+      if (n === 0) break;
+      len += n;
+    }
+    if (len > MAX_INPUT_BYTES) throw new Error(`input is larger than ${MAX_INPUT_BYTES} bytes`);
+    return buf.subarray(0, len).toString('utf8');
+  } finally {
+    if (file) fs.closeSync(fd);
+  }
+}
+
+/**
+ * Runs the CLI. opts: allowLoopback (in-process tests only), write(line).
+ * The CLI entry passes no opts, so no flag or environment variable opens loopback.
+ */
+async function main(argv, opts = {}) {
+  const write = opts.write || (line => process.stdout.write(line));
   let items;
   try {
-    const text = argv[0] ? fs.readFileSync(argv[0], 'utf8') : fs.readFileSync(0, 'utf8');
-    items = parseLines(text);
+    items = parseLines(readInput(argv[0]));
   } catch (err) {
     process.stderr.write(`verify-urls: ${err.message}\n`);
     return 2;
   }
   let allSupported = true;
-  for (const item of items) {
-    const result = await verifyUrl(item.url, item.phrase);
+  for (const item of items.slice(0, MAX_ROWS)) {
+    const result = await verifyUrl(item.url, item.phrase, { allowLoopback: opts.allowLoopback === true });
     if (result.verdict !== 'SUPPORTED') allSupported = false;
-    process.stdout.write(`${JSON.stringify(result)}\n`);
+    write(`${JSON.stringify(result)}\n`);
+  }
+  if (items.length > MAX_ROWS) {
+    allSupported = false;
+    write(`${JSON.stringify({ verdict: 'SKIPPED', reason: 'row-limit', skipped: items.length - MAX_ROWS, limit: MAX_ROWS })}\n`);
   }
   return allSupported ? 0 : 1;
 }
@@ -228,4 +313,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { refuseAddress, refuseHostname, verifyUrl, visibleText };
+module.exports = { MAX_INPUT_BYTES, MAX_ROWS, main, refuseAddress, refuseHostname, verifyUrl, visibleText };
