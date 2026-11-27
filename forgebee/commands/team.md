@@ -93,6 +93,7 @@ Test policy (every implementer handoff):
 - **Agent names:** dispatch `forgebee:<name>`. A project agent or skill (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work; dispatch it by its bare name. If neither exists, stop and report. Never substitute a different agent.
 - **Leaf agents:** dispatch the stack leaf (`forgebee:wordpress-backend`, not `forgebee:backend-engineer`). A router loads two agent definitions and the per-dispatch model does not reach the inner agent.
 - **Model tier:** pass the workstream's tier as `model` and `effort` on the Agent call: `mechanical` → `haiku`/`low`, `implement` → `sonnet`/`medium`, `design` → `opus`/`high`. Do not set `name`: Claude Code drops `effort` when `name` is set. `--fable`: use `model: "fable"` where the dispatch would run on Opus; if rejected, re-dispatch once on `opus` and say so.
+- **Contract probe:** when a workstream relies on an external shape (API response, hook input, file format), its first step prints the real shape. It builds against that output, not docs or memory.
 - **Order:** independent workstreams in parallel, in one message. Dependent ones in sequence.
 - **`security-auditor`** only when the change touches auth, sessions, capability checks, payments, PII, secrets, uploads, or untrusted input reaching output. **`test-engineer`** only when the repo has a real suite and the change adds a code path, or the task fixes a bug or asks for tests. Otherwise the implementer covers its own change.
 
@@ -116,10 +117,12 @@ Reject a `DONE` with no evidence (test, lint, or build output; the verify line o
 
 When all workstreams report `DONE`:
 
+**Verifier brief:** every check you dispatch gets the steps and the evidence to return, never the expected result. The implementer, or a fork of it, never grades its own build.
+
 **Each round:**
 
 1. Invoke the `review-all` skill (`Skill({ skill: "review-all" })`) on the **full change**, with the spec path. From round 2, pass the previous round's findings. `review-all` runs the tests related to the change, plus the lint and build commands, checks every acceptance criterion, and reports findings, a verdict, and a confidence level.
-2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the full suite one time, unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then go to Step 7.
+2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the full suite one time, unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then run blind acceptance when it applies, then go to Step 7.
 3. **Else fix everything** — Critical, High, Medium, and Low. Batch the findings per owning agent: one dispatch per agent, the finding blocks verbatim (`file:line`, issue, fix), the spec path, and "fix these, change nothing else". Then start the next round.
 4. On round 3, pass "final gate" to `review-all`: it runs the full suite.
 
@@ -152,6 +155,14 @@ When all workstreams report `DONE`:
 
 Wait for the user's decision.
 
+**Blind acceptance** (Medium and Large, when a runnable surface exists: URL, page, or CLI). Direct and Small skip it: a fresh agent costs more than the change. Dispatch a fresh `forgebee:verification-enforcer` with `Blind acceptance` and four items only:
+1. The user's words, verbatim (ticket or prompt).
+2. The spec path.
+3. Where the running thing is: URL, page, or command.
+4. The return shape: `criterion in the user's words | observed | PASS / FAIL / DEFERRED`.
+
+No criteria, diff, findings, or agent reports. A `FAIL` row is a `High` finding for the next round; no round left → stop and bring the user in. `DEFERRED` rows go to "For you to check" with watcher and cap.
+
 ## Step 7: Report
 
 ```markdown
@@ -161,6 +172,7 @@ Wait for the user's decision.
 **Spec:** <path>
 **Review:** READY · Confidence High · <N> rounds
 **Checks:** tests <pass|none> · lint <pass|none> · build <pass|none>
+**Acceptance:** blind <PASS | N DEFERRED | skipped — <tier or no runnable surface>>
 
 ### Changes
 - `path` — <what changed>
@@ -169,7 +181,7 @@ Wait for the user's decision.
 - <claim> — <what the code showed>
 
 ### For you to check
-- <dropped false positives, `[needs tool]` items, concerns; omit if none>
+- <dropped false positives, `[needs tool]` items, `DEFERRED` rows with watcher and cap, concerns; omit if none>
 ```
 
 ## Available Agents
