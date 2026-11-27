@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 
 ## Objective
 
-Apply one of 18 named reasoning methods to challenge your own most recent output. Adapted from BMAD's advanced-elicitation pattern.
+Apply one of 22 named reasoning methods to challenge your own most recent output. Adapted from BMAD's advanced-elicitation pattern.
 
 ## Never
 
@@ -18,7 +18,7 @@ Apply one of 18 named reasoning methods to challenge your own most recent output
 
 ## Delegation
 
-This command invokes the `elicitation` skill (`${CLAUDE_PLUGIN_ROOT}/skills/elicitation/SKILL.md`) which catalogues 18 methods in `methods.csv`.
+This command invokes the `elicitation` skill (`${CLAUDE_PLUGIN_ROOT}/skills/elicitation/SKILL.md`) which catalogues 22 methods in `methods.csv`.
 
 **Dispatch:**
 
@@ -32,6 +32,10 @@ This command invokes the `elicitation` skill (`${CLAUDE_PLUGIN_ROOT}/skills/elic
   - `/elicit tree-of-thoughts`
   - `/elicit time-traveler-council`
   - `/elicit cost-of-delay`
+  - `/elicit constraint-challenge`
+  - `/elicit stacked-lenses`
+  - `/elicit blind-redesign`
+  - `/elicit narrow-then-wide`
 
 ## Output
 

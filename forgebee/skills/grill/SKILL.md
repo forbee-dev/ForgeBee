@@ -37,6 +37,10 @@ The **frontier** is every open decision whose prerequisites are settled. You can
 
 Keep a round to 7 questions or fewer. If the frontier is larger, ask the highest-impact ones first: irreversible, security, data, then cost.
 
+Each round includes one **challenge question**: it tests the weakest point instead of filling a gap. Re-test the weakest settled answer once, in the round after you settle it. Name it as a challenge and still give a recommended answer. If the user holds the line, log the answer with the reason.
+
+After each round, write a one-line **say-back** of what changed ("D-004 now Confirmed: SQLite; D-006 unblocked"). The user can correct it. A correction reopens that decision.
+
 ## Question format
 
 When the harness has `AskUserQuestion`, use it: one question per decision, your recommendation as the first option with "(Recommended)" in its label.
@@ -80,5 +84,6 @@ Then show the final log and ask the user to confirm shared understanding. Take n
 - Never ask the user for a fact you can look up.
 - Never ask a question whose answer depends on another open question in the same round.
 - Never ask a question without a recommended answer.
+- Never skip the say-back after a round.
 - Never re-ask a Confirmed decision from the log.
 - Never start implementation while the frontier has open decisions that the user has not accepted as risks.

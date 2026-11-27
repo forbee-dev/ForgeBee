@@ -8,9 +8,9 @@ version: 1.0.0
 
 ## Objective
 
-After you produce a plan, design, or architecture decision, apply one of 18 named reasoning methods to challenge it. `brainstorming` runs upfront on the idea; the requirements debate runs on agreed requirements; **elicitation runs on your own artifact** mid-flow, for example after an ADR and before it ships. It targets CLAUDE.md P2: agents that do not surface trade-offs or push back.
+After you produce a plan, design, or architecture decision, apply one of 22 named reasoning methods to challenge it. `brainstorming` runs upfront on the idea; the requirements debate runs on agreed requirements; **elicitation runs on your own artifact** mid-flow, for example after an ADR and before it ships. It targets CLAUDE.md P2: agents that do not surface trade-offs or push back.
 
-Adapted from BMAD's bmad-advanced-elicitation skill + methods catalog.
+Adapted from BMAD's bmad-advanced-elicitation skill + methods catalog. Four methods (Constraint Challenge, Stacked Lenses, Blind Redesign, Narrow-then-Wide) take ideas from the LifeOS repo (MIT).
 
 ## When this fires
 
@@ -20,7 +20,7 @@ Adapted from BMAD's bmad-advanced-elicitation skill + methods catalog.
 
 ## Method Catalog
 
-`methods.csv` holds all 18 methods with descriptions, output patterns, and when-to-use guidance. Read it when you run a method.
+`methods.csv` holds all 22 methods with descriptions, output patterns, and when-to-use guidance. Read it when you run a method.
 
 | Category | Methods | Best for |
 |---|---|---|
@@ -30,12 +30,13 @@ Adapted from BMAD's bmad-advanced-elicitation skill + methods catalog.
 | **Advanced** | Tree of Thoughts, Self-Consistency Validation, Meta-Prompting Analysis | Multi-path reasoning |
 | **Temporal** | Time Traveler Council | Long vs short-term trade-offs |
 | **Narrative** | Customer Support Theater | UX pain surfacing |
-| **Analytical** | Stakeholder Pain Map, Constraint Relaxation, Cost of Delay | Structured analysis |
+| **Analytical** | Stakeholder Pain Map, Constraint Relaxation, Cost of Delay, Constraint Challenge | Structured analysis |
+| **Structural** | Stacked Lenses, Blind Redesign, Narrow-then-Wide | Breadth, anchoring, scope gaps |
 
 ## Process
 
 ### `/elicit` with no args
-1. List the 18 methods by category.
+1. List the 22 methods by category.
 2. Recommend 2-3 for the most recent artifact.
 3. Let the user pick.
 
@@ -76,7 +77,7 @@ Skip is the default. Elicitation is a tool, not a gate.
 
 ## Method Pairing
 
-**Good pairs:** `pre-mortem` + `red-team` (forward risk + adversarial probe); `stakeholder-round-table` + `inversion`; `five-whys` + `meta-prompting`; `tree-of-thoughts` + `self-consistency-validation`.
+**Good pairs:** `pre-mortem` + `red-team` (forward risk + adversarial probe); `stakeholder-round-table` + `inversion`; `five-whys` + `meta-prompting`; `tree-of-thoughts` + `self-consistency-validation`; `constraint-challenge` + `blind-redesign` (loosen the limits, then redesign).
 
 **Redundant (pick one):** `pre-mortem` / `inversion`; `red-team` (technical) / `shark-tank` (business); `stakeholder-round-table` / `cross-functional-war-room`.
 

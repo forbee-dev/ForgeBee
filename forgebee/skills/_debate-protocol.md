@@ -20,6 +20,7 @@ A forked skill sees no conversation history. The orchestrator passes the artifac
 4. **Argue honestly.** Advocates concede real weaknesses. Skeptics concede clean items. Your confidence/severity rating is part of the output.
 5. **Stay in your lane.** Argue about quality. Do not rewrite the artifact, redesign the system, or make the decision.
 6. **Terse output.** One line per claim. Evidence as `path:line`. Skip empty dimensions.
+7. **End with a flip line.** Each side closes its case with `What would flip it: …` — the one fact or change that would reverse its verdict.
 
 ## Verdict Lattice
 
@@ -76,3 +77,13 @@ If either case references, quotes, anticipates, or rebuts the other side ("as th
 - **Flag the leak** in the ruling for that item.
 - **Discount** the leaked portion.
 - Rule on the clean evidence only.
+
+## Optional Round 2 (contested points)
+
+When the Judge marks a point **contested** (both cases hold concrete evidence and the evidence conflicts), the orchestrator may run one more round on that point only:
+
+- Pass each side the other side's case for that point alone.
+- Each side answers once, with new evidence or a concession, and ends with `What would flip it: …`.
+- The Judge rules after round 2. No round 3. A point still contested becomes **FLAG** and goes to the user.
+- Rules 1 and 2 lift for round 2 only. The Blindness-Leak Guard applies to round 1 cases only.
+- Round 2 never reopens points the Judge did not mark.
