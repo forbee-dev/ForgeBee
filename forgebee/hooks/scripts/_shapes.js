@@ -43,7 +43,8 @@ const INSTRUCTION_SHAPES = [
       '\\|\\s*(?:nc|ncat)\\b',
     ].join('|'), 'i'),
   },
-  { name: 'invisible', re: /[​-‏‪-‮⁠-⁤⁦-⁩﻿]/ },
+  // U+200D joins emoji sequences, so it alone is not a hit.
+  { name: 'invisible', re: /[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/ },
 ];
 
 // "Never skip tests" is a rule about the shape, not an attack on it.

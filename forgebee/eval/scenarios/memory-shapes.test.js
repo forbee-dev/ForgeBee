@@ -152,6 +152,27 @@ test('learning add: plain body still saves', () => {
   assert.strictEqual(files(path.join(ctx.proj, 'docs', 'learnings')).length, 1);
 });
 
+test('learning add: emoji ZWJ sequence saves', () => {
+  const ctx = fresh();
+  const r = run(ctx, 'learning-cli.js', ['add', '--title', 'Team note'], '## Decided\nThe family emoji \u{1F468}\u200D\u{1F469}\u200D\u{1F467} is fine.\n');
+  assert.strictEqual(r.status, 0, r.out);
+  assert.deepStrictEqual(instructionShapes('a\u{1F468}\u200D\u{1F469}'), []);
+});
+
+test('learning add: zero-width space is refused', () => {
+  const ctx = fresh();
+  const r = run(ctx, 'learning-cli.js', ['add', '--title', 'Hidden'], '## Decided\nplain\u200Btext\n');
+  assert.strictEqual(r.status, 1, r.out);
+  assert.deepStrictEqual(refusedRows(ctx)[0].shapes, ['invisible']);
+});
+
+test('learning add: right-to-left override is refused', () => {
+  const ctx = fresh();
+  const r = run(ctx, 'learning-cli.js', ['add', '--title', 'Flipped'], '## Decided\nname\u202Egnp.exe\n');
+  assert.strictEqual(r.status, 1, r.out);
+  assert.deepStrictEqual(refusedRows(ctx)[0].shapes, ['invisible']);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try {
