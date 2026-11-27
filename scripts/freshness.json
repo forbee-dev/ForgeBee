@@ -1,0 +1,33 @@
+{
+  "files": {
+    "forgebee/references/content-creator.md": "2026-10-19",
+    "forgebee/references/email-strategist.md": "2026-10-19",
+    "forgebee/references/engagement-strategist.md": "2026-10-19",
+    "forgebee/references/hook-engineer.md": "2026-10-19",
+    "forgebee/references/marketing-analyst.md": "2026-10-19",
+    "forgebee/references/nextjs-content.md": "2026-10-19",
+    "forgebee/references/nextjs-frontend.md": "2026-10-19",
+    "forgebee/references/nextjs-seo.md": "2026-10-19",
+    "forgebee/references/phpunit-engineer.md": "2026-11-11",
+    "forgebee/references/saas-cro.md": "2026-11-11",
+    "forgebee/references/security-auditor.md": "2026-11-27",
+    "forgebee/references/seo-specialist.md": "2026-10-19",
+    "forgebee/references/supabase-specialist.md": "2026-10-19",
+    "forgebee/references/tdd-enforcer.md": "2026-11-18",
+    "forgebee/references/verification-enforcer.md": "2026-11-27",
+    "forgebee/references/woocommerce-cro.md": "2026-10-19",
+    "forgebee/references/wordpress-backend.md": "2026-10-19",
+    "forgebee/references/wordpress-content.md": "2026-11-11",
+    "forgebee/references/wordpress-frontend.md": "2026-10-19",
+    "forgebee/references/wordpress-seo.md": "2026-10-19",
+    "forgebee/rules/common/general.md": "2026-11-18",
+    "forgebee/rules/common/testing.md": "2026-11-18",
+    "forgebee/rules/php/conventions.md": "2026-11-11",
+    "forgebee/rules/python/conventions.md": "2026-09-24",
+    "forgebee/rules/typescript/conventions.md": "2026-09-24",
+    "forgebee/skills/_ai-writing-patterns.md": "2026-11-27",
+    "forgebee/skills/_debate-protocol.md": "2026-11-27",
+    "forgebee/skills/_prompt-standards.md": "2026-11-27",
+    "forgebee/skills/_review-finding-contract.md": "2026-11-11"
+  }
+}
