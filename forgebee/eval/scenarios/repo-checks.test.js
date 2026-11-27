@@ -36,7 +36,7 @@ function write(root, rel, content) {
 }
 
 function run(script, root) {
-  const r = spawnSync('node', [path.join(SCRIPTS, script), root], { encoding: 'utf8' });
+  const r = spawnSync('node', [path.join(SCRIPTS, script), root], { encoding: 'utf8', env: { ...process.env, HOME: path.join(root, '.home'), CLAUDE_PROJECT_DIR: root } });
   return r.status;
 }
 

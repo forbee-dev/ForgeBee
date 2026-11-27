@@ -8,8 +8,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, safeWriteFlag, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
-const { isMachineText, typedText, signals } = require('./_signals.js');
+const { getProjectDir, readStdinJsonSync, safeWriteFlag, appendNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
+const { isMachineText, typedText, signals, wordKeys } = require('./_signals.js');
 
 hookGuard('correction-capture');
 
@@ -19,14 +19,26 @@ const MAX_WORDS = 500;
 const MAX_PREV_CHARS = 2000;
 const MAX_DOING = 3;
 const OBS_TAIL_BYTES = 256 * 1024;
+const STATE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const OUTCOME = { correction: 'corrected', frustration: 'corrected', 're-ask': 're-asked' };
 
-function appendRotated(file, row) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  let size = 0;
-  try { size = fs.statSync(file).size; } catch { /* first write */ }
-  if (size >= MAX_FILE_BYTES) fs.renameSync(file, `${file}.1`);
-  fs.appendFileSync(file, `${JSON.stringify(row)}\n`, { mode: 0o600 });
+function appendRotated(file, row, projectDir) {
+  appendNoFollow(file, `${JSON.stringify(row)}\n`, { root: path.join(projectDir, '.claude'), maxBytes: MAX_FILE_BYTES, mode: 0o600 });
+}
+
+// Runs on the first prompt of a session only, so a long session pays nothing.
+function dropOldStates(dir) {
+  const cutoff = Date.now() - STATE_MAX_AGE_MS;
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { return; }
+  for (const name of names) {
+    if (!name.endsWith('.json')) continue;
+    const file = path.join(dir, name);
+    try {
+      const st = fs.lstatSync(file);
+      if (st.mtimeMs < cutoff) fs.unlinkSync(file);
+    } catch { /* gone or locked: try again next session */ }
+  }
 }
 
 function tail(file) {
@@ -87,26 +99,27 @@ function main() {
   let prev = null;
   try {
     const parsed = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-    if (parsed && Number.isInteger(parsed.turn) && typeof parsed.prompt === 'string') prev = parsed;
+    if (parsed && Number.isInteger(parsed.turn) && Array.isArray(parsed.keys)) prev = parsed;
   } catch { /* first prompt of the session */ }
 
   // Redact first: the text reaches disk, and a secret cut at the cap would no longer match.
   const words = redactForPrompt(typedText(prompt));
-  const hit = signals(words, prev && prev.prompt);
+  const hit = signals(words, prev && prev.keys);
   const turn = prev ? prev.turn + 1 : 1;
   const ts = new Date().toISOString();
   const dir = path.join(projectDir, '.claude', 'learnings');
 
   if (prev) {
-    appendRotated(path.join(dir, 'turn-outcomes.jsonl'), { ts, session, turn: prev.turn, outcome: hit ? OUTCOME[hit.kind] : 'accepted' });
+    appendRotated(path.join(dir, 'turn-outcomes.jsonl'), { ts, session, turn: prev.turn, outcome: hit ? OUTCOME[hit.kind] : 'accepted' }, projectDir);
   }
   if (hit) {
     appendRotated(path.join(dir, 'corrections.jsonl'), {
       ts, session, kind: hit.kind, signals: hit.signals, words: words.slice(0, MAX_WORDS),
       doing: recentTools(input, projectDir), turn,
-    });
+    }, projectDir);
   }
-  const saved = safeWriteFlag(stateFile, JSON.stringify({ turn, prompt: words.slice(0, MAX_PREV_CHARS) }));
+  if (!prev) dropOldStates(path.dirname(stateFile));
+  const saved = safeWriteFlag(stateFile, JSON.stringify({ turn, keys: wordKeys(words.slice(0, MAX_PREV_CHARS)) }));
   if (!saved.ok) hookFailed('correction-capture', saved.error);
 }
 

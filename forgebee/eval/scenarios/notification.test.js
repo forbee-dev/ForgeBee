@@ -123,7 +123,7 @@ test('a failing notify call does not throw', () => {
 
 test('hook CLI exits 0 and never blocks, dry mode prints', () => {
   const projectDir = tmp();
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: projectDir, FORGEBEE_NOTIFY_DRY: '1', FORGEBEE_NOTIFY_MAX: '1' };
+  const env = { ...process.env, HOME: tmp(), CLAUDE_PROJECT_DIR: projectDir, FORGEBEE_NOTIFY_DRY: '1', FORGEBEE_NOTIFY_MAX: '1' };
   delete env.FORGEBEE_QUIET_HOURS;
   const go = (input) => spawnSync('node', [HOOK], { input, encoding: 'utf8', env });
   const first = go(JSON.stringify({ session_id: 'cli' }));
@@ -141,7 +141,7 @@ test('hook CLI exits 0 and never blocks, dry mode prints', () => {
 test('hook CLI exits 0 when the cache path is unwritable', () => {
   const projectDir = tmp();
   fs.writeFileSync(path.join(projectDir, '.claude'), 'a file, not a folder');
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: projectDir, FORGEBEE_NOTIFY_DRY: '1' };
+  const env = { ...process.env, HOME: tmp(), CLAUDE_PROJECT_DIR: projectDir, FORGEBEE_NOTIFY_DRY: '1' };
   const r = spawnSync('node', [HOOK], { input: '{"session_id":"x"}', encoding: 'utf8', env });
   assert.strictEqual(r.status, 0);
 });

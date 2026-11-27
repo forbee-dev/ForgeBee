@@ -33,8 +33,11 @@ function tmp() {
   return d;
 }
 
+// A temp HOME: the hook must never read or write the user's real ~/.claude.
+const HOME = tmp();
+
 function run(dir, toolInput, { tool = 'Agent', env = {} } = {}) {
-  const e = { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...env };
+  const e = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...env };
   for (const k of Object.keys(e)) if (k.startsWith('FORGEBEE_GATE_') && !(k in env)) delete e[k];
   return spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: tool, tool_input: toolInput }),
@@ -128,9 +131,58 @@ test('enforce with a good brief → no output', () => {
   assert.strictEqual(r.stdout, '');
 });
 
+test('enforce deny writes a dispatch_denied audit row with the tool_use_id', () => {
+  const dir = tmp();
+  const e = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', FORGEBEE_GATE_BRIEF: 'enforce' };
+  spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's1', tool_use_id: 'toolu_x', tool_name: 'Agent', tool_input: { subagent_type: 'forgebee:backend-engineer', model: 'sonnet', prompt: VAGUE } }),
+    env: e,
+    encoding: 'utf8',
+  });
+  const auditDir = path.join(dir, '.claude', 'audit');
+  const audit = fs.readdirSync(auditDir).flatMap(f => fs.readFileSync(path.join(auditDir, f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)));
+  assert.deepStrictEqual(audit.map(r => [r.type, r.tool_use_id, r.agent]), [['dispatch_denied', 'toolu_x', 'forgebee:backend-engineer']]);
+});
+
+test('shadow writes no audit row', () => {
+  const dir = tmp();
+  run(dir, { model: 'sonnet', prompt: VAGUE });
+  assert.ok(!fs.existsSync(path.join(dir, '.claude', 'audit')));
+});
+
+test('a long word with no space or slash stays fast', () => {
+  const dir = tmp();
+  const t0 = Date.now();
+  // The old FILE_PATH regex took about 0.5 s on 20,000 characters and grows with the square.
+  for (const prompt of ['a'.repeat(200000), 'a-'.repeat(100000)]) {
+    assert.strictEqual(run(dir, { model: 'sonnet', prompt }).status, 0);
+  }
+  assert.ok(Date.now() - t0 < 10000, `took ${Date.now() - t0} ms`);
+  assert.strictEqual(rows(dir).filter(r => r.block).length, 2);
+});
+
+test('a symlink at gates.jsonl is refused: its target gets no row', () => {
+  const dir = tmp();
+  const target = path.join(tmp(), 'target.txt');
+  fs.writeFileSync(target, 'keep\n');
+  fs.mkdirSync(path.join(dir, '.claude', 'logs'), { recursive: true });
+  fs.symlinkSync(target, path.join(dir, '.claude', 'logs', 'gates.jsonl'));
+  assert.strictEqual(run(dir, { model: 'sonnet', prompt: VAGUE }).status, 0);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep\n');
+});
+
+test('a symlinked .claude/logs folder is refused too', () => {
+  const dir = tmp();
+  const elsewhere = tmp();
+  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
+  fs.symlinkSync(elsewhere, path.join(dir, '.claude', 'logs'));
+  assert.strictEqual(run(dir, { model: 'sonnet', prompt: VAGUE }).status, 0);
+  assert.deepStrictEqual(fs.readdirSync(elsewhere), []);
+});
+
 test('malformed stdin → exit 0, no output', () => {
   const dir = tmp();
-  const r = spawnSync(process.execPath, [HOOK], { input: 'nope', env: { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' }, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [HOOK], { input: 'nope', env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' }, encoding: 'utf8' });
   assert.strictEqual(r.status, 0);
   assert.strictEqual(r.stdout, '');
 });

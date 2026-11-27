@@ -24,6 +24,10 @@ function test(name, fn) {
 }
 
 const dirs = [];
+// A temp HOME: a spawned script must never read or write the user's real home folder.
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-release-home-'));
+dirs.push(HOME);
+const ENV = { ...process.env, HOME, CLAUDE_PROJECT_DIR: HOME };
 function newRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-release-record-'));
   dirs.push(dir);
@@ -50,7 +54,7 @@ function newRepo() {
 }
 
 function check(repo, version = '1.1.0') {
-  const r = spawnSync('node', [SCRIPT, 'check', version, '--root', repo.dir], { encoding: 'utf8' });
+  const r = spawnSync('node', [SCRIPT, 'check', version, '--root', repo.dir], { encoding: 'utf8', env: ENV });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
@@ -153,7 +157,7 @@ test('not a git repo exits 2', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-release-record-'));
   dirs.push(dir);
   fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), '# Changelog\n');
-  const res = spawnSync('node', [SCRIPT, 'check', '--root', dir], { encoding: 'utf8', env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(dir) } });
+  const res = spawnSync('node', [SCRIPT, 'check', '--root', dir], { encoding: 'utf8', env: { ...ENV, GIT_CEILING_DIRECTORIES: path.dirname(dir) } });
   assert.strictEqual(res.status, 2);
 });
 

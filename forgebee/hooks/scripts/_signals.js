@@ -2,6 +2,8 @@
 // Deterministic prompt signals for correction capture. No model call: the hook runs on every prompt.
 // Precision first: a missed correction loses one record; machine text filed as a correction poisons the store.
 
+const crypto = require('crypto');
+
 // Openings that Claude Code writes into the user turn. Source: transcript probe and code.claude.com/docs/en/hooks.
 const MACHINE_TAGS = [
   'task-notification', 'system-reminder', 'agent-message',
@@ -76,9 +78,26 @@ function wordSet(text) {
   return new Set(text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 2));
 }
 
+// The session cache keeps word hashes, not the prompt: the re-ask check needs only set overlap.
+const wordKey = w => crypto.createHash('sha256').update(w).digest('hex').slice(0, 12);
+
+function keySet(v) {
+  return Array.isArray(v) ? new Set(v.map(String)) : new Set([...wordSet(v)].map(wordKey));
+}
+
+/**
+ * Hashed word set of a prompt, for the next turn's re-ask check.
+ * @param {string} prompt
+ * @returns {string[]}
+ */
+function wordKeys(prompt) {
+  return [...keySet(normalize(typedText(prompt)))];
+}
+
+// Each side is text or a wordKeys() array.
 function jaccard(a, b) {
-  const x = wordSet(a);
-  const y = wordSet(b);
+  const x = keySet(a);
+  const y = keySet(b);
   if (x.size < REASK_MIN_WORDS || y.size < REASK_MIN_WORDS) return 0;
   let inter = 0;
   for (const w of x) if (y.has(w)) inter++;
@@ -119,7 +138,7 @@ function typedText(prompt) {
 /**
  * Named regex signals of a correction, frustration, or re-ask.
  * @param {string} prompt
- * @param {string|null} prevPrompt - the previous human prompt of the session
+ * @param {string|string[]|null} prevPrompt - the previous human prompt of the session, or its wordKeys()
  * @returns {{kind: 'correction'|'frustration'|'re-ask', signals: string[], score: number}|null}
  */
 function signals(prompt, prevPrompt) {
@@ -138,10 +157,11 @@ function signals(prompt, prevPrompt) {
   }
   if (score >= THRESHOLD) return { kind: correction > 0 ? 'correction' : 'frustration', signals: hit, score };
 
-  if (prevPrompt && jaccard(text, normalize(typedText(prevPrompt))) >= REASK_JACCARD) {
+  const prev = Array.isArray(prevPrompt) ? prevPrompt : prevPrompt && normalize(typedText(prevPrompt));
+  if (prev && jaccard(text, prev) >= REASK_JACCARD) {
     return { kind: 're-ask', signals: ['re-ask'], score: THRESHOLD };
   }
   return null;
 }
 
-module.exports = { isMachineText, typedText, signals, jaccard, THRESHOLD };
+module.exports = { isMachineText, typedText, signals, jaccard, wordKeys, THRESHOLD };

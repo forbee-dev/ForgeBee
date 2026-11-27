@@ -4,7 +4,7 @@
  * Reads <project>/.claude/logs/gates.jsonl; writes labels to gate-labels.jsonl.
  * Usage: node gate-labels.js list [--gate <g>] | label <id> right|wrong | stats
  * Exit 0 = ok, 1 = unknown id or bad label, 2 = usage error.
- * Promotion (D4): >=20 labels and >=90 % right. Only the owner flips .claude/gates.json.
+ * Promotion (D4): >=20 labels and >=90 % right. Only the owner flips ~/.claude/forgebee/gates.json.
  */
 
 const fs = require('fs');

@@ -253,8 +253,8 @@ function fakeEnv(judgeMode, extra = {}) {
   const log = path.join(dir, 'calls.log');
   return {
     log,
-    // PATH holds only the fake, so the real `claude` is never reachable from this test.
-    env: { ...process.env, PATH: dir, FAKE_LOG: log, FAKE_JUDGE: judgeMode, ...extra },
+    // PATH holds only the fake, so the real `claude` is never reachable from this test. HOME is a temp dir too.
+    env: { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, PATH: dir, FAKE_LOG: log, FAKE_JUDGE: judgeMode, ...extra },
   };
 }
 const calls = (log) => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []);
@@ -269,6 +269,15 @@ test('runner: default and --list make no model call', () => {
     assert.match(r.stdout, args.length ? /canary \(ready\)/ : /No model call/);
   }
   assert.deepStrictEqual(calls(log), []);
+});
+
+test('runner: --live or --canary with no `claude` on PATH exits 2, not 0', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golden-noclaude-'));
+  for (const flag of ['--live', '--canary']) {
+    const r = runner([flag], { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, PATH: dir });
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /SKIP: `claude` CLI not on PATH/);
+  }
 });
 
 test('runner: --live passes planted and twin cases with a sane fake', () => {

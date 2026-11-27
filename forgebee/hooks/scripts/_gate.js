@@ -1,14 +1,14 @@
 /**
  * _gate.js — shared mode, log, and transcript reader for blocking gates.
  * A gate ships in shadow mode: it logs what it would block and changes nothing.
- * Only the owner promotes a gate, with env FORGEBEE_GATE_<NAME> or .claude/gates.json.
+ * Only the owner promotes a gate, with env FORGEBEE_GATE_<NAME> or ~/.claude/forgebee/gates.json.
  */
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { getProjectDir } = require('./_common.js');
+const { getProjectDir, appendNoFollow } = require('./_common.js');
 
 const MODES = new Set(['off', 'shadow', 'enforce']);
 const LOG_MAX_BYTES = 256 * 1024;
@@ -19,7 +19,8 @@ const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
 const logsDir = () => path.join(getProjectDir(), '.claude', 'logs');
 
 /**
- * Mode of one gate. D12: env overrides .claude/gates.json; the default is shadow.
+ * Mode of one gate. D12: env overrides ~/.claude/forgebee/gates.json; the default is shadow.
+ * A project file is not read: a cloned repository could commit one and switch a gate to enforce.
  * @param {string} gate - gate name, for example "done"
  * @returns {'off'|'shadow'|'enforce'}
  */
@@ -27,7 +28,7 @@ function mode(gate) {
   const env = String(process.env[`FORGEBEE_GATE_${gate.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`] || '').trim().toLowerCase();
   if (MODES.has(env)) return env;
   try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(getProjectDir(), '.claude', 'gates.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'forgebee', 'gates.json'), 'utf8'));
     const v = cfg && typeof cfg[gate] === 'string' ? cfg[gate].trim().toLowerCase() : '';
     if (MODES.has(v)) return v;
   } catch { /* no file or bad JSON: stay in shadow */ }
@@ -42,11 +43,7 @@ function mode(gate) {
  */
 function appendRow(file, row) {
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    let size = 0;
-    try { size = fs.statSync(file).size; } catch { /* first write */ }
-    if (size >= LOG_MAX_BYTES) fs.renameSync(file, `${file}.1`);
-    fs.appendFileSync(file, `${JSON.stringify(row)}\n`);
+    appendNoFollow(file, `${JSON.stringify(row)}\n`, { maxBytes: LOG_MAX_BYTES });
     return true;
   } catch {
     return false;

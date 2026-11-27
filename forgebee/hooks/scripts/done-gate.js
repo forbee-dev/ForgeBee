@@ -10,13 +10,17 @@ const path = require('path');
 const { readStdinJsonSync, hookGuard, hookFailed } = require('./_common.js');
 const { record, firstTime, hash, toolCalls, EDIT_TOOLS } = require('./_gate.js');
 
-hookGuard('done-gate');
+// Every run: Stop fires in every session, and hooks-health calls a Stop hook with no recent row dead.
+hookGuard('done-gate', { every: true });
 
 const GATE = 'done';
 const STATUS_LINE = /^Status:\s*(\S+)\s*$/;
 const DONE_STATUS = new Set(['DONE', 'DONE_WITH_CONCERNS']);
 const TESTS_NONE = /^\s*(?:[-*]\s*)?`?Tests:\s*none\s*[—–-]/im;
-const CHECK = /\b(?:test|spec|lint|tsc|build|phpunit|pytest|jest|vitest|eslint|phpcs|npm run|pnpm|yarn|composer|make)\b|\bnode\s.*\.test\.js\b/i;
+const CHECK = /\b(?:test|spec|lint|tsc|build|phpunit|pytest|jest|vitest|eslint|phpcs|npm run|pnpm|yarn|composer|make)\b/i;
+// `node\s.*\.test\.js` as one regex backtracks once per "node " in a long command.
+const NODE_RUN = /\bnode\s/i;
+const TEST_FILE = /\.test\.js\b/i;
 // A segment led by one of these reads or moves files; a check word inside it is an argument, not a run.
 const NOT_A_RUNNER = new Set(['echo', 'printf', 'cat', 'grep', 'rg', 'ls', 'head', 'tail', 'find', 'sed', 'awk', 'cd', 'mkdir', 'rm', 'cp', 'mv', 'touch', 'git', 'wc', 'sort', 'true', 'which', 'type']);
 // Markup, style, copy, and config: an edit here may skip a check when the report says why.
@@ -27,14 +31,40 @@ const NEGATION = new Set(['not', 'never', 'no']);
 const INTENT = /\b(?:will|should|would|going to|plan to|once|if|after)\b/i;
 const FIX = 'run the verify line of each criterion; report the output';
 
+// Quoted text with a space is a message or a pattern; a quoted path stays. A linear scan: the
+// regex form of this rule backtracks on an unclosed quote.
+function stripQuoted(command) {
+  let out = '';
+  let from = 0;
+  for (let i = 0; i < command.length; i++) {
+    const q = command[i];
+    if (q !== "'" && q !== '"') continue;
+    const end = command.indexOf(q, i + 1);
+    if (end < 0) continue;
+    const inner = command.slice(i + 1, end);
+    // Same as the old regex: one line break may stand as the space, a second one ends the quote.
+    const breaks = inner.split('\n').length - 1;
+    if (breaks > 1 || (breaks === 0 && !/\s/.test(inner))) continue;
+    out += command.slice(from, i) + ' ';
+    from = end + 1;
+    i = end;
+  }
+  return out + command.slice(from);
+}
+
+function runsCheck(text) {
+  if (CHECK.test(text)) return true;
+  const m = NODE_RUN.exec(text);
+  return m !== null && TEST_FILE.test(text.slice(m.index + m[0].length));
+}
+
 function isCheck(command) {
   if (typeof command !== 'string') return false;
-  // Quoted text with a space is a message or a pattern; a quoted path stays.
-  const cmd = command.replace(/'[^'\n]*\s[^'\n]*'|"[^"\n]*\s[^"\n]*"/g, ' ');
+  const cmd = stripQuoted(command);
   for (const seg of cmd.split(/&&|\|\||[;|\n]/)) {
     const words = seg.trim().split(/\s+/).filter(w => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
     if (!words.length || NOT_A_RUNNER.has(path.basename(words[0]))) continue;
-    if (CHECK.test(words.join(' '))) return true;
+    if (runsCheck(words.join(' '))) return true;
   }
   return false;
 }
@@ -51,9 +81,25 @@ function extOf(file) {
   return base.startsWith('.') ? base.slice(1) : '';
 }
 
-function lastNonEmptyLine(text) {
-  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
-  return lines.length ? lines[lines.length - 1] : '';
+// Agents end with the status line; terse-report puts it first. Lines inside a code fence never count.
+function statusOf(text) {
+  const lines = [];
+  let fence = null;
+  for (const raw of String(text || '').split('\n')) {
+    const l = raw.trim();
+    const mark = /^(`{3,}|~{3,})/.exec(l);
+    if (mark) {
+      if (fence === null) fence = mark[1][0];
+      else if (mark[1][0] === fence) fence = null;
+      continue;
+    }
+    if (fence === null && l) lines.push(l);
+  }
+  for (const l of [lines[lines.length - 1], lines[0]]) {
+    const m = l === undefined ? null : STATUS_LINE.exec(l);
+    if (m) return m[1];
+  }
+  return '';
 }
 
 // Words that claim the work is done, after code, quotes, questions, negation, and intent are removed.
@@ -94,7 +140,7 @@ function findGap(calls, report) {
 // With SubagentHandback the report is that call's message; last_assistant_message is only closing text.
 function subagentReport(input, calls) {
   const msg = typeof input.last_assistant_message === 'string' ? input.last_assistant_message : '';
-  if (STATUS_LINE.test(lastNonEmptyLine(msg))) return msg;
+  if (statusOf(msg)) return msg;
   for (let i = calls.length - 1; i >= 0; i--) {
     if (calls[i].name === 'SubagentHandback' && typeof calls[i].input.message === 'string') return calls[i].input.message;
   }
@@ -112,10 +158,10 @@ function evaluate(input) {
     if (!tx) return null;
     calls = tx.calls;
     report = subagentReport(input, calls);
-    const m = STATUS_LINE.exec(lastNonEmptyLine(report));
-    if (!m || !DONE_STATUS.has(m[1])) return null;
-    claim = `Status: ${m[1]}`;
-    claimType = `status:${m[1]}`;
+    const status = statusOf(report);
+    if (!DONE_STATUS.has(status)) return null;
+    claim = `Status: ${status}`;
+    claimType = `status:${status}`;
   } else if (event === 'Stop') {
     report = typeof input.last_assistant_message === 'string' ? input.last_assistant_message : '';
     const word = claimWord(report);

@@ -79,6 +79,7 @@ test('hollow skill found, full skill not', () => {
 test('never-invoked from fixture observations', () => {
   const r = report(fixtureSkills(), [
     row(60, 'Bash', { command: 'ls' }),
+    row(40, 'Skill', { skill: 'forgebee:gamma-old' }),
     row(10, 'Skill', { skill: 'forgebee:alpha', args: 'secret prompt words' }),
   ]);
   const v = Object.fromEntries(r.usage.map((u) => [u.name, u.verdict]));
@@ -95,11 +96,20 @@ test('no log reads as no-evidence, not never-invoked', () => {
   assert.strictEqual(shortLog.usage.find((u) => u.name === 'beta').verdict, 'no-evidence');
 });
 
+test('old rows of other tools do not cover a window that Skill rows do not reach', () => {
+  // Skill rows started later than other rows: one new Skill row must not mark every other skill never-invoked.
+  const r = report(fixtureSkills(), [row(60, 'Bash', { command: 'ls' }), row(10, 'Skill', { skill: 'forgebee:alpha' })]);
+  const v = Object.fromEntries(r.usage.map((u) => [u.name, u.verdict]));
+  assert.deepStrictEqual(v, { alpha: 'invoked', beta: 'no-evidence', gamma: 'no-evidence', stub: 'no-evidence' });
+});
+
 test('CLI prints a report and exits 0; bad skills dir exits 2', () => {
-  const ok = spawnSync(process.execPath, [TOOL, '--skills', fixtureSkills(), '--obs', tmp()], { encoding: 'utf8' });
+  // A temp HOME: without --obs the tool reads ~/.claude/forgebee-learning.
+  const env = { ...process.env, HOME: tmp(), CLAUDE_PROJECT_DIR: tmp() };
+  const ok = spawnSync(process.execPath, [TOOL, '--skills', fixtureSkills(), '--obs', tmp()], { encoding: 'utf8', env });
   assert.strictEqual(ok.status, 0, ok.stderr);
   assert.ok(/Overlap/.test(ok.stdout) && /Hollow/.test(ok.stdout));
-  const bad = spawnSync(process.execPath, [TOOL, '--skills', path.join(SCRATCH, 'missing')], { encoding: 'utf8' });
+  const bad = spawnSync(process.execPath, [TOOL, '--skills', path.join(SCRATCH, 'missing')], { encoding: 'utf8', env });
   assert.strictEqual(bad.status, 2);
 });
 

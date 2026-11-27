@@ -211,6 +211,40 @@ try {
     assert.deepStrictEqual(rows(ctx.outcomes).map(o => o.outcome), ['re-asked']);
   });
 
+  test('hook: the session cache holds word hashes, never the prompt words', () => {
+    const ctx = fresh();
+    submit(ctx, 'please update the README install section with the new flags');
+    const raw = fs.readFileSync(path.join(ctx.cache, 's1.json'), 'utf8');
+    for (const w of ['README', 'install', 'section', 'flags']) assert.ok(!raw.includes(w), `"${w}" in the cache`);
+    const state = JSON.parse(raw);
+    assert.strictEqual(state.prompt, undefined);
+    assert.ok(Array.isArray(state.keys) && state.keys.every(k => /^[0-9a-f]{12}$/.test(k)), raw);
+  });
+
+  test('hook: the first prompt of a session deletes cache files older than 3 days', () => {
+    const ctx = fresh();
+    fs.mkdirSync(ctx.cache, { recursive: true });
+    const old = path.join(ctx.cache, 'old-session.json');
+    const recent = path.join(ctx.cache, 'recent-session.json');
+    fs.writeFileSync(old, '{}');
+    fs.writeFileSync(recent, '{}');
+    const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+    fs.utimesSync(old, fourDaysAgo, fourDaysAgo);
+    submit(ctx, 'add a retry to the webhook client');
+    assert.ok(!fs.existsSync(old), 'old cache file kept');
+    assert.ok(fs.existsSync(recent), 'recent cache file deleted');
+  });
+
+  test('hook: a symlink at corrections.jsonl is refused, its target unchanged', () => {
+    const ctx = fresh();
+    const target = path.join(path.dirname(ctx.proj), 'target.txt');
+    fs.writeFileSync(target, 'keep\n');
+    fs.mkdirSync(path.dirname(ctx.corrections), { recursive: true });
+    fs.symlinkSync(target, ctx.corrections);
+    submit(ctx, 'no, that\'s the wrong file');
+    assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep\n');
+  });
+
   test('hook: machine text between prompts does not judge or count a turn', () => {
     const ctx = fresh();
     submit(ctx, 'add a retry to the webhook client');

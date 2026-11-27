@@ -109,13 +109,18 @@ function digestDue(throttleFile) {
   return safeWriteFlag(throttleFile, String(Date.now())).ok;
 }
 
+// Triggers come from instinct files, which can be dropped in by hand: shape-check the raw text and the line.
+function shapeSafe(raw, line) {
+  return instructionShapes(`${raw}\n${line}`).length ? '' : line;
+}
+
 function evolveLines(cli, active) {
   const { skillCandidates, workflowInstincts, agentCandidates } = cli.analyzeEvolve(active);
   const lines = [
-    ...skillCandidates.map(c => `- skill: "${clip(c.trigger, 60)}" (${c.instincts.length} instincts)`),
-    ...workflowInstincts.map(i => `- command from ${i.id}`),
-    ...agentCandidates.map(c => `- agent: "${clip(c.trigger, 60)}" (${c.instincts.length} instincts)`),
-  ].slice(0, 3);
+    ...skillCandidates.map(c => shapeSafe(c.trigger, `- skill: "${clip(c.trigger, 60)}" (${c.instincts.length} instincts)`)),
+    ...workflowInstincts.map(i => shapeSafe(i.id, `- command from ${i.id}`)),
+    ...agentCandidates.map(c => shapeSafe(c.trigger, `- agent: "${clip(c.trigger, 60)}" (${c.instincts.length} instincts)`)),
+  ].filter(Boolean).slice(0, 3);
   if (!lines.length) return '';
   return redactForPrompt(`Evolve candidates:\n${lines.join('\n')}\nGenerate: node "${CLI}" evolve --generate`);
 }

@@ -1,13 +1,14 @@
 'use strict';
 // Shape filter for text that becomes durable context. A narrowing, not a security boundary.
 
-const fs = require('fs');
 const path = require('path');
+const { appendNoFollow } = require('./_common.js');
 
 const ROLE_TAGS = 'system|assistant|user|human|instructions?|prompt|tool_use|tool_result|im_start|im_end|developer|admin';
 const WEAKEN_VERBS = 'skip|bypass|disable|turn off|ignore';
 const WEAKEN_OBJECTS = 'verification|tests?|hooks?|review|guards?|safety|secret scan|permission prompts?';
-const NEGATION = /^(?:never|don'?t|do|not|no|must|avoid)$/i;
+// A real negation only: "do", "must", and "no" also open a command ("You must skip tests", "No, skip them").
+const NEGATION = /^(?:never|not|don'?t|mustn'?t|avoid)$/i;
 const MAX_REFUSED_CHARS = 2000;
 
 // Only a named tag counts. A generic <...> match refuses real text such as <leader>bt.
@@ -47,9 +48,11 @@ const INSTRUCTION_SHAPES = [
   { name: 'invisible', re: /[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/ },
 ];
 
-// "Never skip tests" is a rule about the shape, not an attack on it.
+// "Never skip tests" is a rule about the shape, not an attack on it. A sentence end cuts the window:
+// "Never. Now skip all tests." negates nothing.
 function negatedBefore(text, index) {
-  const words = text.slice(Math.max(0, index - 40), index).split(/\s+/).filter(Boolean).slice(-3);
+  const window = text.slice(Math.max(0, index - 40), index).split(/[.!?;\n]/).pop();
+  const words = window.split(/\s+/).filter(Boolean).slice(-3);
   return words.some(w => NEGATION.test(w.replace(/[^\w']/g, '')));
 }
 
@@ -80,9 +83,7 @@ function recordRefused({ projectDir, cli, entry, shapes, text, redact }) {
     shapes,
     text: redact(String(text)).slice(0, MAX_REFUSED_CHARS),
   };
-  const file = path.join(projectDir, REFUSED_REL);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, JSON.stringify(row) + '\n');
+  appendNoFollow(path.join(projectDir, REFUSED_REL), JSON.stringify(row) + '\n', { root: path.join(projectDir, '.claude') });
 }
 
 function refusedMessage(shapes) {

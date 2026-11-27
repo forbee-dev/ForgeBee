@@ -85,15 +85,18 @@ function readRows(days) {
 }
 
 // One dispatch row has no id of the run it started, so pair dispatch and end rows in order per session and agent.
+// The row is written before any deny: hooks of one event run in parallel. A denied dispatch starts no run,
+// so its row is dropped by tool_use_id, or it would take the next run's end row.
 function routeView(rows) {
   const queues = new Map();
   const byAgent = new Map();
+  const denied = new Set(rows.filter(r => (r.type === 'dispatch_denied' || r.type === 'permission_denied') && r.tool_use_id).map(r => r.tool_use_id));
   const slot = (agent) => {
     if (!byAgent.has(agent)) byAgent.set(agent, { requested: new Map(), ran: new Map(), aliasIds: new Map() });
     return byAgent.get(agent);
   };
   for (const r of rows) {
-    if (r.type === 'dispatch' && r.from) {
+    if (r.type === 'dispatch' && r.from && !(r.tool_use_id && denied.has(r.tool_use_id))) {
       const key = `${r.session}\u0000${r.agent}`;
       if (!queues.has(key)) queues.set(key, []);
       queues.get(key).push({ alias: r.model || 'frontmatter', effort: r.effort || 'default' });
@@ -217,8 +220,21 @@ else if (EVENT_TYPE === 'permission_denied') {
     session: SESSION_ID,
     type: 'permission_denied',
     tool_name: inputData.tool_name || '',
+    tool_use_id: String(inputData.tool_use_id || ''),
     command: redactForPrompt(inputData.command || ''),
     denial_reason: inputData.denial_reason || ''
+  };
+}
+
+// ── DISPATCH DENIED (from brief-gate.js in enforce mode) ──────────────
+else if (EVENT_TYPE === 'dispatch_denied') {
+  auditEntry = {
+    timestamp,
+    session: SESSION_ID,
+    type: 'dispatch_denied',
+    tool_use_id: String(inputData.tool_use_id || ''),
+    agent: inputData.agent || '',
+    reason: inputData.reason || ''
   };
 }
 
@@ -289,6 +305,7 @@ else if (EVENT_TYPE === 'PreToolUse') {
     task: redactForPrompt(ti.description || ''),
     model: ti.model || '',
     effort: ti.effort || '',
+    tool_use_id: String(inputData.tool_use_id || ''),
     from: inputData.agent_id ? (inputData.agent_type || 'subagent') : 'main'
   };
 }
@@ -361,6 +378,8 @@ else if (EVENT_TYPE === 'query') {
         output += entry.from
           ? `${entry.agent} → ${entry.task} (model: ${entry.model || 'frontmatter'}, effort: ${entry.effort || 'default'}, from: ${entry.from})`
           : `${entry.agent} → ${entry.task} (pipeline: ${entry.pipeline}, phase: ${entry.phase})`;
+      } else if (entry.type === 'dispatch_denied') {
+        output += `${entry.agent} dispatch denied (${entry.reason})`;
       } else if (entry.type === 'subagent_end') {
         output += `${entry.agent} ran as ${entry.model_ran || 'unknown'}`;
       } else if (entry.type === 'review_yield') {

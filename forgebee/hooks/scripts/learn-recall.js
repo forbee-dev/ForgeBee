@@ -9,7 +9,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt, hookGuard } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, appendNoFollow, redactForPrompt, hookGuard } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-recall');
@@ -57,24 +57,31 @@ function sessionEdits(input, sessionId, projectDir, relPath) {
   }
 }
 
+// A hand-written file controls every field: flatten line breaks and control characters, and cap the length.
+function field(text, max) {
+  const flat = String(text || '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+  return flat.length > max ? flat.slice(0, max - 1) + '…' : flat;
+}
+
 // The title gets the narrow title redaction; full redaction would re-mangle a clean stored title.
 function hitLine(learning, lc) {
-  const shown = learning.touches.slice(0, 3).join(', ') + (learning.touches.length > 3 ? ', …' : '');
-  const meta = `${learning.author || 'unknown'}, ${learning.date}${shown ? `; touches: ${shown}` : ''}`;
-  const rest = redactForPrompt(`(${meta}): ${lc.decidedLead(learning)} — full note: ${lc.LEARNINGS_REL}/${learning.file}`);
+  const touches = learning.touches.slice(0, 3).map(t => field(t, 80));
+  const shown = touches.join(', ') + (learning.touches.length > 3 ? ', …' : '');
+  const meta = `${field(learning.author, 60) || 'unknown'}, ${field(learning.date, 20)}${shown ? `; touches: ${shown}` : ''}`;
+  const rest = redactForPrompt(`(${meta}): ${lc.decidedLead(learning)} — full note: ${lc.LEARNINGS_REL}/${field(learning.file, 100)}`);
   return `- ${lc.safeTitle(learning.title)} ${rest}`;
+}
+
+// Every field the line shows is checked raw, one per line, and the built line once more.
+function shaped(learning, line, lc) {
+  const raw = [learning.title, lc.decidedLead(learning), learning.author, learning.date, ...learning.touches, learning.file].join('\n');
+  return instructionShapes(raw).length > 0 || instructionShapes(line).length > 0;
 }
 
 // One synchronous append. The row holds a query hash and a term count, never prompt words.
 function logRecall(projectDir, prompt, sessionId, hits, injected) {
   if (process.env.FORGEBEE_HOOK_LOG === '0') return;
   try {
-    const dir = path.join(projectDir, '.claude', 'logs');
-    fs.mkdirSync(dir, { recursive: true });
-    const target = path.join(dir, 'recall.jsonl');
-    let size = 0;
-    try { size = fs.statSync(target).size; } catch { /* first write */ }
-    if (size >= LOG_MAX_BYTES) fs.renameSync(target, `${target}.1`);
     const row = {
       ts: new Date().toISOString(),
       session: sessionId,
@@ -83,7 +90,8 @@ function logRecall(projectDir, prompt, sessionId, hits, injected) {
       hits: hits.map(h => h.learning.file),
       injected,
     };
-    fs.appendFileSync(target, `${JSON.stringify(row)}\n`);
+    appendNoFollow(path.join(projectDir, '.claude', 'logs', 'recall.jsonl'), `${JSON.stringify(row)}\n`,
+      { root: path.join(projectDir, '.claude'), maxBytes: LOG_MAX_BYTES });
   } catch { /* logging is best-effort */ }
 }
 
@@ -122,8 +130,8 @@ function main() {
   const injected = [];
   for (const { learning } of hits) {
     // Files dropped in by hand skip the write-side filter.
-    if (instructionShapes(`${learning.title}\n${lc.decidedLead(learning)}`).length) continue;
     const line = hitLine(learning, lc);
+    if (shaped(learning, line, lc)) continue;
     if (context.length + 1 + line.length > MAX_CHARS) continue;
     context += '\n' + line;
     injected.push(learning.file);

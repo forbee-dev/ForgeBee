@@ -35,7 +35,7 @@ function write(root, rel, content) {
 }
 
 function run(root, ...flags) {
-  return spawnSync('node', [SCRIPT, root, ...flags], { encoding: 'utf8' });
+  return spawnSync('node', [SCRIPT, root, ...flags], { encoding: 'utf8', env: { ...process.env, HOME: path.join(root, '.home'), CLAUDE_PROJECT_DIR: root } });
 }
 
 const CLEAN_BODY = [

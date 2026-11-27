@@ -509,11 +509,13 @@ const fs = require('fs');
 const os = require('os');
 const HOOK = path.join(__dirname, '../../hooks/scripts/permission-guard.js');
 const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-test-'));
+// A temp HOME: the hook must never read the user's real ~/.claude settings.
+const PG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-home-'));
 
 function runHook(stdin) {
   const r = spawnSync(process.execPath, [HOOK], {
     input: stdin,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: SANDBOX },
+    env: { ...process.env, HOME: PG_HOME, CLAUDE_PROJECT_DIR: SANDBOX },
     encoding: 'utf8',
     timeout: 10000,
     maxBuffer: 4 * 1024 * 1024,
@@ -535,7 +537,7 @@ test('hook: command > 64 KB → exit 2', () => {
   assert.strictEqual(runHook(bash('ls ' + 'a'.repeat(65 * 1024))).code, 2);
 });
 test('hook: relative rm target resolves against input cwd, not the project dir', () => {
-  const home = os.homedir();
+  const home = PG_HOME;
   const deny = (command, cwd) => runHook(bash(command, { permission_mode: 'bypassPermissions', cwd })).code;
   assert.strictEqual(deny('rm -rf Desktop', home), 2);
   assert.strictEqual(deny('rm -rf ../..', path.join(SANDBOX, 'a')), 2);
@@ -595,6 +597,7 @@ test('hook: node -e 1 in default mode → ask', () => {
   assert.match(r.out, /"permissionDecision":"ask"/);
 });
 fs.rmSync(SANDBOX, { recursive: true, force: true });
+fs.rmSync(PG_HOME, { recursive: true, force: true });
 
 // =========================================================================
 // 16. REGRESSION — no quadratic work on 64 KB input (hook timeout is 5 s)

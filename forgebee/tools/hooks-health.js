@@ -149,6 +149,6 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { summarize, registeredHooks, p95 };
+module.exports = { summarize, registeredHooks, p95, SESSION_EVENTS };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

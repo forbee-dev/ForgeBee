@@ -153,7 +153,12 @@ async function run() {
   assert.strictEqual((await verifyUrl(`${base}/big`, 'late phrase', LOOP)).verdict, 'UNSUPPORTED', 'body is capped');
   r = await verifyUrl(`${base}/hang`, 'x', { ...LOOP, timeoutMs: 200 });
   assert.deepStrictEqual([r.verdict, r.reason], ['DEAD', 'timeout']);
-  r = await verifyUrl('http://127.0.0.1:1/', 'x', LOOP);
+  // A port that was just free: a fixed port such as 1 can have a listener on some hosts.
+  const closedPort = await new Promise(resolve => {
+    const probe = http.createServer();
+    probe.listen(0, '127.0.0.1', () => { const p = probe.address().port; probe.close(() => resolve(p)); });
+  });
+  r = await verifyUrl(`http://127.0.0.1:${closedPort}/`, 'x', LOOP);
   assert.strictEqual(r.verdict, 'DEAD', 'connection refused');
 
   // Request headers: generic agent, nothing personal.
@@ -192,7 +197,7 @@ async function run() {
 
   // Spawned CLI: stdin, file argument, exit 2 cases, and no environment switch.
   const cli = (args, input, env) => new Promise(resolve => {
-    const child = require('child_process').spawn(process.execPath, [TOOL, ...args], { env: { ...process.env, ...env } });
+    const child = require('child_process').spawn(process.execPath, [TOOL, ...args], { env: { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, ...env } });
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.on('close', code => resolve({ code, out }));

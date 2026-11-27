@@ -14,6 +14,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -35,7 +36,7 @@ function test(name, fn) {
 
 function exitCode(cmd) {
   try {
-    execSync(cmd, { cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' });
+    execSync(cmd, { cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, HOME: os.tmpdir(), CLAUDE_PROJECT_DIR: REPO_ROOT } });
     return 0;
   } catch (e) {
     return e.status || 1;

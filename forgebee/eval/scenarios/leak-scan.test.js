@@ -14,6 +14,9 @@ const { execFileSync, spawnSync } = require('child_process');
 const SCRIPT = path.resolve(__dirname, '../../../scripts/leak-scan.js');
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const { scan } = require(SCRIPT);
+// A temp HOME: a spawned script must never read or write the user's real home folder.
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'leak-scan-home-'));
+const ENV = { ...process.env, HOME, CLAUDE_PROJECT_DIR: HOME };
 
 let failed = 0;
 function test(name, fn) {
@@ -101,14 +104,14 @@ test('file over 1 MB is skipped', () => {
 
 test('CLI exits 1 on hit and 0 when clean', () => {
   const dirty = makeRepo({ 'a.txt': FIXTURES['private-ip'] });
-  assert.strictEqual(spawnSync('node', [SCRIPT], { cwd: dirty }).status, 1);
+  assert.strictEqual(spawnSync('node', [SCRIPT], { cwd: dirty, env: ENV }).status, 1);
   const clean = makeRepo({ 'a.txt': 'hello\n' });
-  assert.strictEqual(spawnSync('node', [SCRIPT], { cwd: clean }).status, 0);
+  assert.strictEqual(spawnSync('node', [SCRIPT], { cwd: clean, env: ENV }).status, 0);
 });
 
 test('CLI output does not print the matched secret', () => {
   const dir = makeRepo({ 'a.txt': FIXTURES['secret:github-token'] });
-  const r = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8', env: ENV });
   assert.ok(!r.stdout.includes('ghp_') && !r.stderr.includes('ghp_'));
 });
 
@@ -122,10 +125,11 @@ test('--staged scans only staged files', () => {
 
 test('CLI exits 2 outside a git repo', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leak-scan-nogit-'));
-  const r = spawnSync('node', [SCRIPT], { cwd: dir, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(dir) } });
+  const r = spawnSync('node', [SCRIPT], { cwd: dir, env: { ...ENV, GIT_CEILING_DIRECTORIES: path.dirname(dir) } });
   assert.strictEqual(r.status, 2);
 });
 
+fs.rmSync(HOME, { recursive: true, force: true });
 if (failed) {
   console.log(`\n${failed} test(s) failed`);
   process.exit(1);

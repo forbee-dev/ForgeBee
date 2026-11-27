@@ -14,7 +14,7 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 const COMMON = path.join(ROOT, 'hooks', 'scripts', '_common.js');
 const HEALTH = path.join(ROOT, 'tools', 'hooks-health.js');
-const { summarize } = require(HEALTH);
+const { summarize, registeredHooks, SESSION_EVENTS } = require(HEALTH);
 
 let failed = 0;
 function test(name, fn) {
@@ -33,12 +33,15 @@ function tmp() {
   return d;
 }
 
+// A temp HOME: a spawned hook or CLI must never read or write the user's real ~/.claude.
+const HOME = tmp();
+
 function runHook(body, { env = {}, guardOpts = '' } = {}) {
   const dir = tmp();
   const file = path.join(dir, 'fixture-hook.js');
   fs.writeFileSync(file, `const c = require(${JSON.stringify(COMMON)});\nc.hookGuard('fixture-hook'${guardOpts});\n${body}\n`);
   const res = spawnSync(process.execPath, [file], {
-    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '', ...env },
+    env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '', ...env },
     encoding: 'utf8',
   });
   const logs = path.join(dir, '.claude', 'logs');
@@ -119,7 +122,7 @@ test('a log at the 256 KB cap rotates to .1', () => {
   fs.writeFileSync(path.join(logs, 'hook-errors.jsonl'), 'x'.repeat(256 * 1024));
   const file = path.join(dir, 'h.js');
   fs.writeFileSync(file, `const c = require(${JSON.stringify(COMMON)}); c.hookGuard('fixture-hook'); throw new Error('boom');`);
-  spawnSync(process.execPath, [file], { env: { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '' } });
+  spawnSync(process.execPath, [file], { env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '' } });
   assert.strictEqual(fs.statSync(path.join(logs, 'hook-errors.jsonl.1')).size, 256 * 1024);
   assert.ok(fs.statSync(path.join(logs, 'hook-errors.jsonl')).size < 1024);
 });
@@ -185,15 +188,42 @@ test('the CLI reads fixture files and prints JSON', () => {
   const strip = (rows) => rows.map(({ t: _t, ...r }) => JSON.stringify(r)).join('\n') + '\n';
   fs.writeFileSync(path.join(dir, 'hook-timing.jsonl'), strip(timing));
   fs.writeFileSync(path.join(dir, 'hook-errors.jsonl'), strip(errors));
-  const res = spawnSync(process.execPath, [HEALTH, '--json', '--logs', dir, '--hooks', path.join(dir, 'hooks.json')], { encoding: 'utf8' });
+  const res = spawnSync(process.execPath, [HEALTH, '--json', '--logs', dir, '--hooks', path.join(dir, 'hooks.json')], { encoding: 'utf8', env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir } });
   assert.strictEqual(res.status, 0);
   const out = JSON.parse(res.stdout);
   assert.strictEqual(out.hooks.find(h => h.hook === 'h-dead-error').verdict, 'dead');
 });
 
 test('the CLI exits 2 when hooks.json is unreadable', () => {
-  const res = spawnSync(process.execPath, [HEALTH, '--hooks', path.join(tmp(), 'missing.json')], { encoding: 'utf8' });
+  const dir = tmp();
+  const res = spawnSync(process.execPath, [HEALTH, '--hooks', path.join(dir, 'missing.json')], { encoding: 'utf8', env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir } });
   assert.strictEqual(res.status, 2);
+});
+
+test('every hook on an every-session event logs every run, so "dead" is never a sampling gap', () => {
+  const reg = registeredHooks(JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks', 'hooks.json'), 'utf8')));
+  const sampled = [];
+  for (const [name, info] of reg) {
+    if (![...info.events].some(e => SESSION_EVENTS.has(e))) continue;
+    const file = path.join(ROOT, 'hooks', 'scripts', `${name}.js`);
+    if (!fs.existsSync(file)) continue;
+    const src = fs.readFileSync(file, 'utf8');
+    if (!new RegExp(`hookGuard\\('${name}',\\s*\\{[^}]*\\bevery:\\s*true`).test(src)) sampled.push(name);
+  }
+  assert.deepStrictEqual(sampled, []);
+});
+
+test('a symlink at a hook log path is refused: its target gets no row', () => {
+  const target = path.join(tmp(), 'target.txt');
+  fs.writeFileSync(target, 'keep\n');
+  const dir = tmp();
+  fs.mkdirSync(path.join(dir, '.claude', 'logs'), { recursive: true });
+  fs.symlinkSync(target, path.join(dir, '.claude', 'logs', 'hook-errors.jsonl'));
+  const file = path.join(dir, 'h.js');
+  fs.writeFileSync(file, `const c = require(${JSON.stringify(COMMON)}); c.hookGuard('fixture-hook'); throw new Error('boom');`);
+  const res = spawnSync(process.execPath, [file], { env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '' } });
+  assert.strictEqual(res.status, 0);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep\n');
 });
 
 for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });

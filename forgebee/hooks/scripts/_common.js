@@ -842,17 +842,42 @@ const HOOK_SLOW_MS = 100;
 const HOOK_SAMPLE_RATE = 0.1;
 let hookErrorWritten = false;
 
+/**
+ * Appends text to a file under `root`. A cloned repository can commit a symlink at a log path;
+ * the user's words must not reach its target. Folders above `root` are not checked: macOS
+ * puts the temp folder behind the /var symlink.
+ * @param {string} file - absolute path under root
+ * @param {string} text - text to append
+ * @param {{root?: string, maxBytes?: number, mode?: number}} [opts] - root defaults to <project>/.claude; maxBytes rotates to <file>.1
+ * @returns {void} throws when it refuses or cannot write
+ */
+function appendNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'), maxBytes = 0, mode = 0o644 } = {}) {
+  const rel = path.relative(root, file);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`refused: ${file} is not under ${root}`);
+  let cursor = root;
+  for (const part of ['', ...rel.split(path.sep)]) {
+    cursor = path.join(cursor, part);
+    let st;
+    try { st = fs.lstatSync(cursor); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
+    if (st.isSymbolicLink()) throw new Error(`refused: symlink at ${cursor}`);
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (maxBytes) {
+    let size = 0;
+    try { size = fs.lstatSync(file).size; } catch { /* first write */ }
+    if (size >= maxBytes) fs.renameSync(file, `${file}.1`);
+  }
+  // O_NOFOLLOW closes the gap between the lstat above and the open.
+  const flags = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(file, flags, mode);
+  try { fs.writeSync(fd, text); } finally { fs.closeSync(fd); }
+}
+
 // One synchronous append. A logging fault must never change a hook result.
 function appendHookLog(file, row) {
   if (process.env.FORGEBEE_HOOK_LOG === '0') return;
   try {
-    const dir = path.join(getProjectDir(), '.claude', 'logs');
-    fs.mkdirSync(dir, { recursive: true });
-    const target = path.join(dir, file);
-    let size = 0;
-    try { size = fs.statSync(target).size; } catch { /* first write */ }
-    if (size >= HOOK_LOG_MAX_BYTES) fs.renameSync(target, `${target}.1`);
-    fs.appendFileSync(target, `${JSON.stringify(row)}\n`);
+    appendNoFollow(path.join(getProjectDir(), '.claude', 'logs', file), `${JSON.stringify(row)}\n`, { maxBytes: HOOK_LOG_MAX_BYTES });
   } catch { /* logging is best-effort */ }
 }
 
@@ -927,6 +952,7 @@ module.exports = {
   appendFile,
   ensureDir,
   safeWriteFlag,
+  appendNoFollow,
   validateHookFields,
   redactForPrompt,
   hookGuard,

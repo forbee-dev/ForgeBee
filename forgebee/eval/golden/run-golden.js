@@ -15,7 +15,7 @@
  *   add --update-fingerprint to store a changed fingerprint
  *
  * Model calls happen only with --live or --canary. Without `claude` on PATH they
- * print SKIP and exit 0. Exit: 0 pass, 1 fail or drift, 2 judge or review unavailable.
+ * print SKIP and exit 2. Exit: 0 pass, 1 fail or drift, 2 could not run (no `claude`, judge or review unavailable).
  * Env: FORGEBEE_GOLDEN_MODEL, FORGEBEE_GOLDEN_JUDGE_MODEL, FORGEBEE_GOLDEN_TIMEOUT_MS.
  */
 
@@ -205,7 +205,8 @@ async function main() {
   if (!claudeAvailable()) {
     console.log('SKIP: `claude` CLI not on PATH — golden tasks need a model in the loop.');
     console.log('      Run locally where Claude Code is installed, or set up the Agent SDK.');
-    process.exit(0);
+    // Exit 0 here would let CI read a run that never happened as a pass.
+    process.exit(2);
   }
 
   const ask = J.claudeAsk({ model: JUDGE_MODEL, timeoutMs: TIMEOUT_MS });

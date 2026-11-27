@@ -100,9 +100,10 @@ function readLog(targets) {
         const ts = row && Date.parse(row.timestamp);
         if (!Number.isFinite(ts)) continue;
         rows++;
-        earliest = Math.min(earliest, ts);
         if (row.tool !== 'Skill' || !row.input || typeof row.input.skill !== 'string') continue;
         skillRows++;
+        // Skill rows started later than other tools' rows, so only they show how far back the log sees calls.
+        earliest = Math.min(earliest, ts);
         const name = row.input.skill.split(':').pop();
         calls.set(name, Math.max(calls.get(name) || 0, ts));
       }
@@ -113,7 +114,7 @@ function readLog(targets) {
 
 /**
  * Verdict per skill. "never-invoked" needs proof that the log could have seen a call:
- * at least one Skill row, and a log at least as old as the window. Else "no-evidence".
+ * a Skill row at least as old as the window. Else "no-evidence".
  */
 function usageVerdicts(skills, log, now, days) {
   const windowStart = now - days * DAY_MS;

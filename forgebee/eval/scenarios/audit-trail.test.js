@@ -30,10 +30,13 @@ function tmp() {
   return d;
 }
 
+// A temp HOME: the hook must never read or write the user's real ~/.claude.
+const HOME = tmp();
+
 function run(dir, input) {
   return spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify(input),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' },
+    env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' },
     encoding: 'utf8',
   });
 }
@@ -150,6 +153,23 @@ test('route view does not flag one alias that ran as one id, and shows frontmatt
   const out = run(dir, { event_type: 'query', view: 'route' }).stdout;
   assert.ok(out.includes('requested: frontmatter/default x2'), out);
   assert.ok(!out.includes('mixed'), out);
+});
+
+test('route view drops a denied dispatch, so the next run pairs with its own request', () => {
+  const dir = tmp();
+  const agent = 'forgebee:backend-engineer';
+  run(dir, { hook_event_name: 'PreToolUse', session_id: 's1', tool_use_id: 'toolu_denied', tool_input: { subagent_type: agent, model: 'haiku', description: 'synthetic' } });
+  run(dir, { event_type: 'dispatch_denied', session_id: 's1', tool_use_id: 'toolu_denied', agent, reason: 'brief-without-criteria' });
+  run(dir, { hook_event_name: 'PreToolUse', session_id: 's1', tool_use_id: 'toolu_ok', tool_input: { subagent_type: agent, model: 'sonnet', description: 'synthetic' } });
+  stopEnd(dir, 's1', agent, transcript(dir, [assistant('claude-sonnet-5-5')]));
+  // A second haiku run: unshifted pairs would map haiku to both a sonnet id and a haiku id.
+  run(dir, { hook_event_name: 'PreToolUse', session_id: 's1', tool_use_id: 'toolu_h', tool_input: { subagent_type: agent, model: 'haiku', description: 'synthetic' } });
+  stopEnd(dir, 's1', agent, transcript(dir, [assistant('claude-haiku-5')]));
+  const out = run(dir, { event_type: 'query', view: 'route' }).stdout;
+  assert.ok(out.includes('haiku/default x1') && out.includes('sonnet/default x1'), out);
+  assert.ok(!out.includes('mixed'), out);
+  const denied = auditRows(dir).find(r => r.type === 'dispatch_denied');
+  assert.deepStrictEqual([denied.tool_use_id, denied.agent], ['toolu_denied', agent]);
 });
 
 test('views with no rows print a plain message and exit 0', () => {

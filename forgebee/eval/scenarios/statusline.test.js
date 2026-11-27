@@ -27,6 +27,9 @@ function test(name, fn) {
 }
 
 const dirs = [];
+// session-load registers the project under HOME: a real HOME would collect one test entry per run.
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-statusline-home-'));
+dirs.push(HOME);
 function project(cacheText) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-statusline-'));
   dirs.push(d);
@@ -37,9 +40,10 @@ function project(cacheText) {
   return d;
 }
 
+const envFor = (dir) => ({ ...process.env, HOME, CLAUDE_PROJECT_DIR: dir });
+
 function runTool(dir, input = '{}') {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
-  return spawnSync('node', [TOOL], { input, encoding: 'utf8', env });
+  return spawnSync('node', [TOOL], { input, encoding: 'utf8', env: envFor(dir) });
 }
 
 test('cache gives one line', () => {
@@ -78,7 +82,7 @@ test('corrupt cache prints nothing and exits 0', () => {
 
 test('project dir comes from stdin when the env is unset', () => {
   const d = project(JSON.stringify({ pending: 1 }));
-  const env = { ...process.env };
+  const env = { ...process.env, HOME };
   delete env.CLAUDE_PROJECT_DIR;
   const r = spawnSync('node', [TOOL], { input: JSON.stringify({ workspace: { project_dir: d } }), encoding: 'utf8', env });
   assert.strictEqual(r.status, 0);
@@ -94,14 +98,15 @@ test('render source holds no git, network or child process call', () => {
 
 test('session-load writes the cache file, with no temp file left', () => {
   const d = project();
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: d };
-  const r = spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env });
+  const r = spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env: envFor(d) });
   assert.strictEqual(r.status, 0);
   const dir = path.join(d, '.claude', 'session-cache');
   const cache = JSON.parse(fs.readFileSync(path.join(dir, 'statusline.json'), 'utf8'));
   for (const k of ['pending', 'deadHooks', 'gateUnlabeled']) assert.ok(Number.isInteger(cache[k]) && cache[k] >= 0, k);
   assert.ok(Number.isFinite(Date.parse(cache.ts)));
   assert.deepStrictEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp')), []);
+  // The project registry lands in the temp HOME, never in the user's real one.
+  assert.ok(fs.existsSync(path.join(HOME, '.claude', 'forgebee-learning', 'projects.json')));
 });
 
 test('session-load counts unlabeled would-block rows', () => {
@@ -111,7 +116,7 @@ test('session-load counts unlabeled would-block rows', () => {
   const row = (id, block) => JSON.stringify({ id, block, ts: new Date().toISOString(), gate: 'done' });
   fs.writeFileSync(path.join(logs, 'gates.jsonl'), [row('a', true), row('b', true), row('c', false)].join('\n') + '\n');
   fs.writeFileSync(path.join(logs, 'gate-labels.jsonl'), JSON.stringify({ id: 'a', label: 'right', ts: new Date().toISOString() }) + '\n');
-  spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: d } });
+  spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env: envFor(d) });
   const cache = JSON.parse(fs.readFileSync(path.join(d, '.claude', 'session-cache', 'statusline.json'), 'utf8'));
   assert.strictEqual(cache.gateUnlabeled, 1);
 });
@@ -119,7 +124,7 @@ test('session-load counts unlabeled would-block rows', () => {
 test('session-load stays exit 0 when the cache folder cannot be made', () => {
   const d = project();
   fs.writeFileSync(path.join(d, '.claude'), 'a file, not a folder');
-  const r = spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: d } });
+  const r = spawnSync('node', [SESSION_LOAD], { input: '{}', encoding: 'utf8', env: envFor(d) });
   assert.strictEqual(r.status, 0);
 });
 

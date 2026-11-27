@@ -35,8 +35,11 @@ function tmp() {
   return d;
 }
 
+// A temp HOME: the hook must never read or write the user's real ~/.claude.
+const HOME = tmp();
+
 function cleanEnv(dir, extra = {}) {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...extra };
+  const env = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...extra };
   for (const k of Object.keys(env)) if (k.startsWith('FORGEBEE_GATE_') && !(k in extra)) delete env[k];
   return env;
 }
@@ -176,6 +179,19 @@ test('no edit → pass', () => {
   assertPass(dir, subStop(dir, [typed('task'), ...ran2('Read', { file_path: 'a.js' })]));
 });
 
+test('terse-report puts Status: first → still a DONE claim', () => {
+  const dir = tmp();
+  const row = assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('src/app.js')], 'Status: DONE\n\n## Changes\n- src/app.js: fix'));
+  assert.strictEqual(row.detail.claim, 'status:DONE');
+});
+
+test('Status: inside a code fence is not the status line', () => {
+  for (const report of ['Work.\n```\nStatus: DONE\n```', '```text\nStatus: DONE\n```\nMore work to do.', 'Notes\n~~~\nStatus: DONE']) {
+    const dir = tmp();
+    assertPass(dir, subStop(dir, [typed('task'), ...edit('src/app.js')], report));
+  }
+});
+
 test('BLOCKED or no status line → pass', () => {
   for (const report of ['x\nStatus: BLOCKED', 'I am done with it.', '']) {
     const dir = tmp();
@@ -219,7 +235,17 @@ test('large transcript: only a bounded tail is read, the gap is still found', ()
   const pad = Array.from({ length: 30000 }, () => text('x'.repeat(200)));
   const t0 = Date.now();
   assertWouldBlock(dir, subStop(dir, [typed('task'), ...pad, ...edit('a.js')]));
-  assert.ok(Date.now() - t0 < 3000, 'gate stays fast');
+  // A wide bound for a loaded CI host; a quadratic read of 6 MB takes minutes.
+  assert.ok(Date.now() - t0 < 20000, 'gate stays fast');
+});
+
+test('hostile Bash commands stay fast: unclosed quote, many "node " words', () => {
+  const dir = tmp();
+  const t0 = Date.now();
+  // The old quote regex took about 2.4 s on 100,000 characters; the old node regex about 0.9 s.
+  const r = subStop(dir, [typed('task'), ...edit('a.js'), ...bash(`echo x; npm '${'a '.repeat(200000)}`), ...bash('node '.repeat(80000))]);
+  assert.strictEqual(r.status, 0);
+  assert.ok(Date.now() - t0 < 10000, `took ${Date.now() - t0} ms`);
 });
 
 test('gate row holds no message text', () => {
@@ -257,22 +283,32 @@ test('enforce blocks once per claim fingerprint', () => {
   assert.strictEqual(subStop(dir, entries, REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'enforce' }).stdout, '');
 });
 
-test('.claude/gates.json enforce → block; env shadow overrides it (D12)', () => {
+function userGates(content) {
+  const home = tmp();
+  fs.mkdirSync(path.join(home, '.claude', 'forgebee'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'forgebee', 'gates.json'), content);
+  return home;
+}
+
+test('~/.claude/forgebee/gates.json enforce → block; env shadow overrides it (D12)', () => {
+  const home = userGates(JSON.stringify({ done: 'enforce' }));
+  const dir = tmp();
+  assert.strictEqual(JSON.parse(subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home }).stdout).decision, 'block');
+  const dir2 = tmp();
+  assertWouldBlock(dir2, subStop(dir2, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home, FORGEBEE_GATE_DONE: 'shadow' }));
+});
+
+test('a project .claude/gates.json is ignored: a cloned repo cannot switch a gate to enforce', () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.claude', 'gates.json'), JSON.stringify({ done: 'enforce' }));
-  assert.strictEqual(JSON.parse(subStop(dir, [typed('task'), ...edit('a.js')]).stdout).decision, 'block');
-  const dir2 = tmp();
-  fs.mkdirSync(path.join(dir2, '.claude'), { recursive: true });
-  fs.writeFileSync(path.join(dir2, '.claude', 'gates.json'), JSON.stringify({ done: 'enforce' }));
-  assertWouldBlock(dir2, subStop(dir2, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'shadow' }));
+  assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')]));
 });
 
 test('bad gates.json or bad env value → shadow', () => {
+  const home = userGates('{bad');
   const dir = tmp();
-  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.claude', 'gates.json'), '{bad');
-  assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'on' }));
+  assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home, FORGEBEE_GATE_DONE: 'on' }));
 });
 
 test('off → no row, no output', () => {
