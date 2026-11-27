@@ -3,7 +3,7 @@
  * check-frontmatter.js — Validate agent and skill frontmatter keys and values.
  *
  * Agents: `model` and `effort` values, and keys that plugin agents support.
- * Skills: keys that Claude Code skills support, plus `version`.
+ * Skills: keys that Claude Code skills support, plus `version`; Gotchas entries carry a date and provenance.
  * Exit 0 = ok; 1 = defect; 2 = could not run.
  *
  * Run: node scripts/check-frontmatter.js [root]
@@ -52,12 +52,32 @@ function checkAgent(file, content, problems) {
   }
 }
 
+const GOTCHA_ENTRY = /^- \d{4}-\d{2}-\d{2} \((incident|test|repro)\): \S/;
+
+// Undated lessons cannot be re-tested later, so each entry names its date and source.
+function checkGotchas(file, body, problems) {
+  let inSection = false;
+  let inFence = false;
+  for (const line of body.split('\n')) {
+    if (/^```/.test(line)) inFence = !inFence;
+    if (inFence) continue;
+    if (/^#{1,6}\s/.test(line)) {
+      inSection = /^##\s+Gotchas\s*$/.test(line);
+      continue;
+    }
+    if (inSection && /^\s*[-*]\s/.test(line) && !GOTCHA_ENTRY.test(line)) {
+      problems.push(`${file}: Gotchas entry needs "- YYYY-MM-DD (incident|test|repro): ..." — ${line.trim().slice(0, 50)}`);
+    }
+  }
+}
+
 function checkSkill(file, content, problems) {
   const fm = parse(content);
   if (!fm) return problems.push(`${file}: no frontmatter`);
   for (const key of Object.keys(fm.fields)) {
     if (!SKILL_KEYS.includes(key)) problems.push(`${file}: unknown key "${key}"`);
   }
+  checkGotchas(file, fm.body, problems);
 }
 
 function main() {
