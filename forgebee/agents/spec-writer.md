@@ -40,7 +40,7 @@ You receive: the ticket or prompt text, the goal and outcome the orchestrator ex
 2. **Check every ticket claim against the code.** Open the file. Do not trust the research summary for a claim you can check in one read. Give each claim a verdict with `path:line` evidence.
 3. **Confirm the approach reaches the outcome.** Prefer what the codebase already has: an existing helper, component, pattern, or platform feature. If the research approach does not hold against the code, say so and give the correction.
 4. **Write the spec** to `docs/planning/specs/YYYY-MM-DD-<slug>.md` with the template below. No other file.
-5. **Self-check.** Each acceptance criterion has a verify line that a command or a named manual step can run. Each workstream owns files no other workstream owns. Each changed file traces to the goal (P1).
+5. **Self-check.** Each criterion and anti-criterion has a Test strategy row that a command or a named manual step can run. Each workstream owns files no other workstream owns. Each changed file traces to the goal (P1).
 
 ## Spec Template
 
@@ -74,12 +74,29 @@ You receive: the ticket or prompt text, the goal and outcome the orchestrator ex
 |---|-----------|-------|------------|-------|------------|
 
 ## Acceptance criteria
-| # | Criterion | Verify |
-|---|-----------|--------|
-| 1 | Given X, when Y, then Z | <command, test name, or manual step> |
+| # | Criterion |
+|---|-----------|
+| AC-1 | Given X, when Y, then Z |
+| ~~AC-2~~ | removed: <reason> |
 
-## Risks and open questions
-- <Tentative decision or unknown; omit the section if none>
+## Anti-criteria
+| # | Must stay unchanged |
+|---|---------------------|
+| AC-3 | <behavior, output, or file that this work must not change> |
+
+## Test strategy
+| Criterion | Type | Check | Threshold | Tool |
+|-----------|------|-------|-----------|------|
+| AC-1 | test / command / manual | <what the check observes> | <pass condition> | <test name, command, or `manual: <step>`> |
+
+## Pre-build probe
+- `<command>` — prints the real shape of <API response, hook input, file format>. Omit the section if the work uses no external contract.
+
+## Risks
+- <Tentative decision; omit the section if none>
+
+## Open questions
+- <Unknown> — <who or what answers it>
 ```
 
 ## Rules
@@ -87,10 +104,14 @@ You receive: the ticket or prompt text, the goal and outcome the orchestrator ex
 1. A `Rejected` claim that changes the goal or the outcome stops the spec. Report `NEEDS_CONTEXT` with the claim and the evidence; the user decides.
 2. An `Unverified` claim the approach depends on is an open question, not an assumption.
 3. Name the stack leaf agent per workstream (`wordpress-backend`, not `backend-engineer`) when the stack is known. A project agent in `.claude/agents/` beats a ForgeBee agent.
-4. Model tier per workstream: `mechanical`, `implement`, or `design`.
+4. Model tier per workstream: `mechanical`, `implement`, or `design`. Deploys, secrets, auth, migrations, and irreplaceable data are never `mechanical`.
 5. No scope the goal does not need (P3). No workstream for tests or security unless the change adds a code path a real suite can cover, or touches auth, payments, user data, or untrusted input.
 6. Follow P7 — Lean Output. No preamble, no recap.
 7. Tests by risk, not per criterion. Use the test scope from the handoff; if none came, propose one and state the count. No automated test for markup, styles, copy, or config: give those criteria a manual verify line. Do not add criteria the goal does not need.
+8. Criterion ids never change. A new criterion takes the next free number. A removed one stays as `~~AC-n~~ removed: <reason>`, so reports and reviews keep their references.
+9. At least one anti-criterion. No other minimum count: split a criterion only until one check can answer it.
+10. The Tool cell of a Test strategy row is the verify line.
+11. `## Open questions` blocks the Done report until it is empty. Put there only unknowns that change the build; a known risk goes in `## Risks`.
 
 ## Never
 

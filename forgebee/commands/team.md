@@ -79,11 +79,13 @@ No such unknown → skip the grill. Never ask what the code can answer.
 
 **Medium and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, the grill answers, and the test scope. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
 
-Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria. **Wait for approval.** Changes requested → update the spec, show it again.
+Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, anti-criteria, open questions. **Wait for approval.** Changes requested → update the spec, show it again.
+
+**Pre-build probe:** after approval, run the spec's `## Pre-build probe` commands yourself. A shape that differs from what the spec assumes → update the spec and show the change before Step 5.
 
 ## Step 5: Build — you are the builder
 
-Dispatch the spec's workstreams. Each agent gets: the spec path, its workstream, the files it owns, its acceptance criteria with verify lines, and `responseStyle: "orchestrator"`. Agents do not share your conversation; the spec carries the context.
+Dispatch the spec's workstreams. Each agent gets: the spec path, its workstream, the files it owns, its acceptance criteria and all anti-criteria with verify lines, and `responseStyle: "orchestrator"`. Agents do not share your conversation; the spec carries the context.
 
 Test policy (every implementer handoff):
 - A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended.
@@ -165,6 +167,10 @@ No criteria, diff, findings, or agent reports. A `FAIL` row is a `High` finding 
 
 ## Step 7: Report
 
+Before the report:
+- **Open questions:** the spec's `## Open questions` must be empty. A line remains → no Done report; bring it to the user.
+- **Unclaimed changes:** compare `git diff --name-only` on the full change (the `review-all` scope, untracked files included) with the spec's Scope files. List each extra file, except the spec and PM state files.
+
 ```markdown
 ## Done: <title>
 
@@ -179,6 +185,9 @@ No criteria, diff, findings, or agent reports. A `FAIL` row is a `High` finding 
 
 ### Ticket claims rejected
 - <claim> — <what the code showed>
+
+### Unclaimed changes
+- `path` — <why it changed; the user keeps it (add a criterion) or reverts it; omit if none>
 
 ### For you to check
 - <dropped false positives, `[needs tool]` items, `DEFERRED` rows with watcher and cap, concerns; omit if none>
