@@ -45,6 +45,20 @@ and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
 
+A skill has `## Ideal State` (what a correct run leaves behind) and `## Anti-criteria`
+(what must stay unchanged). `/audit-self` scores both.
+
+Each `## Gotchas` entry starts with `- YYYY-MM-DD (incident|test|repro):`.
+`scripts/check-frontmatter.js` fails an entry without a date and a source.
+
+A skill eval keeps its cases in `evals/evals.json`, in the skill-creator format. Do not add an
+`evals:` frontmatter key. Claude Code ignores it.
+
+Shared texts `forgebee/skills/_*.md` hold rules that other surfaces cite.
+[`_prompt-standards.md`](./forgebee/skills/_prompt-standards.md) states the rules for prompt
+text. [`_ai-writing-patterns.md`](./forgebee/skills/_ai-writing-patterns.md) is the self-review
+list for prose.
+
 ### A command (`forgebee/commands/<name>.md`)
 
 Frontmatter: `name`, `description`, `allowed-tools`. Every command MUST have
@@ -103,6 +117,7 @@ block and are exempt.
 ### Script exit codes
 
 `check-hooks.js`, `check-frontmatter.js`, `check-shared-blocks.js`: 0 ok, 1 defect, 2 could not run.
+`check-drift.js`: 0 report, 1 High finding with `--strict`, 2 could not run. Medium and Low findings are advisory.
 `leak-scan.js`: 0 clean, 1 hits, 2 usage or environment error. Print the location and rule
 only. Never print a matched secret.
 
@@ -132,7 +147,7 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 ## Before you open a PR
 
 ```bash
-npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + leak scan + version sync + eval + opencode
+npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
 npm run eval:golden  # optional, needs `claude` on PATH — prompt-output regression
 ```
 

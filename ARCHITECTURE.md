@@ -86,8 +86,9 @@ the README.
 | `check-references.js` | Validates persona ↔ reference pairs | ✅ |
 | `check-agent-contract.js` | Enforces the load-bearing agent contract (hardening + Status protocol) | ✅ |
 | `check-hooks.js` | Every `command` in `hooks.json` points to an existing script; every non-`_` hook script is registered | ✅ |
-| `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys | ✅ |
+| `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys; skill Gotchas entries carry a date and source | ✅ |
 | `check-shared-blocks.js` | Agents carry `prompt-defense-baseline` and `karpathy-principles` byte for byte from `forgebee/templates/` | ✅ |
+| `check-drift.js` | Advisory phrase and reference drift in agents, skills, commands. `--strict` fails only on High (a broken `${CLAUDE_PLUGIN_ROOT}` path or `forgebee:` name) | ✅ (`--strict`) |
 | `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |
 | `sync-local-install.js` | Rebuilds the `.claude/` mirror from `forgebee/` | ❌ |

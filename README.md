@@ -220,7 +220,7 @@ You do not have to remember this. A hook reads each prompt and proposes the rout
 | `/idea` | Idea &rarr; validate &rarr; blind debate &rarr; MVP scope &rarr; roadmap |
 | `/architect` | Architecture decisions with trade-off matrices and an ADR |
 | `/grill` | Interviews you on a plan in rounds, one recommended answer per question, until every decision is settled or accepted as a risk |
-| `/elicit` | Stress-tests a finished plan or design with one of 18 named methods (`pre-mortem`, `red-team`, `inversion`, `stakeholder-round-table`, …) |
+| `/elicit` | Stress-tests a finished plan or design with one of 22 named methods (`pre-mortem`, `red-team`, `inversion`, `stakeholder-round-table`, …) |
 
 ### Develop
 
@@ -413,7 +413,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | Skill | What it does |
 |:------|:-------------|
 | `grill` | Interviews you on a plan until every decision is settled |
-| `elicitation` | 18 named methods to stress-test a finished plan |
+| `elicitation` | 22 named methods to stress-test a finished plan |
 | `brainstorming` | Hard gate: an approved design spec before any code (`/workflow --strict`) |
 | `surface-ambiguity` | Lists the valid readings and the chosen one before a silent pick |
 | `investigate` | Forensic case file with graded evidence |

@@ -23,7 +23,7 @@ forgebee/
 │   ├── checkpoint-preview/      # Diff-by-concern human gate before Deliver
 │   ├── code-{skeptic,judge}/               # Skeptic Pass (context: fork)
 │   ├── continuous-learning/     # Instinct-based learning system + references/
-│   ├── elicitation/             # 18 reasoning methods (methods.csv)
+│   ├── elicitation/             # 22 reasoning methods (methods.csv)
 │   ├── figma-code-sync/         # Code-first Figma design-system reconciliation
 │   ├── forgebee-setup/          # Project initialization
 │   ├── investigate/             # Forensic case files (Confirmed/Deduced/Hypothesized)
@@ -80,7 +80,7 @@ forgebee/
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs
 - **Continuous learning** — Stop hook asks Claude to save instincts; SessionStart digest applies them and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
 - **`/audit-self`** — re-runs the quality scorecard, surfaces regressions since last audit
-- **`/elicit`** — 18 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
+- **`/elicit`** — 22 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
 - **Growth OS** — 9-phase marketing pipeline with strategy debate and CRO
 - **Project management** — state.yaml, TASKS.md, automated dashboards
 - **Instruction priority** — CLAUDE.md > Inline skills > Forked skills > Subagents > Defaults
