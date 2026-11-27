@@ -29,6 +29,7 @@ Find trust-boundary, output-handling, eval, and cost defects in changed LLM code
 - **Eval coverage** `[needs project context]` — prompt, tool definition, or model-config change with no eval/golden test. If the eval setup is not visible, report `[needs project context]: add a regression case for this prompt change`. `Medium`–`High`.
 - **Token / cost** — unbounded history or RAG context, missing `max_tokens`, agent/tool loops with no iteration budget. `Medium`–`High`.
 - **API call boundary** — model call with no timeout, retry/backoff, or fallback. `Medium`.
+- **Prompt text** — diff changes prompt text (skill, agent, command, or system prompt) and adds step-by-step scripts with no safety, gotcha, tool, or format reason; a literal example phrase in a directive for dynamic output; a repeated rule. Apply `${CLAUDE_PLUGIN_ROOT}/skills/_prompt-standards.md`. `Low`–`Medium`.
 - **Model config** — hardcoded or stale model IDs; reliance on an output format with no validation. `Low`–`Medium`.
 
 ## For Each Issue

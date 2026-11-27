@@ -65,6 +65,7 @@ Patterns (MDX post, Velite schema, post page, components map, RSS, content rules
 - [ ] External links have `rel="noopener noreferrer"`
 - [ ] Custom MDX components render no unsanitized HTML and hold no secrets
 - [ ] RSS feed includes the new post
+- [ ] Prose passes the self-review in `${CLAUDE_PLUGIN_ROOT}/skills/_ai-writing-patterns.md` (Tier 1 cut, Tier 2 clusters cut)
 
 **Evidence required:** paste the `npm run build` output and the rendered OG metadata — not "the post renders."
 

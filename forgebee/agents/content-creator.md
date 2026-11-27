@@ -83,6 +83,7 @@ Social frameworks and platform templates (Hook-Story-Offer, PAIPS, PAS; LinkedIn
 - [ ] Technical accuracy verified (code runs, stats cited)
 - [ ] A/B hook variant for key pieces
 - [ ] Content delivered with file paths
+- [ ] Prose passes the self-review in `${CLAUDE_PLUGIN_ROOT}/skills/_ai-writing-patterns.md` (Tier 1 cut, Tier 2 clusters cut)
 - [ ] If delegated: the subagent's verification checklist passed
 
 **QUALITY GATE — Scroll-Stop Hook Test:** read only the first line/headline of each piece in isolation — would it stop a distracted reader mid-scroll and earn the next line? A hook that merely labels the topic ("Here are some tips on X") fails. Rewrite until it lands, or cut the piece. Ship `N+` pieces where each hook passes; weak openers are reworked or removed, not padded to hit a count.

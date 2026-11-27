@@ -65,6 +65,7 @@ Block markup, pattern registration, ACF Flexible Content plans, WooCommerce prod
 - [ ] ACF data matches the field group structure
 - [ ] WooCommerce short/long description split is correct
 - [ ] No WHAT-comments, no padded docblocks (P7)
+- [ ] Prose passes the self-review in `${CLAUDE_PLUGIN_ROOT}/skills/_ai-writing-patterns.md` (Tier 1 cut, Tier 2 clusters cut)
 
 **Evidence required:** paste the block markup and the H2/H3 outline, not "I formatted the content."
 
