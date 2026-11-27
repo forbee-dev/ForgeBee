@@ -50,7 +50,7 @@ It reports which hooks run, fail, or run slow. Usage: `node forgebee/tools/hooks
 
 **Shadow gates.** `done-gate.js` (Stop, SubagentStop) and `brief-gate.js` (PreToolUse on
 `Task|Agent`) ship in shadow mode. Mode per gate: env `FORGEBEE_GATE_<NAME>`, else
-`.claude/gates.json`, else `shadow`. A shadow gate appends would-block rows to
+`~/.claude/forgebee/gates.json`, else `shadow`. A project `.claude/gates.json` is ignored. Log writers refuse to write through a symlink inside the project `.claude` folder (`appendNoFollow`). A shadow gate appends would-block rows to
 `.claude/logs/gates.jsonl` and prints nothing. `forgebee/tools/gate-labels.js` labels rows
 (`list`, `label`, `stats`). `stats` shows `promote` when the D4 rule holds.
 
@@ -72,7 +72,7 @@ the README.
   injects active instincts. `learn-recall.js` (UserPromptSubmit) injects matching code
   learnings from `docs/learnings/`. `/learn` and `/evolve` are the manual entry points. Scoring/scope/conflict rules live in
   `forgebee/skills/continuous-learning/references/scope-and-confidence.md`.
-- **Correction capture** — `correction-capture.js` (UserPromptSubmit) runs no model call. `_signals.js` matches a correction, frustration, or re-ask in the words the user typed. It skips subagent prompts, machine text, and pasted blocks. It appends `.claude/learnings/corrections.jsonl` (kind, signals, words, up to three recent tools, turn) and the outcome of the previous turn to `.claude/learnings/turn-outcomes.jsonl` (`corrected`, `re-asked`, or `accepted`). Files rotate at 1 MB to `.1`.
+- **Correction capture** — `correction-capture.js` (UserPromptSubmit) runs no model call. `_signals.js` matches a correction, frustration, or re-ask in the words the user typed. It skips subagent prompts, machine text, and pasted blocks. It appends `.claude/learnings/corrections.jsonl` (kind, signals, words, up to three recent tools, turn) and the outcome of the previous turn to `.claude/learnings/turn-outcomes.jsonl` (`corrected`, `re-asked`, or `accepted`). Files rotate at 1 MB to `.1`. The session cache holds word hashes only and drops files older than 3 days.
 - **Correction replay** — `learn-digest.js` (SessionStart) adds up to 10 corrections from the last 30 days, at most 1,200 chars. It reads `corrections.jsonl` and `.1`. It quotes each line as data, not as an instruction, and drops lines that match instruction shapes.
 - **Instinct pre-save check** — `instinct-cli.js add` needs a `## Check` section with `Covered: no — <reason>`, `Changes:`, and `Explains:` lines. `Covered: yes` refuses the save, because a loaded rule already covers the lapse.
 - **Reject reason** — `instinct-cli.js review --reject <id> --reason "<text>"` stores `{id, reason, date}` in `.claude/learnings/rejected-instincts.json`. The reason is redacted and capped at 300 chars.

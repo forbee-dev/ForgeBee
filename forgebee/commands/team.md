@@ -1,7 +1,7 @@
 ---
 name: team
 description: Ticket-to-code orchestrator — finds the goal, checks the ticket's claims against the code, writes a spec, dispatches specialists, then loops review-all until the change is clean
-allowed-tools: Read, Write, Glob, Grep, Bash, Task, Skill
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 model: opus
 ---
 
@@ -119,7 +119,7 @@ Reject a `DONE` with no evidence (test, lint, or build output; the verify line o
 
 When all workstreams report `DONE`:
 
-**Verifier brief:** every check you dispatch gets the steps and the evidence to return, never the expected result. The implementer, or a fork of it, never grades its own build. Exception: your own Direct-tier tiny change; a fresh reviewer costs more than the change.
+**Verifier brief:** the criteria, the steps, and the evidence to return. Withhold the implementer's claimed result and report. The implementer, or a fork of it, never grades its own build. Exception: your own Direct-tier tiny change; a fresh reviewer costs more than the change.
 
 **Each round:**
 

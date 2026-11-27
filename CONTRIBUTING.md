@@ -87,7 +87,7 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Every hook script calls `hookGuard(name, opts)` at the top. Use `failClosed: true` only for a hook that must never pass unchecked
 - Register every hook in `forgebee/hooks/hooks.json`. `scripts/check-hooks.js` fails on an unregistered script
 - Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
-- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: env `FORGEBEE_GATE_<NAME>`, else `.claude/gates.json`, else `shadow`. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `.claude/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
+- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: env `FORGEBEE_GATE_<NAME>`, else `~/.claude/forgebee/gates.json`, else `shadow`. A project `.claude/gates.json` is ignored. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `~/.claude/forgebee/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
 - Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
 
 ### Hook best practices
@@ -153,7 +153,7 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 ```bash
 npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
 npm run eval:golden  # optional, static checks only, no model call
-npm run eval:golden -- --live  # optional, reviews + judge, needs `claude` on PATH
+npm run eval:golden -- --live  # optional, reviews + judge, needs `claude` on PATH, exits 2 without it
 ```
 
 `npm run check` must be green. CI runs the aggregate via `.github/workflows/check.yml`

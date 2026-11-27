@@ -433,7 +433,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
-`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `.claude/gates.json`.
+`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them with `FORGEBEE_GATE_DONE` / `FORGEBEE_GATE_BRIEF` or in `~/.claude/forgebee/gates.json`. A project `.claude/gates.json` is ignored, so a cloned repository cannot turn a gate on. Log writers refuse to write through a symlink inside the project `.claude` folder.
 
 **Safety**
 
@@ -485,7 +485,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | `learn-auto` | `Stop` | Once per session, asks Claude to save what it learned |
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
-| `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome |
+| `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds word hashes only and drops files older than 3 days |
 
 ### Status line (optional)
 
@@ -576,7 +576,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH. See `forgebee/eval/golden/README.md`.
+It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>
