@@ -1,6 +1,6 @@
 ---
 name: audit-self
-description: Use to re-run the ForgeBee self-audit on demand — scores every skill, agent, and command against the scorecard. Writes timestamped findings and surfaces regressions since the last run.
+description: Use to audit ForgeBee itself — scorecard regressions across skills, agents, and commands; a bitter-lesson review of rule weight; or a trim of one file that loses no directive.
 version: 1.1.0
 ---
 
@@ -8,7 +8,7 @@ version: 1.1.0
 
 ## Objective
 
-Re-run the scorecard behind the manual audit files (`docs/planning/audit-*.md`) on demand. Catch regressions: agents missing the status protocol, skills with WHAT-first descriptions, bloat, severity-vocabulary drift.
+Default (scorecard) mode: re-run the scorecard behind the manual audit files (`docs/planning/audit-*.md`) on demand. Catch regressions: agents missing the status protocol, skills with WHAT-first descriptions, bloat, severity-vocabulary drift.
 
 Write findings to `docs/planning/audit-YYYY-MM-DD.md` (timestamped, never overwriting). Report only NEW issues since the last audit: regression detection, not a full-state report.
 
@@ -16,6 +16,19 @@ Write findings to `docs/planning/audit-YYYY-MM-DD.md` (timestamped, never overwr
 
 - User invokes `/audit-self`.
 - Before a version bump (recommended manual step).
+
+## Modes
+
+The first argument selects the mode. Load a reference file only for its mode.
+
+| Mode | Invoke | Method | Writes |
+|------|--------|--------|--------|
+| Scorecard (default) | `/audit-self` | Process below | `docs/planning/audit-YYYY-MM-DD.md` |
+| Bitter-lesson | `/audit-self bitter-lesson [path]` | `${CLAUDE_PLUGIN_ROOT}/skills/audit-self/references/bitter-lesson.md` | `docs/planning/audit-bitter-lesson-YYYY-MM-DD.md` only |
+| Trim | `/audit-self trim <path>` | `${CLAUDE_PLUGIN_ROOT}/skills/audit-self/references/trim.md` | `<path>`, after the user approves |
+
+- **bitter-lesson:** edits no audited file until the user approves each verdict. A preference or a safety gate is never `CUT`.
+- **trim:** writes `<path>` only after the user approves the trimmed version. One unmapped directive → abort and restore the file.
 
 ## Scorecards
 
@@ -41,6 +54,7 @@ Apply the matching scorecard to each item. Most items are FINE; put detail on pr
 - Prompt defense baseline in all agents
 - "Use when..." descriptions across skills
 - Persona ↔ references/ symmetry (`node scripts/check-references.js`)
+- Drift lint (`node scripts/check-drift.js`): report each `High` hit (dead path, unknown name, pinned model id). Phrase hits are advisory; a human judges them
 
 ### Step 4: Regression detection
 - Read the most recent `docs/planning/audit-*.md` (or audit-skills.md / audit-agents-*.md / audit-commands.md if no timestamped one exists).
@@ -85,7 +99,7 @@ Output to `docs/planning/audit-YYYY-MM-DD.md`:
 - Audit timestamp: YYYY-MM-DD
 ```
 
-## Completion Rule
+## Completion Rule (scorecard mode)
 
 Single pass, not a fix loop. Write the file and stop when all hold:
 
@@ -101,6 +115,6 @@ If coverage cannot complete (stale INDEX.md, missing scorecard), stop and report
 
 - Never overwrite a prior audit file. Always timestamp.
 - Never report on every FINE item. Cap detail at top-20.
-- Never implement fixes. Recommend only.
+- Never implement fixes in scorecard or bitter-lesson mode. Recommend only. Trim edits one file, after approval.
 - Never skip the regression step. It is the main value.
 - Never score the audit's own files (self-reference loop).

@@ -77,7 +77,7 @@
 
 ### System Maintenance
 
-- `audit-self` — Use to re-run the ForgeBee self-audit on demand — scores every skill, agent, and command against the scorecard. Writes timestamped findin...
+- `audit-self` — Use to audit ForgeBee itself — scorecard regressions across skills, agents, and commands; a bitter-lesson review of rule weight; or a tri...
 - `continuous-learning` — Use when reviewing learned patterns from recent sessions, processing pending observations, or evolving repeated behaviors into reusable s...
 
 ### Initialization
@@ -199,7 +199,7 @@
 ### Quality
 
 - `/audit` — Query the governance audit trail — permission decisions, debate rulings, verification results, agent dispatches, and escalations.
-- `/audit-self` — Re-run the ForgeBee self-audit — scores every skill, agent, and command against the scorecard. Detects regressions since the last run. Ou...
+- `/audit-self` — Self-audit ForgeBee — scorecard regressions (default), `bitter-lesson [path]` rule-weight review, or `trim <path>` to shrink one file wit...
 - `/perf` — Performance optimizer — profiling, bottleneck detection, and optimization
 - `/review` — Expert code reviewer — structural, security, performance, and correctness analysis
 - `/security` — Security auditor — vulnerability scanning, threat modeling, and remediation
