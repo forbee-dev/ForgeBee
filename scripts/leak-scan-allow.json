@@ -1,4 +1,6 @@
 [
   { "path": "forgebee/eval/golden/fixtures/vulnerable-login.js", "rule": "secret:secret" },
-  { "path": ".gitleaks.toml", "rule": "secret:aws-access-key" }
+  { "path": ".gitleaks.toml", "rule": "secret:aws-access-key" },
+  { "path": "forgebee/tools/verify-urls.js", "rule": "private-ip" },
+  { "path": "forgebee/eval/scenarios/verify-urls.test.js", "rule": "private-ip" }
 ]
