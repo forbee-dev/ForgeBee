@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+/**
+ * brief-gate.test.js — brief gate logic on Task|Agent dispatches, shadow and enforce modes.
+ *
+ * Run: node forgebee/eval/scenarios/brief-gate.test.js
+ */
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const HOOK = path.resolve(__dirname, '..', '..', 'hooks', 'scripts', 'brief-gate.js');
+const SECRET_WORD = 'zebracanary';
+
+let failed = 0;
+let ran = 0;
+function test(name, fn) {
+  ran++;
+  try {
+    fn();
+  } catch (e) {
+    failed++;
+    console.log(`  FAIL: ${name}\n        ${e.message}`);
+  }
+}
+
+const tmpDirs = [];
+function tmp() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-gate-'));
+  tmpDirs.push(d);
+  return d;
+}
+
+function run(dir, toolInput, { tool = 'Agent', env = {} } = {}) {
+  const e = { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...env };
+  for (const k of Object.keys(e)) if (k.startsWith('FORGEBEE_GATE_') && !(k in env)) delete e[k];
+  return spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: tool, tool_input: toolInput }),
+    env: e,
+    encoding: 'utf8',
+  });
+}
+
+function rows(dir) {
+  const f = path.join(dir, '.claude', 'logs', 'gates.jsonl');
+  if (!fs.existsSync(f)) return [];
+  return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+}
+
+const VAGUE = `Clean up the login flow ${SECRET_WORD} and make it nicer.`;
+
+test('sonnet + no criteria + no path → would-block row, shadow prints nothing', () => {
+  const dir = tmp();
+  const r = run(dir, { subagent_type: 'forgebee:backend-engineer', model: 'sonnet', prompt: VAGUE });
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stdout, '');
+  const all = rows(dir);
+  assert.strictEqual(all.length, 1);
+  assert.strictEqual(all[0].gate, 'brief');
+  assert.strictEqual(all[0].block, true);
+  assert.strictEqual(all[0].mode, 'shadow');
+  assert.strictEqual(all[0].reason, 'brief-without-criteria');
+  assert.strictEqual(all[0].detail.prompt_len, VAGUE.length);
+  assert.strictEqual(all[0].detail.signal, '');
+  assert.strictEqual(all[0].detail.has_path, false);
+});
+
+test('haiku is below design too', () => {
+  const dir = tmp();
+  run(dir, { model: 'haiku', prompt: VAGUE }, { tool: 'Task' });
+  assert.strictEqual(rows(dir)[0].block, true);
+});
+
+test('with a file path → pass', () => {
+  for (const prompt of ['Fix the bug in src/auth/login.ts.', 'See login.ts:42 for the bug.']) {
+    const dir = tmp();
+    const r = run(dir, { model: 'sonnet', prompt });
+    assert.strictEqual(r.stdout, '');
+    assert.strictEqual(rows(dir)[0].block, false, prompt);
+    assert.strictEqual(rows(dir)[0].detail.has_path, true);
+  }
+});
+
+test('with an acceptance signal → pass, signal recorded', () => {
+  const dir = tmp();
+  run(dir, { model: 'sonnet', prompt: 'Clean up login. Done when the tests pass.' });
+  const row = rows(dir)[0];
+  assert.strictEqual(row.block, false);
+  assert.strictEqual(row.detail.signal, 'done when');
+});
+
+test('opus or no model → pass, no row', () => {
+  for (const ti of [{ model: 'opus', prompt: VAGUE }, { prompt: VAGUE }]) {
+    const dir = tmp();
+    const r = run(dir, ti);
+    assert.strictEqual(r.stdout, '');
+    assert.strictEqual(rows(dir).length, 0);
+  }
+});
+
+test('other tool → no row', () => {
+  const dir = tmp();
+  run(dir, { model: 'sonnet', prompt: VAGUE }, { tool: 'Bash' });
+  assert.strictEqual(rows(dir).length, 0);
+});
+
+test('gate row holds no prompt text', () => {
+  const dir = tmp();
+  run(dir, { model: 'sonnet', prompt: VAGUE, description: SECRET_WORD });
+  assert.ok(!fs.readFileSync(path.join(dir, '.claude', 'logs', 'gates.jsonl'), 'utf8').includes(SECRET_WORD));
+});
+
+test('enforce prints a PreToolUse deny with the fix', () => {
+  const dir = tmp();
+  const r = run(dir, { model: 'sonnet', prompt: VAGUE }, { env: { FORGEBEE_GATE_BRIEF: 'enforce' } });
+  assert.strictEqual(r.status, 0);
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.strictEqual(out.hookEventName, 'PreToolUse');
+  assert.strictEqual(out.permissionDecision, 'deny');
+  assert.strictEqual(out.permissionDecisionReason, 'A brief below design tier needs acceptance criteria or file paths. Add them, or raise the tier.');
+});
+
+test('enforce with a good brief → no output', () => {
+  const dir = tmp();
+  const r = run(dir, { model: 'sonnet', prompt: 'Edit src/a.js.' }, { env: { FORGEBEE_GATE_BRIEF: 'enforce' } });
+  assert.strictEqual(r.stdout, '');
+});
+
+test('malformed stdin → exit 0, no output', () => {
+  const dir = tmp();
+  const r = spawnSync(process.execPath, [HOOK], { input: 'nope', env: { ...process.env, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' }, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stdout, '');
+});
+
+for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
+
+if (failed) {
+  console.log(`brief-gate: ${failed} of ${ran} failed`);
+  process.exit(1);
+}
+console.log(`brief-gate: ${ran} passed`);
