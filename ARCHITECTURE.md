@@ -33,9 +33,19 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 `forgebee/hooks/hooks.json` wires 27 Node lifecycle hooks (`forgebee/hooks/scripts/`)
 to Claude Code events (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse,
 PreCompact, Stop, PermissionDenied, Notification).
-`_common.js` is the shared helper library (not itself a hook). These are the
-framework's enforcement backbone — permission-guard, secret-scan, audit-trail,
-project-triage, observe (continuous learning), the post-edit quality hooks.
+`_common.js` is the shared helper library (not itself a hook). `_shapes.js` is a
+library too. These are the framework's enforcement backbone — permission-guard,
+secret-scan, audit-trail, project-triage, observe (continuous learning), the
+post-edit quality hooks.
+
+**Hook logging.** Each hook calls `hookGuard(name, opts)` at the top. It catches
+uncaught crashes and appends run time to `.claude/logs/hook-timing.jsonl`. It logs
+every run when `every: true`, when a run takes 100 ms or more, or on a 10% sample.
+`hookFailed(name, err)` appends swallowed errors to `.claude/logs/hook-errors.jsonl`.
+A crash exits 0, or exits 2 when `failClosed: true` (permission-guard only).
+
+**Health report.** `forgebee/tools/hooks-health.js` reads `hooks.json` and both logs.
+It reports which hooks run, fail, or run slow. Usage: `node forgebee/tools/hooks-health.js [--json] [--logs <dir>] [--hooks <hooks.json>]`.
 
 **Parity caveat:** the Codex/Cursor/Gemini manifests re-point at the same
 `forgebee/` skills/agents/commands, but they have no hook runtime — so the hooks,
@@ -61,6 +71,10 @@ the README.
 | `build-index.js` | Generates INDEX.md from frontmatter (`--check` validates sync; also surfaces injection-scan rejections) | ✅ |
 | `check-references.js` | Validates persona ↔ reference pairs | ✅ |
 | `check-agent-contract.js` | Enforces the load-bearing agent contract (hardening + Status protocol) | ✅ |
+| `check-hooks.js` | Every `command` in `hooks.json` points to an existing script; every non-`_` hook script is registered | ✅ |
+| `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys | ✅ |
+| `check-shared-blocks.js` | Agents carry `prompt-defense-baseline` and `karpathy-principles` byte for byte from `forgebee/templates/` | ✅ |
+| `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |
 | `sync-local-install.js` | Rebuilds the `.claude/` mirror from `forgebee/` | ❌ |
 

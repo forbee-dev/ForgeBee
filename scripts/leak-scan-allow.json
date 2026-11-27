@@ -1,3 +1,4 @@
 [
-  { "path": "forgebee/eval/golden/fixtures/vulnerable-login.js", "rule": "secret:secret" }
+  { "path": "forgebee/eval/golden/fixtures/vulnerable-login.js", "rule": "secret:secret" },
+  { "path": ".gitleaks.toml", "rule": "secret:aws-access-key" }
 ]

@@ -70,6 +70,10 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Stop hooks run after each Claude response
 - SessionStart hooks run once when a session begins
 - Never echo the input JSON to stdout. Claude Code parses stdout as hook output; SessionStart and UserPromptSubmit stdout goes into context
+- Every hook script calls `hookGuard(name, opts)` at the top. Use `failClosed: true` only for a hook that must never pass unchecked
+- Register every hook in `forgebee/hooks/hooks.json`. `scripts/check-hooks.js` fails on an unregistered script
+- Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
+- Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
 
 ### Hook best practices
 
@@ -86,6 +90,20 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Use allowlist patterns for known-safe commands
 - Use blocklist patterns for known-dangerous commands
 - Cache permission decisions with TTL for unknown commands
+
+### Shared blocks
+
+Agents copy two blocks from `forgebee/templates/` byte for byte, from the first `## `
+heading to the end: `prompt-defense-baseline.md` and `karpathy-principles.md`. Edit the
+template, then copy the change into each agent. `scripts/check-shared-blocks.js` fails on
+drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
+block and are exempt.
+
+### Script exit codes
+
+`check-hooks.js`, `check-frontmatter.js`, `check-shared-blocks.js`: 0 ok, 1 defect, 2 could not run.
+`leak-scan.js`: 0 clean, 1 hits, 2 usage or environment error. Print the location and rule
+only. Never print a matched secret.
 
 ## Model-tier policy
 
@@ -109,7 +127,7 @@ If you change a tier, keep it consistent with this table — don't tier by org-c
 ## Before you open a PR
 
 ```bash
-npm run check        # index sync + persona references + agent contract + version sync + eval
+npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + leak scan + version sync + eval + opencode
 npm run eval:golden  # optional, needs `claude` on PATH — prompt-output regression
 ```
 
