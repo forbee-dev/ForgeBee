@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
   <img src="https://img.shields.io/badge/skills-34-teal?style=for-the-badge" alt="Skills" />
-  <img src="https://img.shields.io/badge/hooks-27-blueviolet?style=for-the-badge" alt="Hooks" />
+  <img src="https://img.shields.io/badge/hooks-29-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
 <h1 align="center">ForgeBee</h1>
@@ -431,7 +431,9 @@ All review skills share one contract: review the whole branch, read the callers 
 
 ## Hooks
 
-27 hooks run on Claude Code lifecycle events. You do not invoke them.
+29 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
+
+`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `.claude/gates.json`.
 
 **Safety**
 

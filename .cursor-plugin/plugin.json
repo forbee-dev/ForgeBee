@@ -1,7 +1,7 @@
 {
   "name": "forgebee",
   "displayName": "ForgeBee",
-  "description": "Full-stack agent framework — 39 commands, 46 specialist agents, 34 skills, 27 hooks. Karpathy principles, adversarial debate, two-stage review, /investigate, /elicit, checkpoint-preview, budget circuit breaker, continuous learning, Growth OS, /audit-self.",
+  "description": "Full-stack agent framework — 39 commands, 46 specialist agents, 34 skills, 29 hooks. Karpathy principles, adversarial debate, two-stage review, /investigate, /elicit, checkpoint-preview, budget circuit breaker, continuous learning, Growth OS, /audit-self.",
   "version": "8.1.0",
   "author": {
     "name": "Forbee Dev",

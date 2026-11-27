@@ -30,9 +30,10 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Hooks (Claude Code only)
 
-`forgebee/hooks/hooks.json` wires 27 Node lifecycle hooks (`forgebee/hooks/scripts/`)
-to Claude Code events (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse,
-PreCompact, Stop, PermissionDenied, Notification).
+`forgebee/hooks/hooks.json` wires 29 Node lifecycle hooks (`forgebee/hooks/scripts/`,
+plus `skills/continuous-learning/scripts/observe.js`) to Claude Code events (SessionStart,
+UserPromptSubmit, PreToolUse, PostToolUse, PreCompact, Stop, SubagentStop, PermissionDenied,
+Notification).
 `_common.js` is the shared helper library (not itself a hook). `_shapes.js` is a
 library too. These are the framework's enforcement backbone — permission-guard,
 secret-scan, audit-trail, project-triage, observe (continuous learning), the
@@ -47,6 +48,12 @@ A crash exits 0, or exits 2 when `failClosed: true` (permission-guard only).
 **Health report.** `forgebee/tools/hooks-health.js` reads `hooks.json` and both logs.
 It reports which hooks run, fail, or run slow. Usage: `node forgebee/tools/hooks-health.js [--json] [--logs <dir>] [--hooks <hooks.json>]`.
 
+**Shadow gates.** `done-gate.js` (Stop, SubagentStop) and `brief-gate.js` (PreToolUse on
+`Task|Agent`) ship in shadow mode. Mode per gate: env `FORGEBEE_GATE_<NAME>`, else
+`.claude/gates.json`, else `shadow`. A shadow gate appends would-block rows to
+`.claude/logs/gates.jsonl` and prints nothing. `forgebee/tools/gate-labels.js` labels rows
+(`list`, `label`, `stats`). `stats` shows `promote` when the D4 rule holds.
+
 **Parity caveat:** the Codex/Cursor/Gemini manifests re-point at the same
 `forgebee/` skills/agents/commands, but they have no hook runtime — so the hooks,
 governance trail, and learning loop are Claude-Code-only. See the parity matrix in
@@ -55,7 +62,9 @@ the README.
 ## Governance & learning
 
 - **Audit trail** — `audit-trail.js` appends permission decisions, debate rulings,
-  verification verdicts, and dispatches to `.claude/audit/*.jsonl`; query via `/audit`.
+  verification verdicts, dispatches, `subagent_end` rows (`model_ran`), and `review_yield`
+  rows to `.claude/audit/*.jsonl`; query via `/audit`. Computed views: `route` (requested
+  alias vs model id that ran) and `yield` (findings per review skill and trigger).
 - **Continuous learning** — `observe.js` (PreToolUse/PostToolUse) records tool-use
   observations; `self-improve.js` (Stop) flags repeated patterns as pending instincts;
   `learn-auto.js` (Stop) asks Claude once per session to save instincts with

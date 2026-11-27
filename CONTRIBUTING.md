@@ -73,6 +73,7 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Every hook script calls `hookGuard(name, opts)` at the top. Use `failClosed: true` only for a hook that must never pass unchecked
 - Register every hook in `forgebee/hooks/hooks.json`. `scripts/check-hooks.js` fails on an unregistered script
 - Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
+- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: env `FORGEBEE_GATE_<NAME>`, else `.claude/gates.json`, else `shadow`. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `.claude/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
 - Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
 
 ### Hook best practices
@@ -116,6 +117,10 @@ Assign `model` by task shape, not by who dispatches the agent:
 | `haiku` | Mechanical, deterministic I/O (registry/dashboard generation, contract validation). |
 
 If you change a tier, keep it consistent with this table — don't tier by org-chart.
+
+Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or approach open → `opus`; approach decided → `sonnet`; a script could do it → `haiku`. Deploys, secrets, auth, migrations, and irreplaceable data never go to `haiku`.
+
+**Model alias pins.** An alias (`opus`, `sonnet`, `haiku`, `fable`) follows the newest model. Pin one with `ANTHROPIC_DEFAULT_<TIER>_MODEL` (for example `ANTHROPIC_DEFAULT_SONNET_MODEL`). Confirm with `/audit route`; `mixed` means one alias ran as more than one model id.
 
 ## Output modes
 
