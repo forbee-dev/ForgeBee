@@ -12,6 +12,7 @@ paths = [
   '''forgebee/eval/scenarios/secret-scan\.test\.js''',
   '''forgebee/eval/scenarios/permission-guard\.test\.js''',
   '''forgebee/eval/scenarios/leak-scan\.test\.js''',
+  '''forgebee/eval/scenarios/hooks-hardening\.test\.js''',
 ]
 regexes = [
   '''AKIAIOSFODNN7EXAMPLE''',
