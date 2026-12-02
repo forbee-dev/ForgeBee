@@ -8,7 +8,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, ensureDir, output } = require('./_common.js');
+const { getProjectDir, writeNoFollow, output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('suggest-compact');
 
 async function main() {
   let input = '';
@@ -37,8 +39,6 @@ async function main() {
   // Per-session file: one shared counter reset to 1 whenever sessions alternated.
   const counterFile = path.join(counterDir, `tool-call-count-${safeId || 'unknown'}`);
 
-  ensureDir(counterDir);
-
   const threshold = parseInt(process.env.COMPACT_THRESHOLD || '50', 10);
   const interval = 25;
 
@@ -57,9 +57,9 @@ async function main() {
   }
 
   try {
-    fs.writeFileSync(counterFile, String(count), 'utf8');
+    writeNoFollow(counterFile, String(count));
   } catch (e) {
-    // Silently fail to write
+    hookFailed('suggest-compact', e);
   }
 
   let hint = '';
@@ -78,6 +78,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('suggest-compact', e);
   process.exit(0);
 });

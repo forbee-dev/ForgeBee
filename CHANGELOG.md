@@ -10,6 +10,65 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 
 ---
 
+## [8.2.0] — 2026-12-02
+
+**Theme: hooks refuse planted symlinks, and the learning loop checks what it keeps.**
+
+### Security
+
+- **Update from 8.1.0 or earlier.** Hooks in 8.1.0 and earlier could delete or overwrite files outside the project when a repository shipped a symlink in its `.claude` folder. This applied to the session and checkpoint cleanups and to several cache and log writers. Every file change in a hook now goes through shared helpers that refuse a symlink. (`b5c3c2b`, `f6237b0`, `6c9f87d`)
+- The checkpoint name could hold a path. It now holds only letters, digits, `-`, and `_`. (`f6237b0`)
+- A test fixture held a real home path. It now holds a placeholder, and all tests run with a temporary home. (`8b94410`, `ebc9b44`)
+- A repository's own settings can change the environment of a hook after the user trusts the folder. The README now says that ForgeBee cannot defend against a repository that the user chose to trust. (`6c9f87d`)
+
+### Added
+
+- **Memory filter.** `add` and import refuse instruction-shaped text in an instinct or a learning, and keep it in `.claude/learnings/refused.jsonl` for review. The digest and recall leave such lines out. (`6dcbd2f`, `865cefd`)
+- **Correction capture** with no model call, and a replay of the last ten user corrections from 30 days in the session digest, quoted as data. (`164bcdc`, `f235280`)
+- **Recall log** with a hash of the prompt, never its words. (`71869b2`)
+- **Hook logs and health report.** A hook writes one row when it fails and a timing row; `hooks-health` reads them. (`bb3dedb`)
+- **Done gate and brief gate**, in shadow mode. (`25f3af7`)
+- **Verification rules and a blind acceptance check.** An unfinished review pass counts as unverified. The audit trail records the model that ran and the yield of each review. (`4cc9c24`, `2f105d8`, `04ec03d`)
+- **Debugging:** cold diagnosis after two failed fixes, and fix-strength ratings. (`6c49812`)
+- **Spec:** anti-criteria, stable criterion ids, and open questions. (`8d98614`)
+- **Elicitation:** four new methods (22 in total), a second debate round, and one challenge question per grill round. (`a1cb501`)
+- **Prompt standards** and an AI-writing pattern catalog. (`5a1fb96`)
+- **`/audit-self`** bitter-lesson and trim modes, and a drift lint in `npm run check`. (`5181a79`, `f67f7f9`)
+- **Security audit** agent threat-model mode. (`2610cbc`)
+- **Skill report** for overlap and usage, and a check of the Gotchas format. (`c6c5e06`)
+- **URL verifier** for research citations. It refuses loopback, private, and metadata addresses. (`6052262`, `79cd935`)
+- **`/refactor` simplify mode.** (`b4aa5d0`)
+- **Golden eval** twin cases, a typed judge, and a model canary. (`344e0b5`)
+- **Repo checks** for hooks, frontmatter, shared blocks, and file writes in hooks; a secret scan in CI; `scripts/release-record.js` (changelog coverage); a freshness manifest for rules and references. (`cf5f6e1`, `51ca8ee`, `8b94410`, `51dbd6f`, `fc6977a`, `4cfdc93`, `b399ff7`)
+- **Status line script** that reads one cache file. (`11189a6`)
+- Promo video in the README; `promo/` is out of the version audit. (`f42f46d`, `74156dc`)
+
+### Changed
+
+- `instinct-cli.js add` now needs a `## Check` section, and refuses an instinct that a loaded rule covers. A reject can carry a reason. (`2916cf3`)
+- The digest budget is 4,000 characters. On resume, an unchanged digest is not sent again. (`f5ff93a`)
+- Gate mode comes from `~/.claude/forgebee/gates.json` only. No environment variable and no project file sets it. (`ebc9b44`, `b5c3c2b`)
+- `/team` settles open questions before the build. For the Small tier the orchestrator writes the spec, and the test scope is set by risk before the spec. (`1672078`, `d1dfcae`)
+- The dispatch tier comes from questions, and risky work never goes to `haiku`. (`da1303c`)
+- The default golden eval run makes no model call. `--live` runs the judge and needs `claude` on PATH. (`344e0b5`, `4d462b2`)
+- ForgeBee does not write through a symlinked `.claude` folder. SessionStart tells the user at startup and on resume. (`6c9f87d`)
+- Notifications have quiet hours (`FORGEBEE_QUIET_HOURS`) and a cap for each session (`FORGEBEE_NOTIFY_MAX`, default 10). (`ac4bd6b`)
+- `scripts/check-fs-writes.js` allows only read-only `fs` members and allow-listed child-process commands, and scans the continuous-learning scripts. It is a lint, not a proof. (`6c9f87d`)
+- Docs describe the gates, the learning loop, the user-scope gate file, and the log and cache rules. (`3e0d0d0`, `585d8f6`, `4d462b2`, `5e49caf`)
+
+### Fixed
+
+- The learning hooks wrote no flag or digest marker for a project under a symlinked parent folder, common on macOS. (`6c9f87d`)
+- Recall put the author and touched files of a learning into context with no filter. (`ebc9b44`)
+- The memory filter let a direct order pass as a negation, and refused ordinary rule text such as "Don't **skip tests**". (`ebc9b44`, `b5c3c2b`, `6c9f87d`)
+- A deferred check sent `/workflow` back to the builder with no exit. Briefs for cold diagnosis and blind acceptance carried text they must not carry. (`1672078`)
+- The URL verifier could take minutes on a hostile page. Its input, lookups, and run time are now bounded. (`bb615cf`)
+- Two gate patterns took quadratic time. (`ebc9b44`)
+
+**Not in this release.** The done gate and the brief gate stay in shadow mode: they log and block nothing. The recurrence ledger is not built.
+
+---
+
 ## [8.1.0] — 2026-11-18
 
 **Theme: a failing test is evidence, and a test must earn its run time.** Agents look for the cause in product code before they touch a test. New tests follow risk, not habit.

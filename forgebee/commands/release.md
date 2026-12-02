@@ -28,6 +28,7 @@ Cut a clean, gated release in one flow: verify the tree is shippable, bump the v
 2. **Version**: derive the new semver from the user's intent (major/minor/patch) or an explicit value.
 3. **Bump**: `bash scripts/bump-version.sh <version>` (updates every declared file).
 4. **Changelog**: prepend a `## [<version>] — <YYYY-MM-DD>` section to `CHANGELOG.md`, summarizing commits since the last tag (`git log <last-tag>..HEAD --oneline`), grouped by type (feat/fix/docs/chore).
+   Then run `node scripts/release-record.js <version>`. Exit 1 lists commits that the section does not record: add them and run it again. Exit 2 means the history could not be read: stop.
 5. **Index**: if any skill/agent/command changed, regenerate with `node scripts/build-index.js`.
 6. **Ship**: show the full diff + changelog entry. On approval — commit, tag `v<version>`, and open the PR (`gh pr create`) with the changelog entry as the body.
 

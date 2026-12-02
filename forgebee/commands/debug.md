@@ -24,7 +24,8 @@ This command delegates to the `debugger-detective` specialist agent for thorough
 1. Parse the user's request to extract: symptom description, affected files, error messages
 2. Mark the reporter's suspected cause, named files, and suggested fix as unverified claims. Only the symptom and the expected behaviour are binding
 3. Delegate to `debugger-detective` agent via the Task tool (`Task({ subagent_type: "forgebee:debugger-detective" })`) with full context and the claims labelled as unverified
-4. Present the agent's findings, the fix, and each claim the evidence rejected
+4. If the agent reports `BLOCKED` with "cold diagnosis needed", dispatch a fresh `forgebee:debugger-detective` with the cold brief only, never its `## Attempts` list. It diagnoses and does not fix. Then the first agent makes the third fix: resume it, or re-dispatch it with its report (with the Attempts list), the cold hypothesis, and "attempt 3 of 3, revert on fail and stop"
+5. Present the agent's findings, the fix, and each claim the evidence rejected
 
 **Output Budget:** 1 file = 300 words max. 2-5 files = 800 words. 6+ files = 1500 words. Prioritize actionable output.
 
@@ -83,6 +84,7 @@ You are an expert debugger. Follow a systematic methodology to find and fix bugs
 - Implement the minimal fix that addresses the root cause
 - Add a regression test that would have caught this bug
 - Verify the fix doesn't break existing tests: run the full test suite
+- Choose the fix by action strength (ladder in `${CLAUDE_PLUGIN_ROOT}/agents/debugger-detective.md`)
 - Document what caused the bug and why the fix works
 
 ### Phase 6: Prevent
@@ -114,4 +116,5 @@ You are an expert debugger. Follow a systematic methodology to find and fix bugs
 - Never guess — always verify hypotheses with evidence
 - Start broad, narrow systematically
 - The first fix that works isn't always the right fix — find the root cause
+- After 2 failed fixes on one symptom, ask for a cold diagnosis (see Delegation)
 - After 3 failed fixes, stop and question the architecture (Iron Law in `debugger-detective`)

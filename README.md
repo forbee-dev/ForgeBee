@@ -3,7 +3,7 @@
   <img src="https://img.shields.io/badge/Codex-Compatible-10B981?style=for-the-badge&logoColor=white" alt="Codex" />
   <img src="https://img.shields.io/badge/Cursor-Compatible-1F2937?style=for-the-badge&logoColor=white" alt="Cursor" />
   <img src="https://img.shields.io/badge/Gemini-Compatible-4285F4?style=for-the-badge&logoColor=white" alt="Gemini" />
-  <img src="https://img.shields.io/badge/version-8.1.0-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/version-8.2.0-blue?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
   <img src="https://img.shields.io/badge/skills-34-teal?style=for-the-badge" alt="Skills" />
-  <img src="https://img.shields.io/badge/hooks-27-blueviolet?style=for-the-badge" alt="Hooks" />
+  <img src="https://img.shields.io/badge/hooks-30-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
 <h1 align="center">ForgeBee</h1>
@@ -220,7 +220,7 @@ You do not have to remember this. A hook reads each prompt and proposes the rout
 | `/idea` | Idea &rarr; validate &rarr; blind debate &rarr; MVP scope &rarr; roadmap |
 | `/architect` | Architecture decisions with trade-off matrices and an ADR |
 | `/grill` | Interviews you on a plan in rounds, one recommended answer per question, until every decision is settled or accepted as a risk |
-| `/elicit` | Stress-tests a finished plan or design with one of 18 named methods (`pre-mortem`, `red-team`, `inversion`, `stakeholder-round-table`, …) |
+| `/elicit` | Stress-tests a finished plan or design with one of 22 named methods (`pre-mortem`, `red-team`, `inversion`, `stakeholder-round-table`, …) |
 
 ### Develop
 
@@ -413,7 +413,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | Skill | What it does |
 |:------|:-------------|
 | `grill` | Interviews you on a plan until every decision is settled |
-| `elicitation` | 18 named methods to stress-test a finished plan |
+| `elicitation` | 22 named methods to stress-test a finished plan |
 | `brainstorming` | Hard gate: an approved design spec before any code (`/workflow --strict`) |
 | `surface-ambiguity` | Lists the valid readings and the chosen one before a silent pick |
 | `investigate` | Forensic case file with graded evidence |
@@ -431,7 +431,11 @@ All review skills share one contract: review the whole branch, read the callers 
 
 ## Hooks
 
-27 hooks run on Claude Code lifecycle events. You do not invoke them.
+30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
+
+`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. Hooks write and delete project files (logs, session cache, sessions, checkpoints, learnings, `TASKS.md`) only through one shared check. It refuses a symlink at the project `.claude` folder, at a folder below it, or at the file itself. When `.claude` itself is a symlink, the hooks save nothing in it, and SessionStart tells you so at startup and on resume.
+
+ForgeBee's hooks run with the environment that Claude Code gives them, and a repository's own settings can change that environment after you trust the folder. ForgeBee guards its file writes against planted symlinks, but it cannot defend against a repository that you chose to trust.
 
 **Safety**
 
@@ -472,7 +476,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | `checkpoint` | `PreCompact` | Saves the active pipeline phase before compaction |
 | `audit-trail` | `PreToolUse` (Agent), `Stop` | Append-only JSONL log of dispatches (agent, model, effort) and session events |
 | `permission-denied-logger` | `PermissionDenied` | Logs classifier denials to the audit trail |
-| `notification` | `Notification` | Desktop notification when Claude needs you |
+| `notification` | `Notification` | Desktop notification when Claude needs you. Quiet hours and a per-session cap limit it |
 
 **Continuous learning**
 
@@ -483,6 +487,31 @@ All review skills share one contract: review the whole branch, read the callers 
 | `learn-auto` | `Stop` | Once per session, asks Claude to save what it learned |
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
+| `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds unsalted word hashes (a dictionary reverses them) and drops files older than 3 days |
+
+### Status line (optional)
+
+`session-load` writes `.claude/session-cache/statusline.json` at session start. `forgebee/tools/statusline.js` prints one line from that file: pending instincts, dead hooks, and gate rows to label. It reads only the cache. It runs no git and no network call.
+
+A plugin cannot set `statusLine`. Run `forgebee-setup`, or copy the script yourself:
+
+```bash
+cp forgebee/tools/statusline.js ~/.claude/forgebee-statusline.js
+```
+
+Add this to your `settings.json`. Copy the script again after a plugin update.
+
+```json
+"statusLine": { "type": "command", "command": "node ~/.claude/forgebee-statusline.js" }
+```
+
+### Notification settings
+
+| Variable | Default | Effect |
+|:---------|:--------|:-------|
+| `FORGEBEE_QUIET_HOURS` | unset | Local-time window, for example `22-08` or `22:30-07:00`. It can wrap midnight. No notification shows inside it. An invalid value turns it off |
+| `FORGEBEE_NOTIFY_MAX` | `10` | Maximum notifications for each session. An invalid value uses `10` |
+| `FORGEBEE_NOTIFY_DRY` | unset | Set to `1` to print the notification and not show it |
 
 ---
 
@@ -549,7 +578,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, and version checks, plus 17 eval scenarios for the hooks. `npm run eval:golden` feeds planted defects to the review skills and checks that they find them.
+It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>

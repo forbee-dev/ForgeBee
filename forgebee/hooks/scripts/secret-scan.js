@@ -344,4 +344,10 @@ async function main() {
 
 module.exports = { scanAddedLines };
 
-if (require.main === module) main().catch(() => process.exit(0));
+if (require.main === module) {
+  common.hookGuard('secret-scan');
+  main().catch((e) => {
+    common.hookFailed('secret-scan', e);
+    process.exit(0);
+  });
+}

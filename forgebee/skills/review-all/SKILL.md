@@ -59,7 +59,7 @@ A review that runs nothing is an opinion. Resolve the project's test, lint, type
 
 ## Step 3 — Spec check (when a spec is given)
 
-Walk the acceptance criteria one by one. Run or read the verify line of each. An unmet criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
+Walk each Test strategy row, one for each acceptance criterion and anti-criterion. No Test strategy → walk the criteria and their verify lines. Run or read each verify line. An unmet criterion or a broken anti-criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
 
 ## Step 4 — Inline pass
 
@@ -102,7 +102,13 @@ No trigger matches → no delegation. Do not delegate "to be safe": each fork is
 
 1. Merge delegated findings with your own. Same `file:line` and same defect → keep one, at the higher severity.
 2. Verify every Critical and High, own and delegated, per the contract **Verify before you report**. Open the file. A delegated finding that does not survive is dropped; say so in one line.
-3. On a re-review: mark each previous finding `fixed` or `still open`, then check that no fix introduced a new defect.
+3. A delegated fork with no parseable footer (`SCORE: … | verdict:`) did not complete. Report `[unverified] <skill> did not complete`. It never counts as clean. It never confirms a finding.
+4. On a re-review: mark each previous finding `fixed` or `still open`, then check that no fix introduced a new defect.
+5. After the merge, log one yield event for each delegated skill. `trigger` is the diff area that matched. `found` is the count of its findings that survived verification. `verdict` is `pass`, `block`, or `unverified`.
+
+```bash
+echo '{"event_type":"review_yield","skill":"review-security","trigger":"auth","found":0,"verdict":"pass"}' | node "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/audit-trail.js"
+```
 
 ## For Each Issue
 

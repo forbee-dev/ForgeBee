@@ -14,6 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
+
 let SECRET_PATTERNS = null;
 try {
   ({ SECRET_PATTERNS } = require('../../../hooks/scripts/_common.js'));
@@ -297,6 +299,16 @@ function cmdAdd(options) {
   }
 
   const projectDir = projectRoot();
+  const shapes = instructionShapes(`${title}\n${body}`);
+  if (shapes.length) {
+    try {
+      recordRefused({ projectDir, cli: 'learning-cli', entry: { title }, shapes, text: `${title}\n${body}`, redact: redactForPrompt });
+    } catch (e) {
+      console.error(`Warning: could not record refused text: ${e.message}`);
+    }
+    console.error(refusedMessage(shapes));
+    return 1;
+  }
   const candidates = options.touches !== undefined
     ? String(options.touches).split(',').map(t => relPath(projectDir, t)).filter(Boolean)
     : defaultTouches(projectDir, body);
@@ -304,8 +316,17 @@ function cmdAdd(options) {
 
   const cleanTitle = safeTitle(title);
   const date = localDate();
-  const dir = path.join(projectDir, LEARNINGS_REL);
-  fs.mkdirSync(dir, { recursive: true });
+  // A cloned repository can commit docs/learnings as a symlink. 'wx' below never follows a symlinked file.
+  // Real path as the root: the user may open the project through a symlinked folder name.
+  const realRoot = fs.realpathSync(projectDir);
+  const dir = path.join(realRoot, LEARNINGS_REL);
+  try {
+    require('../../../hooks/scripts/_common.js').assertNoSymlink(dir, realRoot);
+  } catch (e) {
+    console.error(`Error: learning not saved: ${e.message}`);
+    return 1;
+  }
+  fs.mkdirSync(dir, { recursive: true }); // fs-direct: assertNoSymlink above checked the folder chain
   const content = renderLearning({
     title: cleanTitle, author: author(projectDir), date, standing: !!options.standing, touches, body: redactForPrompt(body),
   });
@@ -316,7 +337,7 @@ function cmdAdd(options) {
   for (let n = 1; n < 1000; n++) {
     name = n === 1 ? `${base}.md` : `${base}-${n}.md`;
     try {
-      fs.writeFileSync(path.join(dir, name), content, { flag: 'wx' });
+      fs.writeFileSync(path.join(dir, name), content, { flag: 'wx' }); // fs-direct: assertNoSymlink checked the folder; 'wx' fails on a leaf symlink
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;

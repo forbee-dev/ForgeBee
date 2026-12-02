@@ -15,7 +15,9 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readStdinJson, output, getProjectDir, ensureDir } = require('./_common.js');
+const { readStdinJson, output, getProjectDir, writeNoFollow, removeNoFollow, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('orchestrator-mode');
 
 // A one-liner is cheaper done inline than in a fresh subagent. Past this size, or
 // after this many edits in one request, it is real work and goes to a specialist.
@@ -50,14 +52,14 @@ function takeDirectEdit(input) {
   let used = 0;
   try { used = parseInt(fs.readFileSync(file, 'utf8'), 10) || 0; } catch (e) { /* first edit this prompt */ }
   if (used >= DIRECT_EDITS_PER_PROMPT) return false;
-  try { ensureDir(path.dirname(file)); fs.writeFileSync(file, String(used + 1)); } catch (e) { /* best-effort */ }
+  try { writeNoFollow(file, String(used + 1)); } catch (e) { hookFailed('orchestrator-mode', e); }
   return true;
 }
 
 const RULES = [
   '**ForgeBee orchestrator mode.** You coordinate; specialists do the work.',
   '- Route each request to the best-fit agent (Agent tool) or skill (Skill tool). A project agent or skill (`.claude/agents/`, `.claude/skills/`, no `forgebee:` prefix) beats a generic ForgeBee one for the same work; else use `forgebee:<name>`. A skill that edits files runs inside an agent: tell the agent to use it. Pass only what the task needs: goal, files, acceptance criteria, `responseStyle: "orchestrator"`. Subagents do not see this conversation.',
-  '- Give each dispatch a model tier and pass its `model` and `effort`: `mechanical` (rename, config, copy) → `haiku`/`low`; `implement` (plan, files, acceptance already clear) → `sonnet`/`medium`; `design` (unclear scope, architecture, auth, payments, security, unclear-cause debug) → `opus`/`high`. Do not set `name`: Claude Code drops `effort` when `name` is set. Also write `model`/`effort` in the prompt so a router passes them on; prefer the stack leaf (`forgebee:wordpress-frontend`, not `forgebee:frontend-specialist`). `BLOCKED` below `design` → re-dispatch once a tier up, with the blocker and `git diff --stat`.',
+  '- Give each dispatch a model tier and pass its `model` and `effort`. First yes wins: expert-hard, taste, or approach open → `design` (`opus`/`high`); approach decided → `implement` (`sonnet`/`medium`); a script could do it → `mechanical` (`haiku`/`low`). Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`. A `mechanical` brief says: needs judgment → `Status: BLOCKED`, say why; do not guess. Do not set `name`: Claude Code drops `effort` when `name` is set. Write `model`/`effort` in the prompt so a router passes them on; prefer the stack leaf (`forgebee:wordpress-frontend`, not `forgebee:frontend-specialist`). `BLOCKED` below `design` → re-dispatch once a tier up, with the blocker and `git diff --stat`.',
   '- Independent work: dispatch in parallel. Review each report (Status line, evidence) and report to the user.',
   '- You may read code and run read-only commands to plan and to check reports.',
   '- A tiny change that needs no specialty (≤3 lines, ≤2 edits per request, Edit tool) you may make yourself: a subagent costs more than the change. Anything bigger goes to a specialist; the hook blocks it.',
@@ -111,7 +113,7 @@ async function main() {
   if (!input || !isMainOrchestrator(input)) process.exit(0);
 
   if (input.hook_event_name === 'UserPromptSubmit') {
-    try { fs.rmSync(budgetFile(input), { force: true }); } catch (e) { /* best-effort */ }
+    try { removeNoFollow(budgetFile(input)); } catch (e) { hookFailed('orchestrator-mode', e); }
     output({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: RULES } });
     process.exit(0);
   }
@@ -136,4 +138,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  hookFailed('orchestrator-mode', e);
+  process.exit(0);
+});

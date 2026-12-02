@@ -15,6 +15,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
+const { writeNoFollow, assertNoSymlink } = require('../../../hooks/scripts/_common.js');
 const {
   LEARNING_DIR, PROJECTS_DIR, REGISTRY_FILE,
   GLOBAL_PERSONAL_DIR, GLOBAL_INHERITED_DIR, GLOBAL_EVOLVED_DIR,
@@ -281,6 +283,15 @@ function printInstinctsByDomain(instincts) {
 // Import Command
 // ─────────────────────────────────────────────
 
+function refuseSafely({ cli, entry, shapes, text }) {
+  try {
+    const { redactForPrompt } = require('../../../hooks/scripts/_common.js');
+    recordRefused({ projectDir: process.env.CLAUDE_PROJECT_DIR || process.cwd(), cli, entry, shapes, text, redact: redactForPrompt });
+  } catch (e) {
+    console.error(`Warning: could not record refused text: ${e.message}`);
+  }
+}
+
 function cmdImport(source, options = {}) {
   const project = detectProject();
   let targetScope = options.scope || 'project';
@@ -306,6 +317,12 @@ function cmdImport(source, options = {}) {
     }
     if (inst.tainted) {
       console.warn(`Skipping ${inst.id}: body contains a '---' line`);
+      return false;
+    }
+    const shapes = instructionShapes(`${inst.trigger || ''}\n${inst.content || ''}`);
+    if (shapes.length) {
+      refuseSafely({ cli: 'instinct-cli', entry: { id: inst.id }, shapes, text: `${inst.trigger || ''}\n${inst.content || ''}` });
+      console.warn(`Skipping ${inst.id}: ${refusedMessage(shapes)}`);
       return false;
     }
     return true;
@@ -405,7 +422,7 @@ function cmdImport(source, options = {}) {
     outputContent += (inst.content || '') + '\n\n';
   }
 
-  fs.writeFileSync(outputFile, outputContent);
+  fs.writeFileSync(outputFile, outputContent); // fs-direct: user-scope instinct store
 
   console.log(`\nImport complete!`);
   console.log(`   Scope: ${targetScope}`);
@@ -465,7 +482,7 @@ function cmdExport(options = {}) {
   }
 
   if (options.output) {
-    fs.writeFileSync(path.resolve(options.output), output);
+    fs.writeFileSync(path.resolve(options.output), output); // fs-direct: export path the user typed on the command line
     console.log(`Exported ${instincts.length} instincts to ${options.output}`);
   } else {
     process.stdout.write(output);
@@ -722,7 +739,7 @@ function promoteSpecific(project, instinctId) {
   content += (target.content || '') + '\n';
 
   ensureDir(GLOBAL_PERSONAL_DIR);
-  fs.writeFileSync(outputFile, content);
+  fs.writeFileSync(outputFile, content); // fs-direct: user-scope instinct store
   console.log(`\nPromoted '${instinctId}' to global scope.`);
   console.log(`  Saved to: ${outputFile}`);
   return 0;
@@ -789,7 +806,7 @@ function promoteAuto(project, options = {}) {
     content += (inst.content || '') + '\n';
 
     ensureDir(GLOBAL_PERSONAL_DIR);
-    fs.writeFileSync(outputFile, content);
+    fs.writeFileSync(outputFile, content); // fs-direct: user-scope instinct store
     promoted++;
   }
 
@@ -860,7 +877,7 @@ function cmdProjects() {
 // Never overwrite: users edit evolved files, and truncated names can collide.
 function writeNew(filePath, content, generated) {
   try {
-    fs.writeFileSync(filePath, content, { flag: 'wx' });
+    fs.writeFileSync(filePath, content, { flag: 'wx' }); // fs-direct: user-scope evolved folder
     generated.push(filePath);
   } catch (e) {
     if (e.code !== 'EEXIST') throw e;
@@ -962,6 +979,8 @@ function parseArgs() {
       options.activate = args[++i];
     } else if (arg === '--reject' && args[i + 1]) {
       options.reject = args[++i];
+    } else if (arg === '--reason' && args[i + 1]) {
+      options.reason = args[++i];
     } else if (arg === '--auto') {
       options.auto = true;
     } else if (arg === '--id' && args[i + 1]) {
@@ -994,8 +1013,10 @@ function readJsonl(file) {
   });
 }
 
-function writeJsonl(file, rows) {
-  fs.writeFileSync(file, rows.map(r => (r.entry ? JSON.stringify(r.entry) : r.raw)).join('\n') + '\n');
+// The file is under the project .claude folder, where a cloned repository can commit a symlink.
+function writeJsonl(projectDir, rows) {
+  writeNoFollow(pendingJsonlFile(projectDir), rows.map(r => (r.entry ? JSON.stringify(r.entry) : r.raw)).join('\n') + '\n',
+    { root: path.join(projectDir, '.claude'), mode: 0o644 });
 }
 
 // Vetoed ids. `add` and `review --auto` refuse them, so a veto survives re-detection.
@@ -1003,20 +1024,35 @@ function rejectedFile(projectDir) {
   return path.join(projectDir, '.claude/learnings/rejected-instincts.json');
 }
 
-function readRejected(projectDir) {
+// Old files hold bare id strings; new entries are {id, reason, date}.
+function readRejectedEntries(projectDir) {
   try {
-    const ids = JSON.parse(fs.readFileSync(rejectedFile(projectDir), 'utf8'));
-    return Array.isArray(ids) ? ids : [];
+    const list = JSON.parse(fs.readFileSync(rejectedFile(projectDir), 'utf8'));
+    return Array.isArray(list) ? list.filter(e => typeof e === 'string' || (e && typeof e.id === 'string')) : [];
   } catch (e) {
     return [];
   }
 }
 
-function recordRejected(projectDir, id) {
-  const ids = readRejected(projectDir);
-  if (ids.includes(id)) return;
-  ensureDir(path.dirname(rejectedFile(projectDir)));
-  fs.writeFileSync(rejectedFile(projectDir), JSON.stringify([...ids, id], null, 2) + '\n');
+function readRejected(projectDir) {
+  return readRejectedEntries(projectDir).map(e => (typeof e === 'string' ? e : e.id));
+}
+
+function recordRejected(projectDir, id, reason) {
+  if (readRejected(projectDir).includes(id)) return;
+  const entry = { id, reason: redactReason(reason), date: new Date().toISOString().slice(0, 10) };
+  try {
+    writeNoFollow(rejectedFile(projectDir), JSON.stringify([...readRejectedEntries(projectDir), entry], null, 2) + '\n',
+      { root: path.join(projectDir, '.claude'), mode: 0o644 });
+  } catch (e) {
+    console.error(`Rejected list not saved: ${e.message}`);
+  }
+}
+
+// The reason is free text from the command line; it is stored, so redact and bound it.
+function redactReason(reason) {
+  const text = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  try { return require('../../../hooks/scripts/_common.js').redactForPrompt(text); } catch (e) { return ''; }
 }
 
 function isPendingEntry(entry) {
@@ -1071,14 +1107,14 @@ function writeInstinctFile(file, frontmatter, body) {
   }
   out += '---\n\n' + body.trim() + '\n';
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, out);
+  fs.writeFileSync(file, out); // fs-direct: user-scope instinct store
 }
 
 function setFrontmatterStatus(file, status) {
   const content = fs.readFileSync(file, 'utf8');
   const fmEnd = content.indexOf('---', content.indexOf('---') + 3);
   const frontmatter = content.substring(0, fmEnd).replace(/^status: .*$/m, `status: ${status}`);
-  fs.writeFileSync(file, frontmatter + content.substring(fmEnd));
+  fs.writeFileSync(file, frontmatter + content.substring(fmEnd)); // fs-direct: user-scope instinct store
 }
 
 function activateJsonlEntry(entry, project) {
@@ -1115,6 +1151,8 @@ function activateJsonlEntry(entry, project) {
 
 function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_activate_confidence) {
   const file = pendingJsonlFile(projectDir);
+  // Through a planted symlink, entries from outside the project would become active instincts.
+  assertNoSymlink(file, path.join(projectDir, '.claude'));
   const rows = readJsonl(file);
   const rejected = readRejected(projectDir);
   const activated = [];
@@ -1131,7 +1169,7 @@ function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_ac
     entry.status = 'active';
     activated.push(entry.id);
   }
-  if (activated.length || refused.length) writeJsonl(file, rows);
+  if (activated.length || refused.length) writeJsonl(projectDir, rows);
   return { activated, refused };
 }
 
@@ -1167,7 +1205,7 @@ function cmdReview(action, options) {
     }
     activateJsonlEntry(row.entry, project);
     row.entry.status = 'active';
-    writeJsonl(pendingFile, rows);
+    writeJsonl(projectDir, rows);
     console.log(`Activated: ${id}`);
     return 0;
   }
@@ -1180,16 +1218,16 @@ function cmdReview(action, options) {
       return 1;
     }
     const file = findInstinctFile(project, id);
-    if (file) fs.unlinkSync(file);
+    if (file) fs.unlinkSync(file); // fs-direct: user-scope instinct store
     const rows = readJsonl(pendingFile);
     const hits = rows.filter(r => r.entry && r.entry.id === id);
     for (const r of hits) r.entry.status = 'rejected';
-    if (hits.length) writeJsonl(pendingFile, rows);
+    if (hits.length) writeJsonl(projectDir, rows);
     if (!file && !hits.length) {
       console.error(`Instinct "${id}" not found.`);
       return 1;
     }
-    recordRejected(projectDir, id);
+    recordRejected(projectDir, id, options.reason);
     console.log(`Rejected and removed: ${id}`);
     return 0;
   }
@@ -1218,7 +1256,7 @@ function cmdReview(action, options) {
     console.log('');
   }
   console.log('  Use: instinct-cli.js review --activate <id>');
-  console.log('  Use: instinct-cli.js review --reject <id>');
+  console.log('  Use: instinct-cli.js review --reject <id> [--reason "<text>"]');
   console.log(`  Use: instinct-cli.js review --auto  (activates candidates >= ${autoLearnConfig().auto_activate_confidence})`);
   return 0;
 }
@@ -1239,6 +1277,25 @@ function mergeEvidence(oldContent, newBody) {
   const lines = [...oldLines, ...evidenceLines(newBody).filter(l => !oldLines.includes(l))];
   const rest = newBody.replace(EVIDENCE_RE, '').trim();
   return lines.length ? `${rest}\n\n## Evidence\n${lines.join('\n')}` : rest;
+}
+
+const CHECK_RE = /^## Check[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
+
+// A lapse on a rule that is already loaded needs no new instinct.
+function checkProblem(body) {
+  const m = body.match(CHECK_RE);
+  if (!m) return 'body needs a "## Check" section with Covered, Changes, and Explains lines.';
+  const line = key => {
+    const l = m[1].split('\n').map(x => x.trim()).find(x => new RegExp(`^${key}:`, 'i').test(x));
+    return l ? l.slice(key.length + 1).trim() : '';
+  };
+  const covered = line('Covered');
+  if (!covered) return 'missing "Covered: no — <why no loaded rule covers it>".';
+  if (/^yes\b/i.test(covered)) return 'Covered: yes. A lapse on a rule already loaded needs no new instinct.';
+  if (!/^no\b[\s\-—:.]*\S/i.test(covered)) return 'Covered must read "no — <why no loaded rule covers it>".';
+  if (!line('Changes')) return 'missing "Changes: <the behavior that changes>".';
+  if (!line('Explains')) return 'missing "Explains: <which Evidence lines it explains>".';
+  return '';
 }
 
 function cmdAdd(options) {
@@ -1294,6 +1351,19 @@ function cmdAdd(options) {
   // parseInstinctFile treats a bare --- line as a new frontmatter block.
   if (body.split('\n').some(l => l.trim() === '---')) {
     console.error("Error: body must not contain a '---' line.");
+    return 1;
+  }
+
+  const shapes = instructionShapes(`${trigger}\n${body}`);
+  if (shapes.length) {
+    refuseSafely({ cli: 'instinct-cli', entry: { id }, shapes, text: `${trigger}\n${body}` });
+    console.error(refusedMessage(shapes));
+    return 1;
+  }
+
+  const missing = checkProblem(body);
+  if (missing) {
+    console.error(`Error: pre-save check failed: ${missing}`);
     return 1;
   }
 
@@ -1378,7 +1448,7 @@ function main() {
       console.log('  export            Export instincts to file');
       console.log('  evolve            Cluster instincts into skills/commands/agents');
       console.log('  promote [id]      Promote project instincts to global scope');
-      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> | --auto | --list)');
+      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> [--reason "..."] | --auto | --list)');
       console.log('  add               Save an instinct: --id --trigger --confidence --domain [--scope], body on stdin');
       console.log('  projects          List known projects and instinct counts');
       exitCode = command === 'help' ? 0 : 1;

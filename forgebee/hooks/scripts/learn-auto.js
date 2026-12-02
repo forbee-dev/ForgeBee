@@ -9,10 +9,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, safeWriteFlag } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, writeNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 // A missed ask costs one learning; a broken Stop hook costs the session.
-process.on('uncaughtException', () => process.exit(0));
+hookGuard('learn-auto', { every: true });
 
 const SCRIPTS = path.resolve(__dirname, '..', '..', 'skills', 'continuous-learning', 'scripts');
 const CLI = path.join(SCRIPTS, 'instinct-cli.js');
@@ -26,7 +26,9 @@ const ASK_INSTINCTS =
   'that meet the continuous-learning threshold: the same action seen 3+ times across 2+ event types, or one explicit user correction. ' +
   `For each pattern run: node "${CLI}" add --id <kebab-id> --trigger "when ..." --confidence <0.3|0.5|0.7|0.9> ` +
   '--domain <code-style|testing|git|debugging|workflow|security|general> [--scope global], with the body on stdin ' +
-  'as "## Action" and "## Evidence" sections. One pattern per instinct. Skip one-time events, typos, and tooling habits. ' +
+  'as "## Action", "## Evidence", and "## Check" sections. The Check section has three lines: ' +
+  '"Covered: no — <why no loaded rule covers it>", "Changes: <the behavior that changes>", "Explains: <which Evidence lines it explains>". ' +
+  'A lapse on a rule already loaded needs no new instinct. One pattern per instinct. Skip one-time events, typos, and tooling habits. ' +
   'End the reply with one line per saved instinct: 🧠 Learned: <id> (<confidence>)';
 const ASK_CODE =
   '\n\nIf this turn worked out something about the code (a decision, a dead end, a trap), also save one code learning: ' +
@@ -101,16 +103,16 @@ function main() {
 
   const calls = turnToolCalls(text);
   if (calls < 0) {
-    safeWriteFlag(flag, String(Date.now()));
+    writeNoFollow(flag, String(Date.now()));
     return;
   }
   if (calls < (Number(cfg.min_tool_calls) || 3)) return;
-  // No flag, no ask: without it every later turn would ask again.
-  if (!safeWriteFlag(flag, String(Date.now())).ok) return;
+  // No flag, no ask: without it every later turn would ask again. A refused write throws and ends main.
+  writeNoFollow(flag, String(Date.now()));
   // Synchronous: process.exit below would cut an async pipe write on macOS.
   const reason = ASK_INSTINCTS + (cfg.code_learnings === false ? '' : ASK_CODE) + ASK_END;
-  fs.writeSync(1, JSON.stringify({ decision: 'block', reason }));
+  fs.writeSync(1, JSON.stringify({ decision: 'block', reason })); // fs-direct: fd 1 is stdout, not a file
 }
 
-try { main(); } catch { /* never fail the Stop */ }
+try { main(); } catch (e) { hookFailed('learn-auto', e); /* never fail the Stop */ }
 process.exit(0);

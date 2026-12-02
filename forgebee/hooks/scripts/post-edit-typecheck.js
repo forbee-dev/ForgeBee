@@ -9,7 +9,9 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { output } = require('./_common.js');
+const { output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('post-edit-typecheck');
 
 async function main() {
   let input = '';
@@ -96,7 +98,7 @@ function typecheckTs(file) {
 
   let tscOutput = '';
   try {
-    tscOutput = execFileSync(tscBin, ['--noEmit', '--pretty', 'false'], {
+    tscOutput = execFileSync(tscBin, ['--noEmit', '--pretty', 'false'], { // fs-direct: the project's own tsc, with --noEmit
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: tsconfigDir,
@@ -161,7 +163,7 @@ function typecheckPhp(file) {
 
   let phpstanOutput = '';
   try {
-    phpstanOutput = execFileSync(phpstanBin, ['analyse', resolved, '--no-progress', '--error-format=raw'], {
+    phpstanOutput = execFileSync(phpstanBin, ['analyse', resolved, '--no-progress', '--error-format=raw'], { // fs-direct: the project's own phpstan, read-only analyse
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: phpstanDir,
@@ -179,7 +181,7 @@ function typecheckPhp(file) {
   return [];
 }
 
-main().catch(() => {
-  // Silently fail
+main().catch((e) => {
+  hookFailed('post-edit-typecheck', e);
   process.exit(0);
 });

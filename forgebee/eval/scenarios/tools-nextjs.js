@@ -67,7 +67,7 @@ fs.writeFileSync(
 const detectScript = path.join(FORGEBEE_ROOT, 'skills/project-router/scripts/detect_tools.js');
 let output;
 try {
-  const result = execSync(`node "${detectScript}" "${DIR}" all`, { encoding: 'utf8' });
+  const result = execSync(`node "${detectScript}" "${DIR}" all`, { encoding: 'utf8', env: { ...process.env, HOME: path.join(TMPDIR, 'home'), CLAUDE_PROJECT_DIR: DIR } });
   output = JSON.parse(result);
 } catch (e) {
   console.error('Failed to run detect_tools.js');

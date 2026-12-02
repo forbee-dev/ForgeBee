@@ -13,15 +13,22 @@ const {
   getProjectDir,
   findForgebeeRoot,
   readFile,
-  writeFile,
+  writeNoFollow,
   output,
   log,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('project-triage', { every: true });
 
 function main() {
   try {
     const projectDir = getProjectDir();
     const cacheFile = path.join(projectDir, '.claude', 'session-cache', 'project-triage.json');
+    const writeCache = (text) => {
+      try { writeNoFollow(cacheFile, text); } catch (e) { hookFailed('project-triage', e); }
+    };
     const cacheTTL = 600; // 10 minutes — project type doesn't change often
 
     // Check if cache is still fresh
@@ -54,7 +61,7 @@ function main() {
         error: 'project-router skill not found',
       }, null, 2);
       output(fallbackTriage);
-      writeFile(cacheFile, fallbackTriage);
+      writeCache(fallbackTriage);
       process.exit(0);
     }
 
@@ -79,7 +86,7 @@ function main() {
         error: 'detection script failed',
       }, null, 2);
       output(triageOutput);
-      writeFile(cacheFile, triageOutput);
+      writeCache(triageOutput);
       process.exit(0);
     }
 
@@ -108,16 +115,17 @@ function main() {
         error: 'detection script output invalid JSON',
       }, null, 2);
       output(triageOutput);
-      writeFile(cacheFile, triageOutput);
+      writeCache(triageOutput);
       process.exit(0);
     }
 
     // Cache and output
-    writeFile(cacheFile, triageOutput);
+    writeCache(triageOutput);
     output(triageOutput);
 
     process.exit(0);
   } catch (error) {
+    hookFailed('project-triage', error);
     log(`Unexpected error: ${error.message}`);
     process.exit(0); // best-effort context hook — never surface a hook error to the user
   }

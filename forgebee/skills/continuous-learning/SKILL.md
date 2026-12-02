@@ -39,7 +39,14 @@ Use functional patterns over classes when appropriate.
 ## Evidence
 - Observed 5 instances of functional pattern preference
 - User corrected class-based approach to functional
+
+## Check
+Covered: no — no loaded rule names a paradigm
+Changes: new functions use functions, not classes
+Explains: both Evidence lines
 ```
+
+`add` refuses a body without the `## Check` section, or with `Covered: yes`.
 
 One trigger, one action. Confidence 0.3 (tentative) to 0.9 (near certain). Domains: code-style, testing, git, debugging, workflow. Scope: `project` (default) or `global`.
 
@@ -65,14 +72,25 @@ Run this in-session. The references explain storage; these thresholds decide wha
 
 Below threshold (1-2 observations, or one event type), leave it in the pool. Filtering thin evidence is the point of this loop.
 
+## Where a lesson belongs
+
+| Lesson | Goes to |
+|--------|---------|
+| One repo fact or trap | Code learning |
+| A repeated behavior | Instinct |
+| A standing team rule | The project `CLAUDE.md` |
+| A language or framework rule | `rules/` |
+| A skill gap | That skill's `## Gotchas` |
+| A lapse on a rule already loaded | Nothing new. The rule exists; a second copy adds load, not force. |
+
 ## Automatic loop
 
 The loop runs without `/learn`. Set `auto_learn.enabled: false` in `config.json` to stop it.
 
 1. **Stop ask.** `learn-auto.js` blocks one Stop per session when the turn made 3+ tool calls and saved nothing. Claude then reviews the session against the thresholds above.
-2. **Save.** Claude runs `instinct-cli.js add` once per pattern, with the body on stdin.
+2. **Save.** Claude runs `instinct-cli.js add` once per pattern, with the body on stdin (`## Action`, `## Evidence`, `## Check`).
 3. **Auto-activate.** `add` saves an instinct at 0.7 or higher as `active`, else as `pending`. At session start, `learn-digest.js` also activates heuristic candidates at 0.7 or higher.
-4. **Apply.** The session-start digest injects all active instincts. It lists new activations with the veto command `review --reject <id>`.
+4. **Apply.** The session-start digest injects all active instincts. It lists new activations with the veto command `review --reject <id> --reason "<text>"`.
 5. **Evolve.** Once per 24 h, with 3+ active instincts, the digest lists evolve candidates.
 
 ## Code learnings

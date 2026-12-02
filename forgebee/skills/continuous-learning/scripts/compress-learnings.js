@@ -23,8 +23,10 @@
 
 const fs = require('fs');
 const path = require('path');
+const { assertNoSymlink, appendNoFollow, writeNoFollow } = require('../../../hooks/scripts/_common.js');
 
-const PROJECT_DIR = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+const PROJECT_DIR = path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+const CLAUDE_DIR = path.join(PROJECT_DIR, '.claude');
 const LEARNINGS_FILE = path.join(PROJECT_DIR, '.claude', 'learnings', 'learnings.md');
 const ARCHIVE_DIR = path.join(PROJECT_DIR, '.claude', 'learnings', 'archive');
 
@@ -144,13 +146,15 @@ function archiveOriginal(content) {
   const archiveName = `learnings-${now.getFullYear()}-Q${quarter}.md`;
   const archivePath = path.join(ARCHIVE_DIR, archiveName);
 
-  fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
   const header = `\n\n--- Archived ${now.toISOString()} ---\n\n`;
-  fs.appendFileSync(archivePath, header + content);
+  appendNoFollow(archivePath, header + content, { root: CLAUDE_DIR });
   return archivePath;
 }
 
 function main() {
+  // Refuse before the archive write, so a refused run changes nothing.
+  assertNoSymlink(LEARNINGS_FILE, CLAUDE_DIR);
+  assertNoSymlink(ARCHIVE_DIR, CLAUDE_DIR);
   if (!fs.existsSync(LEARNINGS_FILE)) {
     console.log(`No learnings file at ${LEARNINGS_FILE} — nothing to compress.`);
     return;
@@ -214,11 +218,8 @@ function main() {
 
   if (compressed_n > 0) {
     const archivePath = archiveOriginal(archived.join('\n'));
-    // Atomic write: stage to a temp file then rename, so a crash mid-write can
-    // never truncate learnings.md (the original is already safely archived above).
-    const tmpFile = `${LEARNINGS_FILE}.tmp.${process.pid}`;
-    fs.writeFileSync(tmpFile, finalContent);
-    fs.renameSync(tmpFile, LEARNINGS_FILE);
+    // Temp file and rename: a crash mid-write never truncates learnings.md (the original is archived above).
+    writeNoFollow(LEARNINGS_FILE, finalContent, { root: CLAUDE_DIR, mode: 0o644 });
     console.log(`Original archived to: ${archivePath}`);
     console.log(`Compressed file written to: ${LEARNINGS_FILE}`);
   } else {

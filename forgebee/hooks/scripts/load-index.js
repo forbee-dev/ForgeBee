@@ -22,7 +22,11 @@ const {
   getProjectDir,
   detectProjectStacks,
   output,
+  hookGuard,
+  hookFailed,
 } = require('./_common.js');
+
+hookGuard('load-index', { every: true });
 
 const MAX_BYTES = 3500;
 
@@ -118,6 +122,7 @@ function main() {
       },
     });
   } catch (e) {
+    hookFailed('load-index', e);
     // Never block session start
     process.exit(0);
   }

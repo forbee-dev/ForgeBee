@@ -30,7 +30,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" 
 
 If pending instincts exist, present each to the user with its signal, confidence, and session count. For each:
 - **Activate**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --activate <id>`
-- **Reject**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --reject <id>`
+- **Reject**: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review --reject <id> [--reason "<text>"]`. The reason is optional.
 
 A rejection is permanent. The id goes to `.claude/learnings/rejected-instincts.json`, and `add` and `review --auto` refuse it.
 
@@ -86,7 +86,17 @@ Compression rules:
 
 Override age threshold: `node compress-learnings.js --days 30` or set `FORGEBEE_LEARN_AGE_DAYS=30`.
 
-### Step 4: Show Status
+### Step 4: Show Refused Count
+
+A save that looks like an instruction to the model is refused. The CLI exits 1 and keeps the text in `.claude/learnings/refused.jsonl`.
+
+```bash
+wc -l .claude/learnings/refused.jsonl 2>/dev/null
+```
+
+Show the count and the path. The user reviews the rows. The user may save an entry by hand.
+
+### Step 5: Show Status
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" status

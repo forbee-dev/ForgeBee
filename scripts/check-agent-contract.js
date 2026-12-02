@@ -12,7 +12,7 @@
  * Cosmetic sections (When Invoked / Use When / Process / Escalation / Failure
  * Modes) legitimately vary by agent type and are intentionally NOT required here.
  *
- * Exit 0 = all agents compliant; exit 1 = at least one violation.
+ * Exit 0 = all agents compliant; exit 1 = at least one violation; exit 2 = could not run.
  *
  * Run: node scripts/check-agent-contract.js   (wired into `npm run check`)
  */
@@ -21,6 +21,12 @@ const fs = require('fs');
 const path = require('path');
 
 const AGENTS_DIR = path.resolve(__dirname, '..', 'forgebee', 'agents');
+// A top-level try/catch would re-indent the whole script; a handler gives the same exit 2.
+process.on('uncaughtException', (err) => {
+  console.error(`check-agent-contract: could not run: ${err.message}`);
+  process.exit(2);
+});
+
 const REQUIRED_STATUSES = ['DONE', 'DONE_WITH_CONCERNS', 'BLOCKED', 'NEEDS_CONTEXT'];
 
 const files = fs.readdirSync(AGENTS_DIR).filter((f) => f.endsWith('.md'));

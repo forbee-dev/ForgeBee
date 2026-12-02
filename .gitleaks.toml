@@ -1,0 +1,19 @@
+title = "forgebee gitleaks config"
+
+[extend]
+useDefault = true
+
+# Test keys are built at run time, but the AWS documentation key and the
+# test files that hold key-shaped fragments need an allowlist.
+[[allowlists]]
+description = "Test fixtures and the AWS documentation example key"
+condition = "OR"
+paths = [
+  '''forgebee/eval/scenarios/secret-scan\.test\.js''',
+  '''forgebee/eval/scenarios/permission-guard\.test\.js''',
+  '''forgebee/eval/scenarios/leak-scan\.test\.js''',
+  '''forgebee/eval/scenarios/hooks-hardening\.test\.js''',
+]
+regexes = [
+  '''AKIAIOSFODNN7EXAMPLE''',
+]

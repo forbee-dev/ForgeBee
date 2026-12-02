@@ -45,6 +45,20 @@ and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
 
+The `/audit-self` scorecard checks a skill for `## Ideal State` (what a correct run leaves
+behind) and `## Anti-criteria` (what must stay unchanged). Existing skills do not carry them yet.
+
+Each `## Gotchas` entry starts with `- YYYY-MM-DD (incident|test|repro):`.
+`scripts/check-frontmatter.js` fails an entry without a date and a source.
+
+A skill eval keeps its cases in `evals/evals.json`, in the skill-creator format. Do not add an
+`evals:` frontmatter key. Claude Code ignores it.
+
+Shared texts `forgebee/skills/_*.md` hold rules that other surfaces cite.
+[`_prompt-standards.md`](./forgebee/skills/_prompt-standards.md) states the rules for prompt
+text. [`_ai-writing-patterns.md`](./forgebee/skills/_ai-writing-patterns.md) is the self-review
+list for prose.
+
 ### A command (`forgebee/commands/<name>.md`)
 
 Frontmatter: `name`, `description`, `allowed-tools`. Every command MUST have
@@ -70,6 +84,12 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Stop hooks run after each Claude response
 - SessionStart hooks run once when a session begins
 - Never echo the input JSON to stdout. Claude Code parses stdout as hook output; SessionStart and UserPromptSubmit stdout goes into context
+- Every hook script calls `hookGuard(name, opts)` at the top. Use `failClosed: true` only for a hook that must never pass unchecked
+- Register every hook in `forgebee/hooks/hooks.json`. `scripts/check-hooks.js` fails on an unregistered script
+- Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
+- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: `~/.claude/forgebee/gates.json`, else `shadow`. No environment variable and no project file sets it: a project settings `env` block reaches every hook. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `~/.claude/forgebee/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
+- Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
+- Every file-system write or delete in a hook goes through the shared helpers in `_common.js`: `writeNoFollow`, `appendNoFollow`, `removeNoFollow`, `linkNoFollow`, or `dropOldFiles`. A cloned repository can commit a symlink in the project. `scripts/check-fs-writes.js` scans `forgebee/hooks/scripts/` and `forgebee/skills/continuous-learning/scripts/`. It allows `fs` only as `const fs = require('fs')` with read-only members, and a child process only with a literal command from its allow-list. An exception needs a `// fs-direct: <reason>` comment on the same line. The check is a lint for honest mistakes, not a proof.
 
 ### Hook best practices
 
@@ -87,6 +107,25 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Use blocklist patterns for known-dangerous commands
 - Cache permission decisions with TTL for unknown commands
 
+### Shared blocks
+
+Agents copy two blocks from `forgebee/templates/` byte for byte, from the first `## `
+heading to the end: `prompt-defense-baseline.md` and `karpathy-principles.md`. Edit the
+template, then copy the change into each agent. `scripts/check-shared-blocks.js` fails on
+drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
+block and are exempt.
+
+### Script exit codes
+
+`check-hooks.js`, `check-fs-writes.js`, `check-frontmatter.js`, `check-shared-blocks.js`: 0 ok, 1 defect, 2 could not run.
+`check-drift.js`: 0 report, 1 High finding with `--strict`, 2 could not run. Medium and Low findings are advisory.
+`leak-scan.js`: 0 clean, 1 hits, 2 usage or environment error. Print the location and rule
+only. Never print a matched secret.
+
+### Freshness
+
+`scripts/freshness.json` lists a review date for each file in `forgebee/rules/`, `forgebee/references/`, and `forgebee/skills/_*.md`. Run `npm run check:freshness` to list files that are missing from the manifest or older than 180 days. It only reports and exits 0. It is not part of `npm run check`. After you review a file, run `node scripts/check-freshness.js --reviewed <path>`. Add a new covered file to the manifest.
+
 ## Model-tier policy
 
 Assign `model` by task shape, not by who dispatches the agent:
@@ -99,6 +138,10 @@ Assign `model` by task shape, not by who dispatches the agent:
 
 If you change a tier, keep it consistent with this table — don't tier by org-chart.
 
+Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or approach open → `opus`; approach decided → `sonnet`; a script could do it → `haiku`. Deploys, secrets, auth, migrations, and irreplaceable data never go to `haiku`.
+
+**Model alias pins.** An alias (`opus`, `sonnet`, `haiku`, `fable`) follows the newest model. Pin one with `ANTHROPIC_DEFAULT_<TIER>_MODEL` (for example `ANTHROPIC_DEFAULT_SONNET_MODEL`). Confirm with `/audit route`; `mixed` means one alias ran as more than one model id.
+
 ## Output modes
 
 - **Orchestrator mode** (terse): when dispatched by `/workflow` or `/team`, agents
@@ -109,8 +152,9 @@ If you change a tier, keep it consistent with this table — don't tier by org-c
 ## Before you open a PR
 
 ```bash
-npm run check        # index sync + persona references + agent contract + version sync + eval
-npm run eval:golden  # optional, needs `claude` on PATH — prompt-output regression
+npm run check        # index sync + references + agent contract + hooks + hook file writes + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
+npm run eval:golden  # optional, static checks only, no model call
+npm run eval:golden -- --live  # optional, reviews + judge, needs `claude` on PATH, exits 2 without it
 ```
 
 `npm run check` must be green. CI runs the aggregate via `.github/workflows/check.yml`

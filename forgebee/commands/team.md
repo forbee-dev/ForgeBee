@@ -1,7 +1,7 @@
 ---
 name: team
 description: Ticket-to-code orchestrator — finds the goal, checks the ticket's claims against the code, writes a spec, dispatches specialists, then loops review-all until the change is clean
-allowed-tools: Read, Glob, Grep, Bash, Task, Skill
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 model: opus
 ---
 
@@ -53,7 +53,7 @@ Do this yourself. A research agent costs a fresh session, and the spec-writer wo
 | Tier | Blast radius | Build agents | Spec |
 |---|---|---|---|
 | **Direct** | 1–2 files, change clear | **0–1** | Inline, in chat |
-| **Small** | 3–6 files, one concern | **1** | `spec-writer` |
+| **Small** | 3–6 files, one concern | **1** | You write it, as a file |
 | **Medium** | 7–15 files, or 2 concerns | **2–3** | `spec-writer` |
 | **Large** | 15+ files | **3–5** | `spec-writer` |
 
@@ -73,13 +73,19 @@ No such unknown → skip the grill. Never ask what the code can answer.
 
 **Direct tier:** write the spec inline in chat: goal, outcome, rejected claims, the change (file + what), acceptance criteria with a verify line each.
 
-**Small and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, and the grill answers. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
+**Small tier:** you did the research in Step 2, so write the spec yourself to `docs/planning/specs/YYYY-MM-DD-<slug>.md`, with the `## Spec Template` sections from `${CLAUDE_PLUGIN_ROOT}/agents/spec-writer.md`. A spec agent would re-derive what you know.
 
-Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria. **Wait for approval.** Changes requested → update the spec, show it again.
+**Test scope (all tiers):** before the spec, state the tests by risk and their count: new logic with branches, a regression risk on live output, one E2E per real browser behavior. No test for markup, styles, copy, or config. Acceptance criteria that are not tests get a manual verify line.
+
+**Medium and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, the grill answers, and the test scope. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
+
+Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, anti-criteria, open questions. **Wait for approval.** Approval needs `## Open questions` empty, or each open question accepted by the user as a named risk and moved to `## Risks`. Changes requested → update the spec, show it again.
+
+**Pre-build probe:** after approval, run the spec's `## Pre-build probe` commands yourself. A shape that differs from what the spec assumes → update the spec and show the change before Step 5.
 
 ## Step 5: Build — you are the builder
 
-Dispatch the spec's workstreams. Each agent gets: the spec path, its workstream, the files it owns, its acceptance criteria with verify lines, and `responseStyle: "orchestrator"`. Agents do not share your conversation; the spec carries the context.
+Dispatch the spec's workstreams. Each agent gets: the spec path, its workstream, the files it owns, its acceptance criteria and all anti-criteria with verify lines, and `responseStyle: "orchestrator"`. Agents do not share your conversation; the spec carries the context.
 
 Test policy (every implementer handoff):
 - A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended.
@@ -89,6 +95,7 @@ Test policy (every implementer handoff):
 - **Agent names:** dispatch `forgebee:<name>`. A project agent or skill (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work; dispatch it by its bare name. If neither exists, stop and report. Never substitute a different agent.
 - **Leaf agents:** dispatch the stack leaf (`forgebee:wordpress-backend`, not `forgebee:backend-engineer`). A router loads two agent definitions and the per-dispatch model does not reach the inner agent.
 - **Model tier:** pass the workstream's tier as `model` and `effort` on the Agent call: `mechanical` → `haiku`/`low`, `implement` → `sonnet`/`medium`, `design` → `opus`/`high`. Do not set `name`: Claude Code drops `effort` when `name` is set. `--fable`: use `model: "fable"` where the dispatch would run on Opus; if rejected, re-dispatch once on `opus` and say so.
+- **Contract probe:** when a workstream relies on an external shape (API response, hook input, file format), its first step prints the real shape. It builds against that output, not docs or memory.
 - **Order:** independent workstreams in parallel, in one message. Dependent ones in sequence.
 - **`security-auditor`** only when the change touches auth, sessions, capability checks, payments, PII, secrets, uploads, or untrusted input reaching output. **`test-engineer`** only when the repo has a real suite and the change adds a code path, or the task fixes a bug or asks for tests. Otherwise the implementer covers its own change.
 
@@ -104,6 +111,8 @@ Test policy (every implementer handoff):
 | `NEEDS_CONTEXT` | Re-dispatch with the missing context |
 | No parseable status | Treat as `BLOCKED`: show the output tail, re-dispatch once, then escalate |
 
+Exception: the verifier and the blind acceptance check. Re-dispatch them with their original brief only: no blocker text, failure output, or `git diff --stat`. Extra context makes them check the builder's story, not the result.
+
 Reject a `DONE` with no evidence (test, lint, or build output; the verify line of each criterion).
 
 **3+ agents:** after each agent completes, record workstream + status + changed files in `docs/pm/state.yaml` (one entry per workstream in the feature's `stories` list; or `.claude/team-progress.json` when the project has no PM state), so a fresh session can skip completed workstreams.
@@ -112,10 +121,12 @@ Reject a `DONE` with no evidence (test, lint, or build output; the verify line o
 
 When all workstreams report `DONE`:
 
+**Verifier brief:** the criteria, the steps, and the evidence to return. Withhold the implementer's claimed result and report. The implementer, or a fork of it, never grades its own build. Exception: your own Direct-tier tiny change; a fresh reviewer costs more than the change.
+
 **Each round:**
 
 1. Invoke the `review-all` skill (`Skill({ skill: "review-all" })`) on the **full change**, with the spec path. From round 2, pass the previous round's findings. `review-all` runs the tests related to the change, plus the lint and build commands, checks every acceptance criterion, and reports findings, a verdict, and a confidence level.
-2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the full suite one time, unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then go to Step 7.
+2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the full suite one time, unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then run blind acceptance when it applies, then go to Step 7.
 3. **Else fix everything** — Critical, High, Medium, and Low. Batch the findings per owning agent: one dispatch per agent, the finding blocks verbatim (`file:line`, issue, fix), the spec path, and "fix these, change nothing else". Then start the next round.
 4. On round 3, pass "final gate" to `review-all`: it runs the full suite.
 
@@ -148,7 +159,13 @@ When all workstreams report `DONE`:
 
 Wait for the user's decision.
 
+**Blind acceptance** (Medium and Large, when a runnable surface exists: URL, page, or CLI). Direct and Small skip it: a fresh agent costs more than the change. Dispatch a fresh `forgebee:verification-enforcer` with the brief from `## Blind acceptance` in `${CLAUDE_PLUGIN_ROOT}/agents/verification-enforcer.md`. Never pass the spec path or the criteria. A `FAIL` row is a `High` finding for the next round; no round left → stop and bring the user in. `DEFERRED` rows go to "For you to check" with watcher and cap.
+
 ## Step 7: Report
+
+Before the report:
+- **Open questions:** the spec's `## Open questions` must be empty. A line remains → no Done report; bring it to the user.
+- **Unclaimed changes:** compare `git diff --name-only` on the full change (the `review-all` scope, untracked files included) with the spec's Scope files. List each extra file, except the spec and PM state files.
 
 ```markdown
 ## Done: <title>
@@ -157,6 +174,7 @@ Wait for the user's decision.
 **Spec:** <path>
 **Review:** READY · Confidence High · <N> rounds
 **Checks:** tests <pass|none> · lint <pass|none> · build <pass|none>
+**Acceptance:** blind <PASS | N DEFERRED | skipped — <tier or no runnable surface>>
 
 ### Changes
 - `path` — <what changed>
@@ -164,8 +182,11 @@ Wait for the user's decision.
 ### Ticket claims rejected
 - <claim> — <what the code showed>
 
+### Unclaimed changes
+- `path` — <why it changed; the user keeps it (add a criterion) or reverts it; omit if none>
+
 ### For you to check
-- <dropped false positives, `[needs tool]` items, concerns; omit if none>
+- <dropped false positives, `[needs tool]` items, `DEFERRED` rows with watcher and cap, concerns; omit if none>
 ```
 
 ## Available Agents

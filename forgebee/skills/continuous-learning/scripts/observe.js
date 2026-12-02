@@ -14,11 +14,14 @@ const { detectProject, ensureGlobalDirs, ensureDir, LEARNING_DIR } = require('./
 
 let redactForPrompt;
 let SECRET_NAME;
+let hookGuard;
+let hookFailed;
 try {
-  ({ redactForPrompt, SECRET_NAME } = require('../../../hooks/scripts/_common.js'));
+  ({ redactForPrompt, SECRET_NAME, hookGuard, hookFailed } = require('../../../hooks/scripts/_common.js'));
 } catch (e) {
   process.exit(0); // no redactor — record nothing rather than raw secrets
 }
+hookGuard('observe');
 
 const MAX_ARCHIVES = 5;
 
@@ -103,11 +106,11 @@ function archiveIfLarge(obsFile) {
       const now = new Date();
       const ts = now.toISOString().replace(/[:.]/g, '-').replace('T', '-').slice(0, 19);
       const archivePath = path.join(archiveDir, `observations-${ts}-${process.pid}.jsonl`);
-      fs.renameSync(obsFile, archivePath);
+      fs.renameSync(obsFile, archivePath); // fs-direct: user-scope observations
       // Timestamped names sort oldest-first; keep only the newest MAX_ARCHIVES.
       const old = fs.readdirSync(archiveDir).filter(f => f.endsWith('.jsonl')).sort().slice(0, -MAX_ARCHIVES);
       for (const f of old) {
-        try { fs.unlinkSync(path.join(archiveDir, f)); } catch (e) { /* best-effort */ }
+        try { fs.unlinkSync(path.join(archiveDir, f)); } catch (e) { /* best-effort */ } // fs-direct: user-scope observations
       }
     }
   } catch (e) {
@@ -174,13 +177,14 @@ async function main() {
     // Append observation as JSONL
     const obsDir = path.dirname(project.observations_file);
     ensureDir(obsDir);
-    fs.appendFileSync(project.observations_file, JSON.stringify(observation) + '\n', { mode: 0o600 });
+    fs.appendFileSync(project.observations_file, JSON.stringify(observation) + '\n', { mode: 0o600 }); // fs-direct: user-scope observations
     // Files and archives written by older versions are 0644 / 0755.
-    fs.chmodSync(project.observations_file, 0o600);
-    try { fs.chmodSync(path.join(obsDir, 'observations.archive'), 0o700); } catch (e) { /* no archive yet */ }
+    fs.chmodSync(project.observations_file, 0o600); // fs-direct: user-scope observations
+    try { fs.chmodSync(path.join(obsDir, 'observations.archive'), 0o700); } catch (e) { /* no archive yet */ } // fs-direct: user-scope observations
 
     process.exit(0);
   } catch (error) {
+    hookFailed('observe', error);
     // Never fail the hook — just exit silently
     process.exit(0);
   }

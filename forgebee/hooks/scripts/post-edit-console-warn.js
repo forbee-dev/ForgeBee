@@ -7,7 +7,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { output } = require('./_common.js');
+const { output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('post-edit-console-warn');
 
 async function main() {
   let input = '';
@@ -121,7 +123,7 @@ function checkPhpDebug(file) {
   return [];
 }
 
-main().catch(() => {
-  // Silently fail
+main().catch((e) => {
+  hookFailed('post-edit-console-warn', e);
   process.exit(0);
 });

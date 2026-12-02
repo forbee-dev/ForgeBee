@@ -12,6 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const common = require('./_common.js');
 
+common.hookGuard('skill-activator');
+
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
 const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest.json');
@@ -188,10 +190,9 @@ function getRoutingManifest() {
   if (shouldRebuildCache()) {
     const entries = buildRoutingManifest();
     try {
-      common.ensureDir(path.dirname(CACHE_FILE));
-      fs.writeFileSync(CACHE_FILE, JSON.stringify(entries, null, 2));
+      common.writeNoFollow(CACHE_FILE, JSON.stringify(entries, null, 2));
     } catch (e) {
-      // Ignore write errors, return generated entries
+      common.hookFailed('skill-activator', e);
     }
     return entries;
   }
@@ -419,7 +420,7 @@ async function main() {
   const lastFile = path.join(PROJECT_DIR, '.claude/session-cache', `routing-last-${String(input.session_id || 'unknown').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64)}.txt`);
   let CONTINUED = '';
   if (MATCHED) {
-    try { common.ensureDir(path.dirname(lastFile)); fs.writeFileSync(lastFile, MATCHED); } catch (e) { /* best-effort */ }
+    try { common.writeNoFollow(lastFile, MATCHED); } catch (e) { common.hookFailed('skill-activator', e); }
   } else if (!PROMPT.startsWith('/') && PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
     try { CONTINUED = fs.readFileSync(lastFile, 'utf8'); } catch (e) { /* no earlier routing */ }
   }
@@ -514,4 +515,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  common.hookFailed('skill-activator', e);
+  process.exit(0);
+});

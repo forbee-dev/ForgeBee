@@ -90,7 +90,7 @@ Judge by exit code first, counts second. Do not grep stdout for "FAIL": "0 faile
 ### Acceptance Criteria
 | # | Criterion | Evidence | Verdict |
 |---|-----------|----------|---------|
-| 1 | [text] | [test name or output] | PASS / FAIL |
+| 1 | [text] | [test name or output] | PASS / FAIL / DEFERRED |
 
 ### Regressions
 - None found / [failures]
@@ -98,6 +98,24 @@ Judge by exit code first, counts second. Do not grep stdout for "FAIL": "0 faile
 ### Missing Evidence
 - [what could not be verified, and why]
 ```
+
+## DEFERRED Rows
+
+A criterion you cannot probe on the user's path (Hard Rules 9 and 11). The Evidence cell holds three fields:
+
+```markdown
+| # | Criterion | Evidence | Verdict |
+|---|-----------|----------|---------|
+| N | [criterion] | missing: [tool] · watcher: [the user / CI job / command] · cap: [YYYY-MM-DD / N runs] | DEFERRED |
+```
+
+Example:
+
+```markdown
+| 3 | The pricing banner shows on a phone | missing: browser (no Playwright, no MCP browser) · watcher: user opens `/pricing` at 390 px width · cap: 2026-12-04 | DEFERRED |
+```
+
+A later run that finds the row past its cap with no result marks it FAIL and the report NOT VERIFIED. A `curl` that returns 200 does not close row 3: it proves the page exists, not what the phone shows.
 
 ## Claims to Reject
 

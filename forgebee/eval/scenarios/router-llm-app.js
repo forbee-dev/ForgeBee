@@ -48,7 +48,7 @@ dependencies = [
 const detectScript = path.join(FORGEBEE_ROOT, 'skills/project-router/scripts/detect_project.js');
 let output;
 try {
-  output = JSON.parse(execSync(`node "${detectScript}" "${SCENARIO_DIR}"`, { encoding: 'utf8' }));
+  output = JSON.parse(execSync(`node "${detectScript}" "${SCENARIO_DIR}"`, { encoding: 'utf8', env: { ...process.env, HOME: path.join(TMPDIR, 'home'), CLAUDE_PROJECT_DIR: SCENARIO_DIR } }));
 } catch (e) {
   console.error('Failed to run detect_project.js');
   console.error(e.message);

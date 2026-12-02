@@ -6,7 +6,9 @@
  */
 
 const fs = require('fs');
-const { output } = require('./_common.js');
+const { output, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('git-push-reminder');
 
 async function main() {
   let input = '';
@@ -52,6 +54,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('git-push-reminder', e);
   process.exit(0);
 });

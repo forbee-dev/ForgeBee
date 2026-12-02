@@ -8,7 +8,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { isGitRepo, getProjectDir, output, runCommand } = require('./_common.js');
+const { isGitRepo, getProjectDir, output, runCommand, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('console-log-audit', { every: true });
 
 async function main() {
   // Only run in git repos
@@ -82,6 +84,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => {
+main().catch((e) => {
+  hookFailed('console-log-audit', e);
   process.exit(0);
 });

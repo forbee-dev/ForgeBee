@@ -5,7 +5,9 @@
  * Useful for understanding what the classifier catches and tuning autoMode rules.
  */
 
-const { readStdinJson, log, redactForPrompt } = require('./_common.js');
+const { readStdinJson, log, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('permission-denied-logger', { every: true });
 const { spawnSync } = require('child_process');
 const path = require('path');
 
@@ -21,6 +23,7 @@ async function main() {
   const auditPayload = JSON.stringify({
     event_type: 'permission_denied',
     tool_name: toolName,
+    tool_use_id: input.tool_use_id || '',
     // redact before truncating: a cut secret would no longer match its pattern
     command: redactForPrompt(command).substring(0, 200),
     denial_reason: reason,
@@ -45,4 +48,7 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+main().catch((e) => {
+  hookFailed('permission-denied-logger', e);
+  process.exit(0);
+});

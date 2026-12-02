@@ -1022,6 +1022,11 @@ module.exports = {
 };
 
 if (require.main === module) {
+  // A crash outside main() must also block: the command was never classified.
+  common.hookGuard('permission-guard', { failClosed: true });
   // A throw means the command was never classified — fail closed, not open.
-  main().catch((e) => deny(`permission-guard error (${e && e.message}) — command not checked (fail closed)`));
+  main().catch((e) => {
+    common.hookFailed('permission-guard', e);
+    deny(`permission-guard error (${e && e.message}) — command not checked (fail closed)`);
+  });
 }

@@ -43,7 +43,7 @@ function run(ctx, args, stdin) {
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
-function add(ctx, args, body = '## Action\nRun the tests first.\n\n## Evidence\n- seen 5 times\n') {
+function add(ctx, args, body = '## Action\nRun the tests first.\n\n## Evidence\n- seen 5 times\n\n## Check\nCovered: no — no loaded rule names it\nChanges: tests run first\nExplains: the seen-5-times line\n') {
   return run(ctx, [CLI, 'add', ...args], body);
 }
 
@@ -200,11 +200,11 @@ try {
     const ctx = fresh();
     const args = c => ['--id', 'k', '--trigger', 'when k', '--confidence', c, '--domain', 'general'];
     add(ctx, args('0.7'));
-    const low = add(ctx, args('0.5'), '## Action\nOther.\n\n## Evidence\n- weak\n');
+    const low = add(ctx, args('0.5'), '## Action\nOther.\n\n## Evidence\n- weak\n\n## Check\nCovered: no — none\nChanges: a\nExplains: b\n');
     assert.strictEqual(low.status, 0);
     assert.ok(low.stdout.includes('kept existing k (higher confidence)'));
     assert.ok(/^confidence: 0\.7$/m.test(yamlFor(ctx, 'k')));
-    add(ctx, args('0.9'), '## Action\nRun the tests first.\n\n## Evidence\n- seen again\n');
+    add(ctx, args('0.9'), '## Action\nRun the tests first.\n\n## Evidence\n- seen again\n\n## Check\nCovered: no — none\nChanges: a\nExplains: b\n');
     const y = yamlFor(ctx, 'k');
     assert.ok(/^confidence: 0\.9$/m.test(y));
     assert.ok(y.includes('- seen 5 times') && y.includes('- seen again'), y);
@@ -225,7 +225,7 @@ try {
     assert.ok(/1 pending \(1 ≥0\.5\)/.test(c), c);
   });
 
-  test('digest: 50 long instincts stay at or under 2000 chars', () => {
+  test('digest: 50 long instincts stay at or under 4000 chars', () => {
     const ctx = fresh();
     const dir = path.join(ctx.learning, 'instincts', 'personal');
     fs.mkdirSync(dir, { recursive: true });
@@ -234,7 +234,7 @@ try {
         `---\nid: long-${i}\ntrigger: "when ${'t'.repeat(180)}"\nconfidence: 0.8\ndomain: general\nscope: global\nstatus: active\n---\n\n## Action\n${'a'.repeat(400)}\n`);
     }
     const c = digest(ctx);
-    assert.ok(c.length > 0 && c.length <= 2000, `length ${c.length}`);
+    assert.ok(c.length > 0 && c.length <= 4000, `length ${c.length}`);
     assert.ok(/more: node ".*instinct-cli\.js" status/.test(c), 'no truncation marker');
   });
 
@@ -324,6 +324,74 @@ try {
     assert.strictEqual(auto.status, 0, auto.stderr);
     assert.strictEqual(auto.stdout.trim(), 'rejected earlier: tabs');
     assert.strictEqual(yamlFor(ctx, 'tabs'), null);
+  });
+
+  test('add: a body without ## Check exits 1 and saves nothing', () => {
+    const ctx = fresh();
+    const r = add(ctx, ['--id', 'nocheck', '--trigger', 'when y', '--confidence', '0.5', '--domain', 'general'],
+      '## Action\nRun the tests first.\n\n## Evidence\n- seen 5 times\n');
+    assert.strictEqual(r.status, 1);
+    assert.ok(r.stderr.includes('## Check'), r.stderr);
+    assert.strictEqual(yamlFor(ctx, 'nocheck'), null);
+  });
+
+  test('add: Covered: yes exits 1 with the reason', () => {
+    const ctx = fresh();
+    const r = add(ctx, ['--id', 'covered', '--trigger', 'when y', '--confidence', '0.5', '--domain', 'general'],
+      '## Action\nRun the tests first.\n\n## Evidence\n- x\n\n## Check\nCovered: yes — rule exists\nChanges: a\nExplains: b\n');
+    assert.strictEqual(r.status, 1);
+    assert.ok(r.stderr.includes('already loaded'), r.stderr);
+    assert.strictEqual(yamlFor(ctx, 'covered'), null);
+  });
+
+  test('add: a missing Changes or Explains line exits 1', () => {
+    const ctx = fresh();
+    const args = ['--id', 'partial', '--trigger', 'when y', '--confidence', '0.5', '--domain', 'general'];
+    const head = '## Action\nA.\n\n## Evidence\n- x\n\n## Check\nCovered: no — none\n';
+    assert.strictEqual(add(ctx, args, `${head}Explains: b\n`).status, 1);
+    assert.strictEqual(add(ctx, args, `${head}Changes: a\n`).status, 1);
+    assert.strictEqual(add(ctx, args, `${head}Changes: a\nExplains: b\n`).status, 0);
+  });
+
+  test('reject: --reason is stored with id and date; old string entries still read', () => {
+    const ctx = fresh();
+    const args = ['--id', 'tabs', '--trigger', 'when editing php', '--confidence', '0.9', '--domain', 'code-style'];
+    assert.strictEqual(add(ctx, args).status, 0);
+    assert.strictEqual(run(ctx, [CLI, 'review', '--reject', 'tabs', '--reason', 'team uses spaces'], '').status, 0);
+    const file = path.join(ctx.proj, '.claude', 'learnings', 'rejected-instincts.json');
+    const [entry] = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.strictEqual(entry.id, 'tabs');
+    assert.strictEqual(entry.reason, 'team uses spaces');
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(entry.date), entry.date);
+
+    fs.writeFileSync(file, JSON.stringify(['legacy', entry]));
+    const legacy = add(ctx, ['--id', 'legacy', '--trigger', 'when y', '--confidence', '0.5', '--domain', 'general']);
+    assert.strictEqual(legacy.status, 1);
+    assert.ok(legacy.stdout.includes('rejected earlier: legacy'), legacy.stdout);
+    assert.strictEqual(add(ctx, args).status, 1);
+  });
+
+  // macOS puts /tmp and many user folders behind a symlink: a check up to `/` refused every such project.
+  test('learn-auto and learn-digest: a project under a symlinked parent folder gets its flag and digest marker', () => {
+    const ctx = fresh();
+    fs.mkdirSync(path.join(ctx.dir, 'parent'));
+    fs.renameSync(ctx.proj, path.join(ctx.dir, 'parent', 'proj'));
+    fs.symlinkSync(path.join(ctx.dir, 'parent'), path.join(ctx.dir, 'link'));
+    const proj = path.join(ctx.dir, 'link', 'proj');
+    const linked = { ...ctx, proj, env: { ...ctx.env, CLAUDE_PROJECT_DIR: proj } };
+    const r = run(linked, [LEARN_AUTO], { session_id: 'sl', transcript_path: transcript(linked, busyTurn()) });
+    assert.strictEqual(JSON.parse(r.stdout || '{}').decision, 'block', r.stdout);
+    assert.ok(fs.existsSync(flagFile(linked, 'sl')), 'flag not written');
+    digest(linked);
+    assert.ok(fs.existsSync(path.join(proj, '.claude', 'learnings', '.last-digest')), 'digest marker not written');
+  });
+
+  test('learn-auto: the ask names the Check lines and the loaded-rule sentence', () => {
+    const ctx = fresh();
+    const r = run(ctx, [LEARN_AUTO], { session_id: 'sc', transcript_path: transcript(ctx, busyTurn()) });
+    const reason = JSON.parse(r.stdout).reason;
+    assert.ok(reason.includes('Covered: no'), reason);
+    assert.ok(reason.includes('A lapse on a rule already loaded needs no new instinct.'), reason);
   });
 } finally {
   fs.rmSync(SCRATCH, { recursive: true, force: true });

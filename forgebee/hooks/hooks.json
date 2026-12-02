@@ -60,6 +60,11 @@
             "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/learn-recall.js",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/correction-capture.js",
+            "timeout": 5
           }
         ]
       }
@@ -76,7 +81,7 @@
         ]
       },
       {
-        "matcher": "Edit|Write|Bash|Task|Agent",
+        "matcher": "Edit|Write|Bash|Task|Agent|Skill",
         "hooks": [
           {
             "type": "command",
@@ -91,6 +96,11 @@
           {
             "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/audit-trail.js",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/brief-gate.js",
             "timeout": 5
           }
         ]
@@ -133,7 +143,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|Bash|Task|Agent",
+        "matcher": "Edit|Write|Bash|Task|Agent|Skill",
         "hooks": [
           {
             "type": "command",
@@ -211,7 +221,29 @@
           },
           {
             "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/done-gate.js",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/learn-auto.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/done-gate.js",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/audit-trail.js",
             "timeout": 10
           }
         ]

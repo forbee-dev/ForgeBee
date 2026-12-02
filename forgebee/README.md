@@ -10,7 +10,7 @@ forgebee/
 ├── settings.json                # Plugin default: main thread runs as forgebee:orchestrator
 ├── hooks/
 │   ├── hooks.json               # Hook event wiring
-│   └── scripts/                 # 27 wired lifecycle hooks (+ _common.js shared helper)
+│   └── scripts/                 # 30 wired lifecycle hooks (+ _common.js shared helper)
 ├── agents/
 │   ├── *.md                     # 46 specialist agent personas + orchestrator, direct (main-thread)
 ├── references/                  # Reference material extracted from agents (outside agents/ so it is not loaded as agents)
@@ -23,7 +23,7 @@ forgebee/
 │   ├── checkpoint-preview/      # Diff-by-concern human gate before Deliver
 │   ├── code-{skeptic,judge}/               # Skeptic Pass (context: fork)
 │   ├── continuous-learning/     # Instinct-based learning system + references/
-│   ├── elicitation/             # 18 reasoning methods (methods.csv)
+│   ├── elicitation/             # 22 reasoning methods (methods.csv)
 │   ├── figma-code-sync/         # Code-first Figma design-system reconciliation
 │   ├── forgebee-setup/          # Project initialization
 │   ├── investigate/             # Forensic case files (Confirmed/Deduced/Hypothesized)
@@ -38,7 +38,7 @@ forgebee/
 └── eval/                        # Eval scenarios
 ```
 
-## Key Features (v8.1.0)
+## Key Features (v8.2.0)
 
 ### Behavioral discipline (Karpathy principles)
 - **P1 Trace test** — every changed line traces to the user's request; no drive-by edits
@@ -63,14 +63,14 @@ forgebee/
 
 ### Safety
 - **Adversarial Input Hardening** preamble on all 46 agents (homoglyphs, urgency, role-play overrides flagged)
-- **Defensive hooks** — `safeWriteFlag` (O_NOFOLLOW symlink defense), `validateHookFields` (settings.json guard)
+- **Defensive hooks** — `writeNoFollow` and the other no-follow helpers (symlink defense), `validateHookFields` (settings.json guard)
 - **Sensitive-path refusal** in compression (`.env`, credentials, `.ssh/`, `.aws/`, private keys)
 
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
 - **34 skills** — 14 inline + 20 context:fork
-- **27 lifecycle hooks** across 8 events
+- **30 lifecycle hooks** across 9 events
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 
 ### Other capabilities
@@ -80,7 +80,7 @@ forgebee/
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs
 - **Continuous learning** — Stop hook asks Claude to save instincts; SessionStart digest applies them and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
 - **`/audit-self`** — re-runs the quality scorecard, surfaces regressions since last audit
-- **`/elicit`** — 18 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
+- **`/elicit`** — 22 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
 - **Growth OS** — 9-phase marketing pipeline with strategy debate and CRO
 - **Project management** — state.yaml, TASKS.md, automated dashboards
 - **Instruction priority** — CLAUDE.md > Inline skills > Forked skills > Subagents > Defaults

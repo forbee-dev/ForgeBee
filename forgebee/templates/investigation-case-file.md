@@ -8,6 +8,15 @@
 
 <one confirmed fact with citation: error text, log line, stack frame, or commit. No stronghold: stop and ask the user.>
 
+## IS / IS-NOT
+
+| Dimension | IS | IS-NOT | Distinction | Change |
+|-----------|----|--------|-------------|--------|
+| What | <object that fails> | <similar object that works> | <difference> | <change in that area> |
+| Where | <place> | <place that works> | <difference> | <change there> |
+| When | <time or trigger> | <time that works> | <difference> | <change before it> |
+| Extent | <size, count, rate> | <baseline> | <difference> | <change in scale> |
+
 ## Confirmed
 
 - F-001: <observed fact> — cite: <path:line | log timestamp | commit hash>
@@ -26,7 +35,7 @@
 
 ## Next Steps (diagnostic, not fixes)
 
-- [ ] <observation, experiment, or log to capture>
+- [ ] <cheapest observation that can refute the strongest hypothesis>
 
 ## Promotion Log
 
@@ -39,3 +48,4 @@ The fix is a separate task for `debugger-detective`.
 - **Handed off:** YYYY-MM-DD to debugger-detective
 - **With finding:** F-NNN
 - **Expected fix:** <one sentence, not the fix itself>
+- **Fix strength:** <class on the fix-strength ladder in `debugger-detective`>

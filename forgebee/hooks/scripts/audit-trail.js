@@ -3,7 +3,8 @@
  * audit-trail.js — Dual-mode governance logger:
  *   1. Stop hook (auto-fires on session end → logs session_end)
  *   2. CLI invocation (piped JSON from commands → logs permission/debate/verification/escalation/dispatch)
- *   3. Query mode (event_type=query → reads and filters the log)
+ *   3. Query mode (event_type=query → reads and filters the log; view=route|yield → computed views)
+ *   4. SubagentStop hook (logs which model id a subagent really ran as)
  *
  * Append-only JSONL format in .claude/audit/audit-YYYY-MM.jsonl
  * Provides accountability and traceability for all agent actions
@@ -11,7 +12,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, hookGuard, hookFailed } = require('./_common.js');
+
+hookGuard('audit-trail', { every: true });
 
 const PROJECT_DIR = getProjectDir();
 initializeProjectDirs();
@@ -22,7 +25,6 @@ if (!inputData) {
 }
 
 const AUDIT_DIR = path.join(PROJECT_DIR, '.claude/audit');
-fs.mkdirSync(AUDIT_DIR, { recursive: true });
 
 // Rotate audit files monthly
 const now = new Date();
@@ -34,6 +36,131 @@ const EVENT_TYPE = inputData.event_type || inputData.hook_event_name || 'unknown
 const timestamp = new Date().toISOString();
 const SESSION_ID = inputData.session_id || 'unknown';
 
+const TAIL_BYTES = 256 * 1024;
+const WINDOW_DAYS_DEFAULT = 30;
+const DROP_CANDIDATE_STREAK = 20;
+
+// Reads only the file tail: a long transcript must not slow the hook.
+function lastAssistantModel(transcriptPath) {
+  if (typeof transcriptPath !== 'string' || !transcriptPath) return '';
+  let fd;
+  try {
+    fd = fs.openSync(transcriptPath, 'r');
+    const { size } = fs.fstatSync(fd);
+    const len = Math.min(size, TAIL_BYTES);
+    const buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, size - len);
+    const lines = buf.toString('utf8').split('\n');
+    // The first line may be cut mid-record when the tail starts inside the file.
+    if (size > len) lines.shift();
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i]) continue;
+      try {
+        const o = JSON.parse(lines[i]);
+        const model = o && o.type === 'assistant' && o.message && o.message.model;
+        if (typeof model === 'string' && model) return model;
+      } catch { /* skip a bad line */ }
+    }
+  } catch { /* unreadable transcript: model stays unknown */ }
+  finally { if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* already closed */ } } }
+  return '';
+}
+
+function readRows(days) {
+  const cutoff = Date.now() - days * 86400000;
+  let files = [];
+  try { files = fs.readdirSync(AUDIT_DIR).filter(f => /^audit-\d{4}-\d{2}\.jsonl$/.test(f)).sort(); } catch { /* no dir */ }
+  const rows = [];
+  for (const f of files) {
+    for (const l of fs.readFileSync(path.join(AUDIT_DIR, f), 'utf8').split('\n')) {
+      if (!l) continue;
+      try {
+        const r = JSON.parse(l);
+        if (r && !(Date.parse(r.timestamp) < cutoff)) rows.push(r);
+      } catch { /* ignore malformed lines */ }
+    }
+  }
+  return rows.sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
+}
+
+// One dispatch row has no id of the run it started, so pair dispatch and end rows in order per session and agent.
+// The row is written before any deny: hooks of one event run in parallel. A denied dispatch starts no run,
+// so its row is dropped by tool_use_id, or it would take the next run's end row.
+function routeView(rows) {
+  const queues = new Map();
+  const byAgent = new Map();
+  const denied = new Set(rows.filter(r => (r.type === 'dispatch_denied' || r.type === 'permission_denied') && r.tool_use_id).map(r => r.tool_use_id));
+  const slot = (agent) => {
+    if (!byAgent.has(agent)) byAgent.set(agent, { requested: new Map(), ran: new Map(), aliasIds: new Map() });
+    return byAgent.get(agent);
+  };
+  for (const r of rows) {
+    if (r.type === 'dispatch' && r.from && !(r.tool_use_id && denied.has(r.tool_use_id))) {
+      const key = `${r.session}\u0000${r.agent}`;
+      if (!queues.has(key)) queues.set(key, []);
+      queues.get(key).push({ alias: r.model || 'frontmatter', effort: r.effort || 'default' });
+      const s = slot(r.agent);
+      const req = `${r.model || 'frontmatter'}/${r.effort || 'default'}`;
+      s.requested.set(req, (s.requested.get(req) || 0) + 1);
+    } else if (r.type === 'subagent_end') {
+      const s = slot(r.agent);
+      const id = r.model_ran || 'unknown';
+      s.ran.set(id, (s.ran.get(id) || 0) + 1);
+      const q = queues.get(`${r.session}\u0000${r.agent}`);
+      const req = q && q.shift();
+      if (req && id !== 'unknown') {
+        if (!s.aliasIds.has(req.alias)) s.aliasIds.set(req.alias, new Set());
+        s.aliasIds.get(req.alias).add(id);
+      }
+    }
+  }
+  return [...byAgent.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([agent, s]) => ({
+    agent,
+    requested: Object.fromEntries(s.requested),
+    ran: Object.fromEntries(s.ran),
+    mixed: [...s.aliasIds.entries()].filter(([, ids]) => ids.size > 1).map(([alias]) => alias)
+  }));
+}
+
+function isClean(r) {
+  return r.verdict !== 'unverified' && Number(r.found) === 0 && r.found !== '' && r.found !== null;
+}
+
+function yieldView(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (r.type !== 'review_yield') continue;
+    const key = `${r.skill}\u0000${r.trigger}`;
+    if (!groups.has(key)) groups.set(key, { skill: r.skill, trigger: r.trigger, runs: 0, found: 0, clean: 0, streak: 0 });
+    const g = groups.get(key);
+    g.runs++;
+    g.found += Number(r.found) > 0 ? Number(r.found) : 0;
+    if (isClean(r)) { g.clean++; g.streak++; } else { g.streak = 0; }
+  }
+  return [...groups.values()]
+    .sort((a, b) => `${a.skill}/${a.trigger}`.localeCompare(`${b.skill}/${b.trigger}`))
+    .map(g => ({ skill: g.skill, trigger: g.trigger, runs: g.runs, found: g.found, clean: g.clean, streak: g.streak, flag: g.streak >= DROP_CANDIDATE_STREAK ? 'drop-candidate' : '' }));
+}
+
+function printView(view, days) {
+  const rows = readRows(days);
+  console.log(`=== Audit ${view} (last ${days} days) ===`);
+  if (view === 'route') {
+    const out = routeView(rows);
+    if (!out.length) console.log('No dispatch or subagent_end rows');
+    for (const r of out) {
+      const fmt = (o) => Object.entries(o).map(([k, n]) => `${k} x${n}`).join(', ') || '-';
+      console.log(`${r.agent} | requested: ${fmt(r.requested)} | ran: ${fmt(r.ran)}${r.mixed.length ? ` | mixed: ${r.mixed.join(', ')}` : ''}`);
+    }
+  } else {
+    const out = yieldView(rows);
+    if (!out.length) console.log('No review_yield rows');
+    for (const r of out) {
+      console.log(`${r.skill} | ${r.trigger} | runs: ${r.runs}, found: ${r.found}, clean: ${r.clean}, clean streak: ${r.streak}${r.flag ? ` | ${r.flag}` : ''}`);
+    }
+  }
+}
+
 let auditEntry = null;
 
 // ── SESSION STOP (fired by Claude Code Stop hook) ─────────────────────
@@ -44,6 +171,31 @@ if (EVENT_TYPE === 'Stop') {
     type: 'session_end',
     cwd: inputData.cwd || '',
     permission_mode: inputData.permission_mode || ''
+  };
+}
+
+// ── SUBAGENT STOP (fired by Claude Code SubagentStop hook) ────────────
+// model_ran is the id the subagent really ran as; empty when the transcript has none.
+else if (EVENT_TYPE === 'SubagentStop') {
+  auditEntry = {
+    timestamp,
+    session: SESSION_ID,
+    type: 'subagent_end',
+    agent: inputData.agent_type || '',
+    model_ran: lastAssistantModel(inputData.agent_transcript_path)
+  };
+}
+
+// ── REVIEW YIELD (CLI event from review-all) ──────────────────────────
+else if (EVENT_TYPE === 'review_yield') {
+  auditEntry = {
+    timestamp,
+    session: SESSION_ID,
+    type: 'review_yield',
+    skill: inputData.skill || '',
+    trigger: inputData.trigger || '',
+    found: inputData.found === undefined ? '' : inputData.found,
+    verdict: inputData.verdict || ''
   };
 }
 
@@ -67,8 +219,21 @@ else if (EVENT_TYPE === 'permission_denied') {
     session: SESSION_ID,
     type: 'permission_denied',
     tool_name: inputData.tool_name || '',
+    tool_use_id: String(inputData.tool_use_id || ''),
     command: redactForPrompt(inputData.command || ''),
     denial_reason: inputData.denial_reason || ''
+  };
+}
+
+// ── DISPATCH DENIED (from brief-gate.js in enforce mode) ──────────────
+else if (EVENT_TYPE === 'dispatch_denied') {
+  auditEntry = {
+    timestamp,
+    session: SESSION_ID,
+    type: 'dispatch_denied',
+    tool_use_id: String(inputData.tool_use_id || ''),
+    agent: inputData.agent || '',
+    reason: inputData.reason || ''
   };
 }
 
@@ -139,11 +304,18 @@ else if (EVENT_TYPE === 'PreToolUse') {
     task: redactForPrompt(ti.description || ''),
     model: ti.model || '',
     effort: ti.effort || '',
+    tool_use_id: String(inputData.tool_use_id || ''),
     from: inputData.agent_id ? (inputData.agent_type || 'subagent') : 'main'
   };
 }
 
 // ── QUERY (read audit log) ────────────────────────────────────────────
+else if (EVENT_TYPE === 'query' && (inputData.view === 'route' || inputData.view === 'yield')) {
+  const days = Number(inputData.days);
+  printView(inputData.view, days > 0 ? days : WINDOW_DAYS_DEFAULT);
+  process.exit(0);
+}
+
 else if (EVENT_TYPE === 'query') {
   const filterType = inputData.filter_type || '';
   const filterFeature = inputData.filter_feature || '';
@@ -205,6 +377,12 @@ else if (EVENT_TYPE === 'query') {
         output += entry.from
           ? `${entry.agent} → ${entry.task} (model: ${entry.model || 'frontmatter'}, effort: ${entry.effort || 'default'}, from: ${entry.from})`
           : `${entry.agent} → ${entry.task} (pipeline: ${entry.pipeline}, phase: ${entry.phase})`;
+      } else if (entry.type === 'dispatch_denied') {
+        output += `${entry.agent} dispatch denied (${entry.reason})`;
+      } else if (entry.type === 'subagent_end') {
+        output += `${entry.agent} ran as ${entry.model_ran || 'unknown'}`;
+      } else if (entry.type === 'review_yield') {
+        output += `${entry.skill} / ${entry.trigger}: found ${entry.found}, ${entry.verdict}`;
       } else if (entry.type === 'session_end') {
         output += `session ended (cwd: ${entry.cwd}, mode: ${entry.permission_mode})`;
       } else {
@@ -222,7 +400,11 @@ else if (EVENT_TYPE === 'query') {
 
 // Write audit entry if not a query
 if (auditEntry) {
-  fs.appendFileSync(AUDIT_FILE, JSON.stringify(auditEntry) + '\n');
+  try {
+    appendNoFollow(AUDIT_FILE, JSON.stringify(auditEntry) + '\n');
+  } catch (e) {
+    hookFailed('audit-trail', e);
+  }
   process.exit(0);
 }
 

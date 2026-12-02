@@ -20,6 +20,7 @@ A forked skill sees no conversation history. The orchestrator passes the artifac
 4. **Argue honestly.** Advocates concede real weaknesses. Skeptics concede clean items. Your confidence/severity rating is part of the output.
 5. **Stay in your lane.** Argue about quality. Do not rewrite the artifact, redesign the system, or make the decision.
 6. **Terse output.** One line per claim. Evidence as `path:line`. Skip empty dimensions.
+7. **End with a flip line.** Each side closes its case with `What would flip it: …` — the one fact or change that would reverse its verdict.
 
 ## Verdict Lattice
 
