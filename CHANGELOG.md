@@ -19,6 +19,10 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 - **Denied-call logger.** Read the documented denial reason in the denied-call logger. It read `denial_reason`, but the `PermissionDenied` event sends `reason`, so every row said "classifier denied".
 - **Memory filter** saves a limited use. Save a note that limits a weakening word with "only when", such as `--no-verify` only when the hook is broken. A bare use is still refused.
 
+### Security
+
+- **Reads through a symlink.** Refuse a symlink when a hook reads a file into context. A cloned repository could point a cache, session, task, correction, checkpoint, or learning file at a private file, and a hook would put its content into the model context or into a project file. Those reads now use the same check as the write helpers, exit 0, and log one row.
+
 ---
 
 ## [8.2.0] — 2026-12-02

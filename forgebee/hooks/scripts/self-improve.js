@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, runGit, appendNoFollow, writeNoFollow, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, runGit, appendNoFollow, writeNoFollow, readNoFollow, assertNoSymlink, hookGuard, hookFailed } = require('./_common.js');
 
 // A Stop hook must never fail the session end. Learning capture is best-effort:
 // any unguarded I/O error (read-only mount, ENOSPC, root-owned dir) exits 0
@@ -67,9 +67,10 @@ try {
 // Check permission cache for new entries
 const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/permissions.json');
 let newPermissions = '';
-if (fs.existsSync(CACHE_FILE)) {
+const cacheText = readNoFollow(CACHE_FILE, 'self-improve');
+if (cacheText) {
   try {
-    const cacheData = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+    const cacheData = JSON.parse(cacheText);
     const keys = Object.keys(cacheData).slice(0, 5);
     newPermissions = keys.join(', ');
   } catch {
@@ -80,11 +81,15 @@ if (fs.existsSync(CACHE_FILE)) {
 // Check for active pipeline context
 let pipelineContext = '';
 const checkpointDir = path.join(PROJECT_DIR, '.claude/checkpoints');
-if (fs.existsSync(checkpointDir)) {
+let checkpointsSafe = fs.existsSync(checkpointDir);
+if (checkpointsSafe) {
+  try { assertNoSymlink(checkpointDir); } catch (e) { hookFailed('self-improve', e); checkpointsSafe = false; }
+}
+if (checkpointsSafe) {
   const files = fs.readdirSync(checkpointDir).filter(f => f.endsWith('.json'));
   for (const f of files) {
     try {
-      const checkpoint = JSON.parse(fs.readFileSync(path.join(checkpointDir, f), 'utf8'));
+      const checkpoint = JSON.parse(readNoFollow(path.join(checkpointDir, f), 'self-improve'));
       if (checkpoint.status === 'in-progress') {
         const pipeline = checkpoint.pipeline || 'unknown';
         const feature = checkpoint.feature || 'unknown';

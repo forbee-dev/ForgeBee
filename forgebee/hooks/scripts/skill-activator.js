@@ -198,8 +198,7 @@ function getRoutingManifest() {
   }
 
   try {
-    const content = fs.readFileSync(CACHE_FILE, 'utf8');
-    return JSON.parse(content);
+    return JSON.parse(common.readNoFollow(CACHE_FILE, 'skill-activator'));
   } catch (e) {
     return [];
   }
@@ -362,7 +361,7 @@ async function main() {
 
   if (fs.existsSync(TRIAGE_CACHE)) {
     try {
-      triage = JSON.parse(fs.readFileSync(TRIAGE_CACHE, 'utf8'));
+      triage = JSON.parse(common.readNoFollow(TRIAGE_CACHE, 'skill-activator'));
     } catch (e) {
       // Ignore triage parsing errors
     }
@@ -422,7 +421,7 @@ async function main() {
   if (MATCHED) {
     try { common.writeNoFollow(lastFile, MATCHED); } catch (e) { common.hookFailed('skill-activator', e); }
   } else if (!PROMPT.startsWith('/') && PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
-    try { CONTINUED = fs.readFileSync(lastFile, 'utf8'); } catch (e) { /* no earlier routing */ }
+    CONTINUED = common.readNoFollow(lastFile, 'skill-activator') || '';
   }
 
   // ── Inject project triage context ─────────────────────────────────────

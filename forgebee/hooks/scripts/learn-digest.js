@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
-const { getProjectDir, readStdinJsonSync, output, writeNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, writeNoFollow, readNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-digest', { every: true });
@@ -53,8 +53,8 @@ function readCorrectionRows(projectDir) {
   const rows = [];
   // The capture hook rotates at 1 MB to a .1 file, so recent rows can sit in either file.
   for (const file of [base, `${base}.1`]) {
-    let text;
-    try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
+    const text = readNoFollow(file, 'learn-digest');
+    if (text === null) continue;
     for (const line of text.split('\n')) {
       if (!line.trim()) continue;
       try {

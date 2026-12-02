@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 const {
   getProjectDir,
   findForgebeeRoot,
-  readFile,
+  readNoFollow,
   writeNoFollow,
   output,
   log,
@@ -39,7 +39,7 @@ function main() {
 
         if (cacheAge < cacheTTL) {
           // Cache is fresh — output it and exit
-          const cacheContent = readFile(cacheFile);
+          const cacheContent = readNoFollow(cacheFile, 'project-triage');
           if (cacheContent) {
             output(cacheContent);
             process.exit(0);
@@ -100,8 +100,9 @@ function main() {
       // through to CLAUDE.md / labeled defaults (preserves triage > CLAUDE.md > default).
       try {
         const settingsPath = path.join(projectDir, '.claude', 'settings.json');
-        if (fs.existsSync(settingsPath)) {
-          const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+        const raw = readNoFollow(settingsPath, 'project-triage');
+        if (raw) {
+          const settings = JSON.parse(raw);
           const t = settings && settings.forgebee && settings.forgebee.thresholds;
           if (t && typeof t === 'object') parsed.thresholds = t;
         }

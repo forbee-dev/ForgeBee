@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, readNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('audit-trail', { every: true });
 
@@ -74,7 +74,7 @@ function readRows(days) {
   try { files = fs.readdirSync(AUDIT_DIR).filter(f => /^audit-\d{4}-\d{2}\.jsonl$/.test(f)).sort(); } catch { /* no dir */ }
   const rows = [];
   for (const f of files) {
-    for (const l of fs.readFileSync(path.join(AUDIT_DIR, f), 'utf8').split('\n')) {
+    for (const l of (readNoFollow(path.join(AUDIT_DIR, f), 'audit-trail') || '').split('\n')) {
       if (!l) continue;
       try {
         const r = JSON.parse(l);
@@ -337,7 +337,7 @@ else if (EVENT_TYPE === 'query') {
     process.exit(0);
   }
 
-  const content = fs.readFileSync(AUDIT_FILE, 'utf8');
+  const content = readNoFollow(AUDIT_FILE, 'audit-trail') || '';
   const lines = content.split('\n').filter(l => l.length > 0);
 
   let filteredLines = [];
