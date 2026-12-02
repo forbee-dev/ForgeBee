@@ -8,6 +8,10 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 
 ## [Unreleased]
 
+### Changed
+
+- **CI** runs on Node 24 with `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0 pinned by SHA. Record the Node 24 CI change in the changelog. (`6515f4d`)
+
 ---
 
 ## [8.2.0] — 2026-12-02
