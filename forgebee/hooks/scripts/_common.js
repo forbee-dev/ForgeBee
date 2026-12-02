@@ -490,67 +490,6 @@ function redactForPrompt(text) {
 }
 
 /**
- * Atomic write with O_NOFOLLOW symlink-clobber defense.
- *
- * Refuses to write if the target path or any parent component resolves through
- * a symlink. Protects predictable user-owned paths (e.g., flag files in
- * ~/.claude/) from local-attacker symlink redirection.
- *
- * Adapted from caveman's safeWriteFlag pattern.
- *
- * @param {string} filePath - absolute path to write
- * @param {string} content - data to write
- * @param {object} options - { mode: number = 0o600 }
- * @returns {{ok: boolean, error?: string}}
- */
-function safeWriteFlag(filePath, content, options = {}) {
-  const mode = options.mode || 0o600;
-  try {
-    if (!path.isAbsolute(filePath)) {
-      return { ok: false, error: 'safeWriteFlag requires an absolute path' };
-    }
-
-    // Refuse if any ancestor in filePath resolves through a symlink
-    let cursor = path.dirname(filePath);
-    while (cursor !== path.dirname(cursor)) {
-      try {
-        const st = fs.lstatSync(cursor);
-        if (st.isSymbolicLink()) {
-          return { ok: false, error: `Refused: ancestor is symlink: ${cursor}` };
-        }
-      } catch {
-        // ancestor doesn't exist — OK, will be created by ensureDir
-      }
-      cursor = path.dirname(cursor);
-    }
-
-    // If target exists, refuse if it's a symlink
-    try {
-      const targetStat = fs.lstatSync(filePath);
-      if (targetStat.isSymbolicLink()) {
-        return { ok: false, error: `Refused: target is symlink: ${filePath}` };
-      }
-    } catch {
-      // target doesn't exist yet — fine
-    }
-
-    ensureDir(path.dirname(filePath));
-
-    // Open with O_NOFOLLOW | O_CREAT | O_WRONLY | O_TRUNC, mode 0o600
-    const flags = fs.constants.O_NOFOLLOW | fs.constants.O_CREAT | fs.constants.O_WRONLY | fs.constants.O_TRUNC;
-    const fd = fs.openSync(filePath, flags, mode);
-    try {
-      fs.writeSync(fd, String(content));
-    } finally {
-      fs.closeSync(fd);
-    }
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
-}
-
-/**
  * Validates a hook entry against Claude Code's settings.json schema before
  * mutating settings. Claude Code's Zod parser silently DROPS the entire
  * settings.json on schema mismatch — defend by validating in advance.
@@ -858,14 +797,18 @@ const isUnder = (root, p) => {
  * checked: macOS puts the temp folder behind the /var symlink.
  * @param {string} file - absolute path under root
  * @param {string} [root] - defaults to <project>/.claude
- * @returns {void} throws when root or a part below it is a symlink, or the real path leaves root
+ * @returns {string} the normalized path; throws when root or a part below it is a symlink, or the real path leaves root
  */
 function assertNoSymlink(file, root = path.join(getProjectDir(), '.claude')) {
-  checkChain(file, root, false);
+  return checkChain(file, root, false);
 }
 
 // leafLink: unlink and symlink act on a symlink at the leaf itself, so only its parents must be real.
+// Returns the normalized path. The caller must use it: the kernel follows a symlink before it applies
+// "..", so "<root>/link/../x" checks as "<root>/x" but opens a file outside root.
 function checkChain(file, root, leafLink) {
+  file = path.resolve(file);
+  root = path.resolve(root);
   if (!isUnder(root, file)) throw new Error(`refused: ${file} is not under ${root}`);
   let cursor = root;
   let deepest = null;
@@ -883,6 +826,7 @@ function checkChain(file, root, leafLink) {
   if (deepest && deepest !== root && !isUnder(fs.realpathSync(root), fs.realpathSync(deepest))) {
     throw new Error(`refused: ${deepest} resolves outside ${root}`);
   }
+  return file;
 }
 
 /**
@@ -894,13 +838,13 @@ function checkChain(file, root, leafLink) {
  * @returns {void} throws when it refuses or cannot write
  */
 function writeNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'), mode = 0o600 } = {}) {
-  assertNoSymlink(file, root);
+  file = assertNoSymlink(file, root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`;
   const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0);
   const fd = fs.openSync(tmp, flags, mode);
-  try { fs.writeSync(fd, text); } finally { fs.closeSync(fd); }
   try {
+    try { fs.writeSync(fd, text); } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, file);
   } catch (e) {
     try { fs.unlinkSync(tmp); } catch { /* already gone */ }
@@ -919,7 +863,7 @@ function writeNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'
  * @returns {string[]} names deleted; throws when it refuses the folder
  */
 function dropOldFiles(dir, name, maxAgeMs, root = path.join(getProjectDir(), '.claude'), { keep = 0, when = null } = {}) {
-  assertNoSymlink(dir, root);
+  dir = assertNoSymlink(dir, root);
   const cutoff = Date.now() - maxAgeMs;
   let names = [];
   try { names = fs.readdirSync(dir); } catch { return []; }
@@ -949,11 +893,12 @@ function dropOldFiles(dir, name, maxAgeMs, root = path.join(getProjectDir(), '.c
  * Deletes one file under `root`. A symlink at `file` is removed itself, never followed.
  * @param {string} file - absolute path under root
  * @param {string} [root] - defaults to <project>/.claude
- * @returns {void} throws when a folder on the path is a symlink
+ * @returns {string} the normalized path; throws when a folder on the path is a symlink
  */
 function removeNoFollow(file, root = path.join(getProjectDir(), '.claude')) {
-  checkChain(file, root, true);
+  file = checkChain(file, root, true);
   try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  return file;
 }
 
 /**
@@ -967,8 +912,7 @@ function linkNoFollow(target, file, root = path.join(getProjectDir(), '.claude')
   if (!target || target !== path.basename(target) || target === '..' || target === '.') {
     throw new Error(`refused: link target ${target} is not a plain file name`);
   }
-  removeNoFollow(file, root);
-  fs.symlinkSync(target, file);
+  fs.symlinkSync(target, removeNoFollow(file, root));
 }
 
 /**
@@ -980,17 +924,26 @@ function linkNoFollow(target, file, root = path.join(getProjectDir(), '.claude')
  * @returns {void} throws when it refuses or cannot write
  */
 function appendNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'), maxBytes = 0, mode = 0o644 } = {}) {
-  assertNoSymlink(file, root);
+  file = assertNoSymlink(file, root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (maxBytes) {
     let size = 0;
     try { size = fs.lstatSync(file).size; } catch { /* first write */ }
     if (size >= maxBytes) fs.renameSync(file, `${file}.1`);
   }
-  // O_NOFOLLOW closes the gap between the lstat above and the open.
-  const flags = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW || 0);
+  // O_NOFOLLOW closes the gap between the lstat above and the open. O_NONBLOCK: a planted FIFO
+  // fails or returns at once instead of holding the hook until its timeout.
+  const flags = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT
+    | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
   const fd = fs.openSync(file, flags, mode);
-  try { fs.writeSync(fd, text); } finally { fs.closeSync(fd); }
+  try {
+    // A hard link is a second name for a file that can sit outside root.
+    const st = fs.fstatSync(fd);
+    if (!st.isFile() || st.nlink > 1) throw new Error(`refused: ${file} is not a plain file with one link`);
+    fs.writeSync(fd, text);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 // One synchronous append. A logging fault must never change a hook result.
@@ -1071,7 +1024,6 @@ module.exports = {
   writeFile,
   appendFile,
   ensureDir,
-  safeWriteFlag,
   assertNoSymlink,
   writeNoFollow,
   dropOldFiles,

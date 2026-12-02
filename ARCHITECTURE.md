@@ -60,14 +60,17 @@ real path leaves the root. Every write and delete in `forgebee/hooks/scripts/` g
 `writeNoFollow` (temp file and rename), `appendNoFollow`, `removeNoFollow` (deletes one file; a symlink at the file
 is removed, not followed), `linkNoFollow` (the `sessions/latest.json` link; its target must be a file name in the same
 folder), and `dropOldFiles` (deletes only regular files whose name the hook writes, older than an age, and spares the
-newest N when asked: 20 sessions, seven-day done checkpoints, old correction state). `safeWriteFlag` (the learn flag
-and throttle files) refuses a symlink at any folder up to `/`. `initializeProjectDirs` skips a
+newest N when asked: 20 sessions, seven-day done checkpoints, old correction state). `initializeProjectDirs` skips a
 refused folder. `TASKS.md` uses the real project folder as its root. `compress-learnings.js`, `learning-cli.js add`
 (`docs/learnings`), and instinct auto-activation (`pending-instincts.jsonl`) use the same check. A hook logs a refusal
 once through `hookFailed` to `.claude/logs/hook-errors.jsonl` (when that folder is not refused too) and prints
-nothing to the model. `checkpoint.js` strips `/` and `..` from the pipeline name, which comes from stdin or
-`docs/pm/state.yaml`. `scripts/check-fs-writes.js` (in `npm run check`) fails on a direct write or delete in a hook
-script outside `_common.js`. User-scope writes under `~/.claude/forgebee-learning` use a project id that is a SHA-256
+nothing to the model. When `.claude` or `.claude/logs` is a symlink, `session-load.js` tells the user in a
+`systemMessage` at startup and on resume. Each helper normalizes the path once and uses that one value for the check
+and for the file operation. `appendNoFollow` refuses a FIFO or a file with a second hard link. `checkpoint.js` strips
+`/` and `..` from the pipeline name, which comes from stdin or `docs/pm/state.yaml`. `scripts/check-fs-writes.js`
+(in `npm run check`) is a lint, not a proof: in the hook and continuous-learning scripts outside `_common.js`, it
+fails on an `fs` member that is not read-only, a destructured or aliased `fs`, and a child-process command that is
+not on its allow-list. User-scope writes under `~/.claude/forgebee-learning` use a project id that is a SHA-256
 prefix or a registry key, never a project-supplied string, and instinct ids pass `validateInstinctId`.
 
 **Parity caveat:** the Codex/Cursor/Gemini manifests re-point at the same

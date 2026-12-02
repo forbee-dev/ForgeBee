@@ -10,6 +10,7 @@ const fs = require('fs');
 const {
   getProjectDir,
   readFile,
+  readStdinJsonSync,
   output,
   log,
   hookGuard,
@@ -73,6 +74,32 @@ function writeStatuslineCache(projectDir) {
     { root: path.join(projectDir, '.claude'), mode: 0o644 });
 }
 
+// Every hook refuses to write through a symlinked `.claude` and cannot even log it there, so features stop
+// with no trace. Compact and clear keep the session: tell the user once, at startup or resume.
+function symlinkNotice(projectDir, source) {
+  if (source === 'compact' || source === 'clear') return '';
+  for (const rel of ['.claude', path.join('.claude', 'logs')]) {
+    try {
+      if (fs.lstatSync(path.join(projectDir, rel)).isSymbolicLink()) {
+        return `ForgeBee will not write through the symlinked folder ${rel}, so its hooks save nothing there.`;
+      }
+    } catch { /* absent: nothing to refuse */ }
+  }
+  return '';
+}
+
+// A plain-text context stays plain text, as before; only a notice needs the JSON form.
+function finish(context, notice) {
+  if (notice) {
+    output(context
+      ? { systemMessage: notice, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context } }
+      : { systemMessage: notice });
+  } else if (context) {
+    output(context);
+  }
+  process.exit(0);
+}
+
 function main() {
   try {
     try {
@@ -82,18 +109,19 @@ function main() {
     }
 
     const projectDir = getProjectDir();
+    const notice = symlinkNotice(projectDir, (readStdinJsonSync() || {}).source);
     const sessionsDir = path.join(projectDir, '.claude', 'sessions');
     const latestFile = path.join(sessionsDir, 'latest.json');
 
     // No previous session? Exit silently
     if (!fs.existsSync(latestFile)) {
-      process.exit(0);
+      finish('', notice);
     }
 
     // Read session data
     const sessionContent = readFile(latestFile);
     if (!sessionContent) {
-      process.exit(0);
+      finish('', notice);
     }
 
     let session;
@@ -101,7 +129,7 @@ function main() {
       session = JSON.parse(sessionContent);
     } catch (e) {
       log(`Failed to parse session JSON: ${e.message}`);
-      process.exit(0);
+      finish('', notice);
     }
 
     const timestamp = session.timestamp || 'unknown';
@@ -155,8 +183,7 @@ function main() {
 
     contextOutput += '=== End Previous Session ===\n';
 
-    output(contextOutput);
-    process.exit(0);
+    finish(contextOutput, notice);
   } catch (error) {
     hookFailed('session-load', error);
     log(`Unexpected error: ${error.message}`);

@@ -26,7 +26,7 @@ function localBin(root, name) {
 
 function runFormatter(bin, args, root) {
   try {
-    execFileSync(bin, args, {
+    execFileSync(bin, args, { // fs-direct: the project's own formatter, on the file the user edited
       stdio: ['pipe', 'ignore', 'ignore'],
       cwd: root,
       timeout: FORMAT_TIMEOUT_MS,

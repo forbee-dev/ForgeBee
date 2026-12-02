@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, writeNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, writeNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-digest', { every: true });
@@ -106,7 +106,13 @@ function digestDue(throttleFile) {
   } catch {
     // no or invalid throttle file: due
   }
-  return safeWriteFlag(throttleFile, String(Date.now())).ok;
+  try {
+    writeNoFollow(throttleFile, String(Date.now()));
+    return true;
+  } catch (e) {
+    hookFailed('learn-digest', e);
+    return false;
+  }
 }
 
 // Triggers come from instinct files, which can be dropped in by hand: shape-check the raw text and the line.

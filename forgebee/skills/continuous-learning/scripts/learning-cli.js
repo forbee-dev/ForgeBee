@@ -326,7 +326,7 @@ function cmdAdd(options) {
     console.error(`Error: learning not saved: ${e.message}`);
     return 1;
   }
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true }); // fs-direct: assertNoSymlink above checked the folder chain
   const content = renderLearning({
     title: cleanTitle, author: author(projectDir), date, standing: !!options.standing, touches, body: redactForPrompt(body),
   });
@@ -337,7 +337,7 @@ function cmdAdd(options) {
   for (let n = 1; n < 1000; n++) {
     name = n === 1 ? `${base}.md` : `${base}-${n}.md`;
     try {
-      fs.writeFileSync(path.join(dir, name), content, { flag: 'wx' });
+      fs.writeFileSync(path.join(dir, name), content, { flag: 'wx' }); // fs-direct: assertNoSymlink checked the folder; 'wx' fails on a leaf symlink
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;

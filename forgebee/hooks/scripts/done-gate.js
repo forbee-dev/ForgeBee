@@ -209,7 +209,7 @@ function main() {
   if (!block) return;
   const reason = `[forgebee done-gate] Claim: ${claim}. Gap: last edit ${gap.file || 'unknown'}; no check after it. Fix: ${FIX}.`;
   // Synchronous: process.exit below would cut an async pipe write on macOS.
-  fs.writeSync(1, JSON.stringify({ decision: 'block', reason }));
+  fs.writeSync(1, JSON.stringify({ decision: 'block', reason })); // fs-direct: fd 1 is stdout, not a file
 }
 
 try { main(); } catch (e) { hookFailed('done-gate', e); /* never fail a stop */ }

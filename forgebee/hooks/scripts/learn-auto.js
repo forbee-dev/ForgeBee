@@ -9,7 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, safeWriteFlag, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, writeNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 // A missed ask costs one learning; a broken Stop hook costs the session.
 hookGuard('learn-auto', { every: true });
@@ -103,15 +103,15 @@ function main() {
 
   const calls = turnToolCalls(text);
   if (calls < 0) {
-    safeWriteFlag(flag, String(Date.now()));
+    writeNoFollow(flag, String(Date.now()));
     return;
   }
   if (calls < (Number(cfg.min_tool_calls) || 3)) return;
-  // No flag, no ask: without it every later turn would ask again.
-  if (!safeWriteFlag(flag, String(Date.now())).ok) return;
+  // No flag, no ask: without it every later turn would ask again. A refused write throws and ends main.
+  writeNoFollow(flag, String(Date.now()));
   // Synchronous: process.exit below would cut an async pipe write on macOS.
   const reason = ASK_INSTINCTS + (cfg.code_learnings === false ? '' : ASK_CODE) + ASK_END;
-  fs.writeSync(1, JSON.stringify({ decision: 'block', reason }));
+  fs.writeSync(1, JSON.stringify({ decision: 'block', reason })); // fs-direct: fd 1 is stdout, not a file
 }
 
 try { main(); } catch (e) { hookFailed('learn-auto', e); /* never fail the Stop */ }

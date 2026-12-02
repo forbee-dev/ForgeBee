@@ -98,7 +98,7 @@ function typecheckTs(file) {
 
   let tscOutput = '';
   try {
-    tscOutput = execFileSync(tscBin, ['--noEmit', '--pretty', 'false'], {
+    tscOutput = execFileSync(tscBin, ['--noEmit', '--pretty', 'false'], { // fs-direct: the project's own tsc, with --noEmit
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: tsconfigDir,
@@ -163,7 +163,7 @@ function typecheckPhp(file) {
 
   let phpstanOutput = '';
   try {
-    phpstanOutput = execFileSync(phpstanBin, ['analyse', resolved, '--no-progress', '--error-format=raw'], {
+    phpstanOutput = execFileSync(phpstanBin, ['analyse', resolved, '--no-progress', '--error-format=raw'], { // fs-direct: the project's own phpstan, read-only analyse
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: phpstanDir,

@@ -29,7 +29,7 @@ const GLOBAL_EVOLVED_DIR = path.join(LEARNING_DIR, 'evolved');
 const GLOBAL_OBSERVATIONS_FILE = path.join(LEARNING_DIR, 'observations.jsonl');
 
 function ensureDir(dirPath, mode) {
-  try { fs.mkdirSync(dirPath, { recursive: true, mode }); } catch (e) { /* ignore */ }
+  try { fs.mkdirSync(dirPath, { recursive: true, mode }); } catch (e) { /* ignore */ } // fs-direct: user-scope ~/.claude/forgebee-learning
 }
 
 function ensureGlobalDirs() {
@@ -60,7 +60,7 @@ function updateRegistry(pid, pname, proot, premote) {
   } catch (e) {
     // Missing file = new registry; unparseable file is kept aside, not overwritten
     if (e.code !== 'ENOENT') {
-      try { fs.renameSync(REGISTRY_FILE, `${REGISTRY_FILE}.corrupt-${Date.now()}`); } catch (_) { /* best effort */ }
+      try { fs.renameSync(REGISTRY_FILE, `${REGISTRY_FILE}.corrupt-${Date.now()}`); } catch (_) { /* best effort */ } // fs-direct: user-scope registry
     }
   }
 
@@ -73,8 +73,8 @@ function updateRegistry(pid, pname, proot, premote) {
 
   ensureDir(path.dirname(REGISTRY_FILE));
   const tmpFile = REGISTRY_FILE + '.tmp.' + process.pid;
-  fs.writeFileSync(tmpFile, JSON.stringify(registry, null, 2));
-  fs.renameSync(tmpFile, REGISTRY_FILE);
+  fs.writeFileSync(tmpFile, JSON.stringify(registry, null, 2)); // fs-direct: user-scope registry
+  fs.renameSync(tmpFile, REGISTRY_FILE); // fs-direct: user-scope registry
 }
 
 // Look up an existing registry entry by project root, so a known project can be

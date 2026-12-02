@@ -168,10 +168,11 @@ test('check-shared-blocks: missing template -> 2', () => {
 
 // ── check-fs-writes ──────────────────────────────────────────────────────
 
-function fsTree(code) {
+function fsTree(code, rel = 'forgebee/hooks/scripts/a.js') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-fsw-'));
-  write(root, 'forgebee/hooks/scripts/a.js', code);
+  write(root, 'forgebee/skills/continuous-learning/scripts/b.js', "const fs = require('fs');\n");
   write(root, 'forgebee/hooks/scripts/_common.js', "fs.unlinkSync(f);\n");
+  write(root, rel, code);
   return root;
 }
 
@@ -183,6 +184,50 @@ test('check-fs-writes: direct write or delete -> 1', () => {
   for (const call of ['fs.unlinkSync(f);', 'fs.rmSync(f);', 'fs.renameSync(a, b);', "fs.writeFileSync(f, 'x');", "fs.appendFileSync(f, 'x');", "common.writeFile(f, 'x');"]) {
     assert.strictEqual(run('check-fs-writes.js', fsTree(`${call}\n`)), 1, call);
   }
+});
+
+const CP = "const { execSync, execFileSync, spawnSync } = require('child_process');\n";
+test('check-fs-writes: one row per known bypass -> 1', () => {
+  const rows = [
+    ['fs.mkdirSync', 'fs.mkdirSync(d, { recursive: true });'],
+    ['destructured import', "const { writeFileSync: w } = require('fs');\nw(f, 'x');"],
+    ['aliased import', "const f2 = require('fs');\n"],
+    ['alias of fs', 'const f2 = fs;\n'],
+    ['openSync with a write flag', "const fd = fs.openSync(f, 'w');"],
+    ['writeSync', "fs.writeSync(fd, 'x');"],
+    ['createWriteStream', 'fs.createWriteStream(f);'],
+    ['cpSync', 'fs.cpSync(a, b);'],
+    ['cp', 'fs.cp(a, b, () => {});'],
+    ['linkSync', 'fs.linkSync(a, b);'],
+    ['chmodSync', 'fs.chmodSync(f, 0o777);'],
+    ['ftruncateSync', 'fs.ftruncateSync(fd);'],
+    ['call split across lines', "fs\n  .writeFileSync(f, 'x');"],
+    ['fs.promises', "fs.promises.writeFile(f, 'x');"],
+    ['child process rm', `${CP}execSync('rm -rf x');`],
+    ['child process mv after git', `${CP}execSync('git status && mv a b');`],
+    ['child process redirect', `${CP}execSync('git log > out.txt');`],
+    ['child process cp', `${CP}execFileSync('cp', [a, b]);`],
+    ['child process command in a variable', `${CP}spawnSync(cmd, []);`],
+    ['runCommand rm', "common.runCommand('rm x');"],
+    ['marker inside a string', "fs.unlinkSync(f, '// fs-direct: hidden');"],
+    ['marker on another line', '// fs-direct: wrong line\nfs.unlinkSync(f);'],
+  ];
+  for (const [name, code] of rows) {
+    assert.strictEqual(run('check-fs-writes.js', fsTree(`${code}\n`)), 1, name);
+  }
+  assert.strictEqual(run('check-fs-writes.js', fsTree('fs.unlinkSync(f);\n', 'forgebee/skills/continuous-learning/scripts/observe.js')), 1, 'continuous-learning scripts');
+});
+
+test('check-fs-writes: read-only use, allowed commands, and look-alikes in strings and regexes -> 0', () => {
+  const code = [
+    "const fs = require('fs');",
+    CP.trim(),
+    "fs.readFileSync(f, 'utf8'); fs.existsSync(f); const fd = fs.openSync(f, 'r'); fs.readSync(fd, b); fs.closeSync(fd);",
+    "const s = 'fs.unlinkSync(f)'; const re = /[\"']rm/; const t = `fs.writeFileSync(${x})`;",
+    "execSync('git status --short 2>/dev/null', {}); execFileSync('git', ['log']); spawnSync(process.execPath, [x]);",
+    "/re/.exec(s); common.runGit('status');",
+  ].join('\n');
+  assert.strictEqual(run('check-fs-writes.js', fsTree(`${code}\n`)), 0);
 });
 
 test('check-fs-writes: allow comment with a reason -> 0, without a reason -> 1', () => {

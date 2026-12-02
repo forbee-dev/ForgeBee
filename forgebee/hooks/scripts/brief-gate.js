@@ -64,7 +64,7 @@ function main() {
     timeout: 3000,
   });
   // Synchronous: process.exit below would cut an async pipe write on macOS.
-  fs.writeSync(1, JSON.stringify({
+  fs.writeSync(1, JSON.stringify({ // fs-direct: fd 1 is stdout, not a file
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: DENY },
   }));
 }

@@ -371,6 +371,21 @@ try {
     assert.strictEqual(add(ctx, args).status, 1);
   });
 
+  // macOS puts /tmp and many user folders behind a symlink: a check up to `/` refused every such project.
+  test('learn-auto and learn-digest: a project under a symlinked parent folder gets its flag and digest marker', () => {
+    const ctx = fresh();
+    fs.mkdirSync(path.join(ctx.dir, 'parent'));
+    fs.renameSync(ctx.proj, path.join(ctx.dir, 'parent', 'proj'));
+    fs.symlinkSync(path.join(ctx.dir, 'parent'), path.join(ctx.dir, 'link'));
+    const proj = path.join(ctx.dir, 'link', 'proj');
+    const linked = { ...ctx, proj, env: { ...ctx.env, CLAUDE_PROJECT_DIR: proj } };
+    const r = run(linked, [LEARN_AUTO], { session_id: 'sl', transcript_path: transcript(linked, busyTurn()) });
+    assert.strictEqual(JSON.parse(r.stdout || '{}').decision, 'block', r.stdout);
+    assert.ok(fs.existsSync(flagFile(linked, 'sl')), 'flag not written');
+    digest(linked);
+    assert.ok(fs.existsSync(path.join(proj, '.claude', 'learnings', '.last-digest')), 'digest marker not written');
+  });
+
   test('learn-auto: the ask names the Check lines and the loaded-rule sentence', () => {
     const ctx = fresh();
     const r = run(ctx, [LEARN_AUTO], { session_id: 'sc', transcript_path: transcript(ctx, busyTurn()) });

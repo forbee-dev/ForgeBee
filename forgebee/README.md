@@ -63,7 +63,7 @@ forgebee/
 
 ### Safety
 - **Adversarial Input Hardening** preamble on all 46 agents (homoglyphs, urgency, role-play overrides flagged)
-- **Defensive hooks** — `safeWriteFlag` (O_NOFOLLOW symlink defense), `validateHookFields` (settings.json guard)
+- **Defensive hooks** — `writeNoFollow` and the other no-follow helpers (symlink defense), `validateHookFields` (settings.json guard)
 - **Sensitive-path refusal** in compression (`.env`, credentials, `.ssh/`, `.aws/`, private keys)
 
 ### Counts

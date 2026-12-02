@@ -59,9 +59,11 @@ const CHECKPOINT_DIR = path.join(CLAUDE_DIR, 'checkpoints');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // pipeline comes from stdin or from state.yaml, which a cloned repository controls: no `/` or `..` in a file name.
+// Older versions kept the pipeline case (`Workflow-x.json`), so the pipeline keeps it to find those files.
 function checkpointPath(pipeline, feature) {
-  const safe = s => String(s).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-  return path.join(CHECKPOINT_DIR, `${safe(pipeline) || 'workflow'}-${safe(feature)}.json`);
+  const safe = s => String(s).replace(/\s+/g, '-').replace(/[^A-Za-z0-9_-]/g, '');
+  const safeFeature = String(feature).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  return path.join(CHECKPOINT_DIR, `${safe(pipeline) || 'workflow'}-${safeFeature}.json`);
 }
 
 function listCheckpoints() {

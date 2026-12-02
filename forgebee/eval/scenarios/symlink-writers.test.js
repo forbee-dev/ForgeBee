@@ -153,6 +153,21 @@ test('checkpoint: a normal project drops only done checkpoints older than seven 
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['workflow-new-done.json', 'workflow-old-open.json']);
 });
 
+test('checkpoint: a file from an older version with a capital in the pipeline name still loads and updates', () => {
+  const c = fresh();
+  const dir = path.join(c.claude, 'checkpoints');
+  put(path.join(dir, 'Workflow-feat.json'), JSON.stringify({ pipeline: 'Workflow', feature: 'feat', phases: [{ name: 'plan', number: 2, status: 'completed' }], current_phase: 2, status: 'in-progress' }));
+  const r = hook(c, 'checkpoint.js', { action: 'load', pipeline: 'Workflow', feature: 'feat' });
+  assert.match(r.stdout, /Pipeline Checkpoint Found/);
+  hook(c, 'checkpoint.js', { action: 'save', pipeline: 'Workflow', feature: 'feat', phase: 'build', phase_number: 3, status: 'in-progress' });
+  assert.deepStrictEqual(fs.readdirSync(dir), ['Workflow-feat.json']);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'Workflow-feat.json'), 'utf8')).phases.length, 2);
+  // A case-blind file system hides a name change above, so check the name a new save makes: the 8.1.0 name.
+  const c2 = fresh();
+  hook(c2, 'checkpoint.js', { action: 'save', pipeline: 'Workflow', feature: 'Feat', phase: 'plan', status: 'in-progress' });
+  assert.deepStrictEqual(fs.readdirSync(path.join(c2.claude, 'checkpoints')), ['Workflow-feat.json']);
+});
+
 // ── initializeProjectDirs (checkpoint, self-improve, audit-trail) ──
 test('project folder setup: a symlinked .claude gets no new folders', () => {
   const c = fresh();

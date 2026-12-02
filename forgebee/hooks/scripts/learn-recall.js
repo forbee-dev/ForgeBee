@@ -9,7 +9,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, appendNoFollow, redactForPrompt, hookGuard } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, writeNoFollow, appendNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-recall');
@@ -139,7 +139,7 @@ function main() {
   logRecall(projectDir, prompt, sessionId, hits, injected);
   if (!injected.length) return;
 
-  safeWriteFlag(cacheFile, JSON.stringify([...seen, ...injected]));
+  try { writeNoFollow(cacheFile, JSON.stringify([...seen, ...injected])); } catch (e) { hookFailed('learn-recall', e); }
   output({
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',

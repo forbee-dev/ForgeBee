@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
+const { writeNoFollow, assertNoSymlink } = require('../../../hooks/scripts/_common.js');
 const {
   LEARNING_DIR, PROJECTS_DIR, REGISTRY_FILE,
   GLOBAL_PERSONAL_DIR, GLOBAL_INHERITED_DIR, GLOBAL_EVOLVED_DIR,
@@ -421,7 +422,7 @@ function cmdImport(source, options = {}) {
     outputContent += (inst.content || '') + '\n\n';
   }
 
-  fs.writeFileSync(outputFile, outputContent);
+  fs.writeFileSync(outputFile, outputContent); // fs-direct: user-scope instinct store
 
   console.log(`\nImport complete!`);
   console.log(`   Scope: ${targetScope}`);
@@ -481,7 +482,7 @@ function cmdExport(options = {}) {
   }
 
   if (options.output) {
-    fs.writeFileSync(path.resolve(options.output), output);
+    fs.writeFileSync(path.resolve(options.output), output); // fs-direct: export path the user typed on the command line
     console.log(`Exported ${instincts.length} instincts to ${options.output}`);
   } else {
     process.stdout.write(output);
@@ -738,7 +739,7 @@ function promoteSpecific(project, instinctId) {
   content += (target.content || '') + '\n';
 
   ensureDir(GLOBAL_PERSONAL_DIR);
-  fs.writeFileSync(outputFile, content);
+  fs.writeFileSync(outputFile, content); // fs-direct: user-scope instinct store
   console.log(`\nPromoted '${instinctId}' to global scope.`);
   console.log(`  Saved to: ${outputFile}`);
   return 0;
@@ -805,7 +806,7 @@ function promoteAuto(project, options = {}) {
     content += (inst.content || '') + '\n';
 
     ensureDir(GLOBAL_PERSONAL_DIR);
-    fs.writeFileSync(outputFile, content);
+    fs.writeFileSync(outputFile, content); // fs-direct: user-scope instinct store
     promoted++;
   }
 
@@ -876,7 +877,7 @@ function cmdProjects() {
 // Never overwrite: users edit evolved files, and truncated names can collide.
 function writeNew(filePath, content, generated) {
   try {
-    fs.writeFileSync(filePath, content, { flag: 'wx' });
+    fs.writeFileSync(filePath, content, { flag: 'wx' }); // fs-direct: user-scope evolved folder
     generated.push(filePath);
   } catch (e) {
     if (e.code !== 'EEXIST') throw e;
@@ -1014,7 +1015,6 @@ function readJsonl(file) {
 
 // The file is under the project .claude folder, where a cloned repository can commit a symlink.
 function writeJsonl(projectDir, rows) {
-  const { writeNoFollow } = require('../../../hooks/scripts/_common.js');
   writeNoFollow(pendingJsonlFile(projectDir), rows.map(r => (r.entry ? JSON.stringify(r.entry) : r.raw)).join('\n') + '\n',
     { root: path.join(projectDir, '.claude'), mode: 0o644 });
 }
@@ -1041,7 +1041,6 @@ function readRejected(projectDir) {
 function recordRejected(projectDir, id, reason) {
   if (readRejected(projectDir).includes(id)) return;
   const entry = { id, reason: redactReason(reason), date: new Date().toISOString().slice(0, 10) };
-  const { writeNoFollow } = require('../../../hooks/scripts/_common.js');
   try {
     writeNoFollow(rejectedFile(projectDir), JSON.stringify([...readRejectedEntries(projectDir), entry], null, 2) + '\n',
       { root: path.join(projectDir, '.claude'), mode: 0o644 });
@@ -1108,14 +1107,14 @@ function writeInstinctFile(file, frontmatter, body) {
   }
   out += '---\n\n' + body.trim() + '\n';
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, out);
+  fs.writeFileSync(file, out); // fs-direct: user-scope instinct store
 }
 
 function setFrontmatterStatus(file, status) {
   const content = fs.readFileSync(file, 'utf8');
   const fmEnd = content.indexOf('---', content.indexOf('---') + 3);
   const frontmatter = content.substring(0, fmEnd).replace(/^status: .*$/m, `status: ${status}`);
-  fs.writeFileSync(file, frontmatter + content.substring(fmEnd));
+  fs.writeFileSync(file, frontmatter + content.substring(fmEnd)); // fs-direct: user-scope instinct store
 }
 
 function activateJsonlEntry(entry, project) {
@@ -1153,7 +1152,7 @@ function activateJsonlEntry(entry, project) {
 function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_activate_confidence) {
   const file = pendingJsonlFile(projectDir);
   // Through a planted symlink, entries from outside the project would become active instincts.
-  require('../../../hooks/scripts/_common.js').assertNoSymlink(file, path.join(projectDir, '.claude'));
+  assertNoSymlink(file, path.join(projectDir, '.claude'));
   const rows = readJsonl(file);
   const rejected = readRejected(projectDir);
   const activated = [];
@@ -1219,7 +1218,7 @@ function cmdReview(action, options) {
       return 1;
     }
     const file = findInstinctFile(project, id);
-    if (file) fs.unlinkSync(file);
+    if (file) fs.unlinkSync(file); // fs-direct: user-scope instinct store
     const rows = readJsonl(pendingFile);
     const hits = rows.filter(r => r.entry && r.entry.id === id);
     for (const r of hits) r.entry.status = 'rejected';

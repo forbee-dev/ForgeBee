@@ -131,6 +131,87 @@ test('writeNoFollow: writes, replaces, and leaves no temp file; refuses a symlin
   assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep');
 });
 
+// The check must act on the same path as the file operation: the kernel follows `a` before it applies `..`.
+test('helpers: a `..` path through a symlinked folder acts inside root, never outside', () => {
+  const setup = () => {
+    const c = fresh();
+    fs.mkdirSync(path.join(c.outside, 'sub'));
+    plant(path.join(c.claude, 'a'), path.join(c.outside, 'sub'));
+    return { ...c, dotted: (n) => `${c.claude}${path.sep}a${path.sep}..${path.sep}${n}` };
+  };
+  const w = setup();
+  common.writeNoFollow(w.dotted('b.json'), 'x', { root: w.claude });
+  assert.ok(!fs.existsSync(path.join(w.outside, 'b.json')), 'writeNoFollow wrote outside');
+  assert.strictEqual(fs.readFileSync(path.join(w.claude, 'b.json'), 'utf8'), 'x');
+  const a = setup();
+  common.appendNoFollow(a.dotted('b.json'), 'x', { root: a.claude });
+  assert.ok(!fs.existsSync(path.join(a.outside, 'b.json')), 'appendNoFollow wrote outside');
+  assert.strictEqual(fs.readFileSync(path.join(a.claude, 'b.json'), 'utf8'), 'x');
+  const r = setup();
+  fs.writeFileSync(path.join(r.outside, 'b.json'), 'keep');
+  common.removeNoFollow(r.dotted('b.json'), r.claude);
+  assert.ok(fs.existsSync(path.join(r.outside, 'b.json')), 'removeNoFollow deleted outside');
+  const l = setup();
+  fs.writeFileSync(path.join(l.outside, 'b.json'), 'keep');
+  common.linkNoFollow('x.json', l.dotted('b.json'), l.claude);
+  assert.strictEqual(fs.readFileSync(path.join(l.outside, 'b.json'), 'utf8'), 'keep', 'linkNoFollow replaced a file outside');
+  assert.ok(fs.lstatSync(path.join(l.claude, 'b.json')).isSymbolicLink());
+  const d = setup();
+  fs.mkdirSync(path.join(d.outside, 'logs'));
+  oldFile(path.join(d.outside, 'logs', 'old.json'));
+  common.dropOldFiles(d.dotted('logs'), /\.json$/, DAY, d.claude);
+  assert.ok(fs.existsSync(path.join(d.outside, 'logs', 'old.json')), 'dropOldFiles deleted outside');
+});
+
+test('appendNoFollow: refuses a hard link and a FIFO, and never blocks', () => {
+  const c = fresh();
+  const target = path.join(c.outside, 'keep.txt');
+  fs.writeFileSync(target, 'keep\n');
+  fs.mkdirSync(path.join(c.claude, 'logs'), { recursive: true });
+  const link = path.join(c.claude, 'logs', 'x.jsonl');
+  fs.linkSync(target, link);
+  assert.throws(() => common.appendNoFollow(link, 'evil\n', { root: c.claude }), /refused/);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep\n');
+  const fifo = path.join(c.claude, 'logs', 'fifo.jsonl');
+  assert.strictEqual(spawnSync('mkfifo', [fifo]).status, 0, 'mkfifo');
+  // In a child: a blocking open would hang this test run.
+  const code = `require(${JSON.stringify(path.join(SCRIPTS, '_common.js'))}).appendNoFollow(process.argv[1], 'x', { root: process.argv[2] })`;
+  const r = spawnSync(process.execPath, ['-e', code, fifo, c.claude], { encoding: 'utf8', timeout: 5000, env: { ...process.env, HOME } });
+  assert.strictEqual(r.signal, null, 'append to a FIFO blocked');
+  assert.notStrictEqual(r.status, 0, 'append to a FIFO did not refuse');
+});
+
+test('writeNoFollow: a failed write leaves no temp file', () => {
+  const c = fresh();
+  const file = path.join(c.claude, 'session-cache', 'x.json');
+  assert.throws(() => common.writeNoFollow(file, {}, { root: c.claude }));
+  assert.deepStrictEqual(fs.readdirSync(path.dirname(file)), []);
+});
+
+// ── F2: a symlinked .claude stops every write; the user hears it once ──
+test('session-load: a symlinked .claude or .claude/logs gives one notice at startup and resume, none at compact or clear', () => {
+  const c = fresh();
+  plant(c.claude, c.outside);
+  for (const source of ['startup', 'resume']) {
+    const out = JSON.parse(hook('session-load.js', c.proj, { source }).stdout);
+    assert.match(out.systemMessage, /will not write through the symlinked folder \.claude\b/, source);
+    assert.ok(!out.hookSpecificOutput, source);
+  }
+  for (const source of ['compact', 'clear']) assert.strictEqual(hook('session-load.js', c.proj, { source }).stdout, '', source);
+  assert.deepStrictEqual(fs.readdirSync(c.outside), [], 'wrote through the symlink');
+  const c2 = fresh();
+  plant(path.join(c2.claude, 'logs'), c2.outside);
+  fs.mkdirSync(path.join(c2.claude, 'sessions'));
+  fs.writeFileSync(path.join(c2.claude, 'sessions', 'latest.json'), JSON.stringify({ timestamp: 't' }));
+  const out = JSON.parse(hook('session-load.js', c2.proj, { source: 'startup' }).stdout);
+  assert.match(out.systemMessage, new RegExp(`symlinked folder ${path.join('.claude', 'logs')}`));
+  assert.match(out.hookSpecificOutput.additionalContext, /Previous Session Context/);
+  const c3 = fresh();
+  fs.mkdirSync(path.join(c3.claude, 'sessions'), { recursive: true });
+  fs.writeFileSync(path.join(c3.claude, 'sessions', 'latest.json'), JSON.stringify({ timestamp: 't' }));
+  assert.match(hook('session-load.js', c3.proj, { source: 'startup' }).stdout, /^=== Previous Session Context ===/, 'a normal project keeps plain-text context');
+});
+
 // ── M1: session-cache writers ──
 test('_gate firstTime: a symlinked gates folder gets no file', () => {
   const c = fresh();

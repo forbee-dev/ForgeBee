@@ -200,6 +200,18 @@ try {
     assert.ok(recall(ctx, 'tune the webhook retry logic please', 's5'), 'other session lost it');
   });
 
+  test('recall: a project under a symlinked parent folder still records what it injected', () => {
+    const ctx = fresh();
+    fs.mkdirSync(path.join(ctx.dir, 'parent'));
+    fs.renameSync(ctx.proj, path.join(ctx.dir, 'parent', 'proj'));
+    fs.symlinkSync(path.join(ctx.dir, 'parent'), path.join(ctx.dir, 'link'));
+    const proj = path.join(ctx.dir, 'link', 'proj');
+    const linked = { ...ctx, proj, store: path.join(proj, 'docs', 'learnings'), env: { ...ctx.env, CLAUDE_PROJECT_DIR: proj } };
+    writeLearning(linked, 'a.md', { title: 'Webhook retry backoff' });
+    assert.ok(recall(linked, 'tune the webhook retry logic please', 's6'));
+    assert.strictEqual(recall(linked, 'tune the webhook retry logic again', 's6'), '', 'seen cache not written');
+  });
+
   test('recall: short prompt and .trail/learnings guards are silent', () => {
     const ctx = fresh();
     writeLearning(ctx, 'a.md', { title: 'Webhook retry backoff' });
