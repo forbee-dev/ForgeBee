@@ -433,7 +433,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
-`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. The hook, gate, audit, recall, correction, and refused-text logs and the session-cache files of the gates, the status line, notifications, and correction capture refuse to write or delete through a symlink at the project `.claude` folder or below it.
+`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. Hooks write and delete project files (logs, session cache, sessions, checkpoints, learnings, `TASKS.md`) only through one shared check. It refuses a symlink at the project `.claude` folder, at a folder below it, or at the file itself.
 
 **Safety**
 

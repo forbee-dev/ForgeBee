@@ -15,7 +15,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readStdinJson, output, getProjectDir, ensureDir, hookGuard, hookFailed } = require('./_common.js');
+const { readStdinJson, output, getProjectDir, writeNoFollow, removeNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('orchestrator-mode');
 
@@ -52,7 +52,7 @@ function takeDirectEdit(input) {
   let used = 0;
   try { used = parseInt(fs.readFileSync(file, 'utf8'), 10) || 0; } catch (e) { /* first edit this prompt */ }
   if (used >= DIRECT_EDITS_PER_PROMPT) return false;
-  try { ensureDir(path.dirname(file)); fs.writeFileSync(file, String(used + 1)); } catch (e) { /* best-effort */ }
+  try { writeNoFollow(file, String(used + 1)); } catch (e) { hookFailed('orchestrator-mode', e); }
   return true;
 }
 
@@ -113,7 +113,7 @@ async function main() {
   if (!input || !isMainOrchestrator(input)) process.exit(0);
 
   if (input.hook_event_name === 'UserPromptSubmit') {
-    try { fs.rmSync(budgetFile(input), { force: true }); } catch (e) { /* best-effort */ }
+    try { removeNoFollow(budgetFile(input)); } catch (e) { hookFailed('orchestrator-mode', e); }
     output({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: RULES } });
     process.exit(0);
   }

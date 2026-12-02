@@ -166,10 +166,38 @@ test('check-shared-blocks: missing template -> 2', () => {
   assert.strictEqual(run('check-shared-blocks.js', root), 2);
 });
 
+// ── check-fs-writes ──────────────────────────────────────────────────────
+
+function fsTree(code) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-fsw-'));
+  write(root, 'forgebee/hooks/scripts/a.js', code);
+  write(root, 'forgebee/hooks/scripts/_common.js', "fs.unlinkSync(f);\n");
+  return root;
+}
+
+test('check-fs-writes: helpers only, _common.js exempt -> 0', () => {
+  assert.strictEqual(run('check-fs-writes.js', fsTree("writeNoFollow(f, 'x');\n// fs.unlinkSync(f) in a comment\n")), 0);
+});
+
+test('check-fs-writes: direct write or delete -> 1', () => {
+  for (const call of ['fs.unlinkSync(f);', 'fs.rmSync(f);', 'fs.renameSync(a, b);', "fs.writeFileSync(f, 'x');", "fs.appendFileSync(f, 'x');", "common.writeFile(f, 'x');"]) {
+    assert.strictEqual(run('check-fs-writes.js', fsTree(`${call}\n`)), 1, call);
+  }
+});
+
+test('check-fs-writes: allow comment with a reason -> 0, without a reason -> 1', () => {
+  assert.strictEqual(run('check-fs-writes.js', fsTree('fs.unlinkSync(f); // fs-direct: user-scope file\n')), 0);
+  assert.strictEqual(run('check-fs-writes.js', fsTree('fs.unlinkSync(f); // fs-direct:\n')), 1);
+});
+
+test('check-fs-writes: no hooks folder -> 2', () => {
+  assert.strictEqual(run('check-fs-writes.js', fs.mkdtempSync(path.join(os.tmpdir(), 'fb-empty-'))), 2);
+});
+
 // ── Live tree ────────────────────────────────────────────────────────────
 
 test('new checks pass on the live tree', () => {
-  for (const s of ['check-hooks.js', 'check-frontmatter.js', 'check-shared-blocks.js']) {
+  for (const s of ['check-hooks.js', 'check-frontmatter.js', 'check-shared-blocks.js', 'check-fs-writes.js']) {
     assert.strictEqual(run(s, REPO_ROOT), 0, s);
   }
 });

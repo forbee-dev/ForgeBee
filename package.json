@@ -9,6 +9,7 @@
     "check:references": "node scripts/check-references.js",
     "check:agents": "node scripts/check-agent-contract.js",
     "check:hooks": "node scripts/check-hooks.js",
+    "check:fs-writes": "node scripts/check-fs-writes.js",
     "check:frontmatter": "node scripts/check-frontmatter.js",
     "check:blocks": "node scripts/check-shared-blocks.js",
     "check:drift": "node scripts/check-drift.js --strict",
@@ -18,6 +19,6 @@
     "check:opencode": "node opencode/test-install-opencode.js",
     "eval": "node forgebee/eval/harness/run.js",
     "eval:golden": "node forgebee/eval/golden/run-golden.js",
-    "check": "npm run index:check && npm run check:references && npm run check:agents && npm run check:hooks && npm run check:frontmatter && npm run check:blocks && npm run check:drift && npm run check:leaks && npm run check:version && npm run eval && npm run check:opencode"
+    "check": "npm run index:check && npm run check:references && npm run check:agents && npm run check:hooks && npm run check:fs-writes && npm run check:frontmatter && npm run check:blocks && npm run check:drift && npm run check:leaks && npm run check:version && npm run eval && npm run check:opencode"
   }
 }

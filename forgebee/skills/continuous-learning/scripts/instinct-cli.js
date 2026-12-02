@@ -1012,8 +1012,11 @@ function readJsonl(file) {
   });
 }
 
-function writeJsonl(file, rows) {
-  fs.writeFileSync(file, rows.map(r => (r.entry ? JSON.stringify(r.entry) : r.raw)).join('\n') + '\n');
+// The file is under the project .claude folder, where a cloned repository can commit a symlink.
+function writeJsonl(projectDir, rows) {
+  const { writeNoFollow } = require('../../../hooks/scripts/_common.js');
+  writeNoFollow(pendingJsonlFile(projectDir), rows.map(r => (r.entry ? JSON.stringify(r.entry) : r.raw)).join('\n') + '\n',
+    { root: path.join(projectDir, '.claude'), mode: 0o644 });
 }
 
 // Vetoed ids. `add` and `review --auto` refuse them, so a veto survives re-detection.
@@ -1149,6 +1152,8 @@ function activateJsonlEntry(entry, project) {
 
 function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_activate_confidence) {
   const file = pendingJsonlFile(projectDir);
+  // Through a planted symlink, entries from outside the project would become active instincts.
+  require('../../../hooks/scripts/_common.js').assertNoSymlink(file, path.join(projectDir, '.claude'));
   const rows = readJsonl(file);
   const rejected = readRejected(projectDir);
   const activated = [];
@@ -1165,7 +1170,7 @@ function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_ac
     entry.status = 'active';
     activated.push(entry.id);
   }
-  if (activated.length || refused.length) writeJsonl(file, rows);
+  if (activated.length || refused.length) writeJsonl(projectDir, rows);
   return { activated, refused };
 }
 
@@ -1201,7 +1206,7 @@ function cmdReview(action, options) {
     }
     activateJsonlEntry(row.entry, project);
     row.entry.status = 'active';
-    writeJsonl(pendingFile, rows);
+    writeJsonl(projectDir, rows);
     console.log(`Activated: ${id}`);
     return 0;
   }
@@ -1218,7 +1223,7 @@ function cmdReview(action, options) {
     const rows = readJsonl(pendingFile);
     const hits = rows.filter(r => r.entry && r.entry.id === id);
     for (const r of hits) r.entry.status = 'rejected';
-    if (hits.length) writeJsonl(pendingFile, rows);
+    if (hits.length) writeJsonl(projectDir, rows);
     if (!file && !hits.length) {
       console.error(`Instinct "${id}" not found.`);
       return 1;

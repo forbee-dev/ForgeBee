@@ -14,8 +14,10 @@ common.hookGuard('task-sync', { every: true });
 
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
-const TASKS_FILE = path.join(PROJECT_DIR, 'TASKS.md');
-const ARCHIVE_FILE = path.join(PROJECT_DIR, '.claude/learnings/tasks-archive.md');
+// Real path as the write root: the user may open the project through a symlinked folder name.
+const PROJECT_REAL = (() => { try { return fs.realpathSync(PROJECT_DIR); } catch (e) { return PROJECT_DIR; } })();
+const TASKS_FILE = path.join(PROJECT_REAL, 'TASKS.md');
+const ARCHIVE_FILE = path.join(PROJECT_REAL, '.claude', 'learnings', 'tasks-archive.md');
 
 // ── Helper: Check if we're in a git repo ──────────────────────────────
 function isGitRepo() {
@@ -62,9 +64,7 @@ function getRecentWork() {
 
 // ── Helper: Write via temp file + rename so a crash cannot truncate TASKS.md ──
 function writeAtomic(filePath, content) {
-  const tmp = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, content, 'utf8');
-  fs.renameSync(tmp, filePath);
+  common.writeNoFollow(filePath, content, { root: PROJECT_REAL, mode: 0o644 });
 }
 
 // ── Helper: Insert line after pattern in file ──────────────────────────
@@ -81,6 +81,7 @@ function insertAfterPattern(filePath, pattern, newLine) {
     writeAtomic(filePath, content);
     return true;
   } catch (e) {
+    common.hookFailed('task-sync', e);
     return false;
   }
 }
@@ -127,7 +128,7 @@ function archiveOldTasks() {
 
     if (archive.length > 0) {
       // Append to archive file
-      common.appendFile(ARCHIVE_FILE, archive.join('\n') + '\n');
+      common.appendNoFollow(ARCHIVE_FILE, archive.join('\n') + '\n', { root: path.join(PROJECT_REAL, '.claude') });
 
       // Update TASKS.md
       const newDone = keep.join('\n');
@@ -140,7 +141,7 @@ function archiveOldTasks() {
       }
     }
   } catch (e) {
-    // Ignore archiving errors
+    common.hookFailed('task-sync', e);
   }
 }
 

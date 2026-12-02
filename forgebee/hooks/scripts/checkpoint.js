@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, hookGuard } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, writeNoFollow, dropOldFiles, hookGuard, hookFailed } = require('./_common.js');
 const PROJECT_DIR = getProjectDir();
 
 // Wired as a PreCompact lifecycle hook (forgebee/hooks/hooks.json) — it must never
@@ -54,8 +54,19 @@ initializeProjectDirs();
 
 const inputData = readStdinJsonSync() || {};
 
-const CHECKPOINT_DIR = path.join(PROJECT_DIR, '.claude/checkpoints');
-fs.mkdirSync(CHECKPOINT_DIR, { recursive: true });
+const CLAUDE_DIR = path.join(PROJECT_DIR, '.claude');
+const CHECKPOINT_DIR = path.join(CLAUDE_DIR, 'checkpoints');
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// pipeline comes from stdin or from state.yaml, which a cloned repository controls: no `/` or `..` in a file name.
+function checkpointPath(pipeline, feature) {
+  const safe = s => String(s).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  return path.join(CHECKPOINT_DIR, `${safe(pipeline) || 'workflow'}-${safe(feature)}.json`);
+}
+
+function listCheckpoints() {
+  try { return fs.readdirSync(CHECKPOINT_DIR).filter(f => f.endsWith('.json')); } catch { return []; }
+}
 
 const ACTION = inputData.action || 'save';
 
@@ -76,13 +87,7 @@ if (ACTION === 'save') {
   const artifacts = inputData.artifacts || [];
   const timestamp = new Date().toISOString();
 
-  // Sanitize feature name for filename
-  const safeFeature = feature
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
-
-  const checkpointFile = path.join(CHECKPOINT_DIR, `${pipeline}-${safeFeature}.json`);
+  const checkpointFile = checkpointPath(pipeline, feature);
 
   let existing = null;
 
@@ -123,7 +128,12 @@ if (ACTION === 'save') {
   // PreCompact appends a phase per compaction; bound the file.
   if (existing.phases.length > 50) existing.phases = existing.phases.slice(-50);
 
-  fs.writeFileSync(checkpointFile, JSON.stringify(existing, null, 2));
+  try {
+    writeNoFollow(checkpointFile, JSON.stringify(existing, null, 2), { root: CLAUDE_DIR, mode: 0o644 });
+  } catch (err) {
+    hookFailed('checkpoint', err);
+    process.exit(0);
+  }
 
   console.log(`Checkpoint saved: ${pipeline}/${feature} - Phase ${phaseNum} (${phase}) ${status}`);
 }
@@ -133,12 +143,7 @@ else if (ACTION === 'load') {
   const pipeline = inputData.pipeline || 'workflow';
   const feature = inputData.feature || 'unknown';
 
-  const safeFeature = feature
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
-
-  const checkpointFile = path.join(CHECKPOINT_DIR, `${pipeline}-${safeFeature}.json`);
+  const checkpointFile = checkpointPath(pipeline, feature);
 
   if (fs.existsSync(checkpointFile)) {
     try {
@@ -187,9 +192,7 @@ else if (ACTION === 'load') {
 else if (ACTION === 'list') {
   console.log('=== Active Pipeline Checkpoints ===');
 
-  const files = fs.readdirSync(CHECKPOINT_DIR).filter(f => f.endsWith('.json'));
-
-  for (const file of files) {
+  for (const file of listCheckpoints()) {
     try {
       const checkpoint = JSON.parse(
         fs.readFileSync(path.join(CHECKPOINT_DIR, file), 'utf8')
@@ -209,25 +212,13 @@ else if (ACTION === 'list') {
 
 // ── CLEANUP ACTION ─────────────────────────────────────────────────────
 else if (ACTION === 'cleanup') {
-  const files = fs.readdirSync(CHECKPOINT_DIR).filter(f => f.endsWith('.json'));
-
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-  for (const file of files) {
-    const filePath = path.join(CHECKPOINT_DIR, file);
-    const stat = fs.statSync(filePath);
-
-    if (stat.mtime < sevenDaysAgo) {
-      try {
-        const checkpoint = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        if (checkpoint.status === 'done') {
-          fs.unlinkSync(filePath);
-          console.log(`Cleaned: ${file}`);
-        }
-      } catch {
-        // ignore
-      }
+  const isDone = file => JSON.parse(fs.readFileSync(file, 'utf8')).status === 'done';
+  try {
+    for (const file of dropOldFiles(CHECKPOINT_DIR, /\.json$/, 7 * DAY_MS, CLAUDE_DIR, { when: isDone })) {
+      console.log(`Cleaned: ${file}`);
     }
+  } catch (err) {
+    hookFailed('checkpoint', err);
   }
 }
 

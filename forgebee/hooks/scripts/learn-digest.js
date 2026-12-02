@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, writeNoFollow, redactForPrompt, hookGuard } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, writeNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-digest', { every: true });
@@ -152,7 +152,12 @@ function main() {
   const cwd = typeof input.cwd === 'string' && fs.existsSync(input.cwd) ? input.cwd : undefined;
   const project = detectProject(cwd);
 
-  const activated = cfg.enabled === false ? [] : cli.autoActivate(project, projectDir, cfg.auto_activate_confidence).activated;
+  let activated = [];
+  try {
+    if (cfg.enabled !== false) activated = cli.autoActivate(project, projectDir, cfg.auto_activate_confidence).activated;
+  } catch (e) {
+    hookFailed('learn-digest', e);
+  }
   const active = cli.loadActiveInstincts(project)
     .sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
   const pending = cli.pendingSummary(project, projectDir);

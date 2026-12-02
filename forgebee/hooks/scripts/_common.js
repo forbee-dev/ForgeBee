@@ -193,7 +193,11 @@ function initializeProjectDirs() {
     path.join(projectDir, '.claude', 'learnings'),
   ];
 
-  dirsToCreate.forEach(dir => ensureDir(dir));
+  // A refused folder is skipped: the writer that needs it refuses again and logs why.
+  for (const dir of dirsToCreate) {
+    try { assertNoSymlink(dir); } catch { continue; }
+    ensureDir(dir);
+  }
 }
 
 /**
@@ -857,14 +861,23 @@ const isUnder = (root, p) => {
  * @returns {void} throws when root or a part below it is a symlink, or the real path leaves root
  */
 function assertNoSymlink(file, root = path.join(getProjectDir(), '.claude')) {
+  checkChain(file, root, false);
+}
+
+// leafLink: unlink and symlink act on a symlink at the leaf itself, so only its parents must be real.
+function checkChain(file, root, leafLink) {
   if (!isUnder(root, file)) throw new Error(`refused: ${file} is not under ${root}`);
   let cursor = root;
   let deepest = null;
-  for (const part of ['', ...path.relative(root, file).split(path.sep)]) {
+  const parts = ['', ...path.relative(root, file).split(path.sep)];
+  for (const [i, part] of parts.entries()) {
     cursor = path.join(cursor, part);
     let st;
     try { st = fs.lstatSync(cursor); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
-    if (st.isSymbolicLink()) throw new Error(`refused: symlink at ${cursor}`);
+    if (st.isSymbolicLink()) {
+      if (leafLink && i === parts.length - 1) break;
+      throw new Error(`refused: symlink at ${cursor}`);
+    }
     deepest = cursor;
   }
   if (deepest && deepest !== root && !isUnder(fs.realpathSync(root), fs.realpathSync(deepest))) {
@@ -902,21 +915,60 @@ function writeNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'
  * @param {RegExp} name - full-name pattern of the files the caller writes
  * @param {number} maxAgeMs - minimum age to delete
  * @param {string} [root] - defaults to <project>/.claude
- * @returns {void} throws when it refuses the folder
+ * @param {{keep?: number, when?: function(string): boolean}} [opts] - keep: spare the newest N; when: delete only if true
+ * @returns {string[]} names deleted; throws when it refuses the folder
  */
-function dropOldFiles(dir, name, maxAgeMs, root = path.join(getProjectDir(), '.claude')) {
+function dropOldFiles(dir, name, maxAgeMs, root = path.join(getProjectDir(), '.claude'), { keep = 0, when = null } = {}) {
   assertNoSymlink(dir, root);
   const cutoff = Date.now() - maxAgeMs;
   let names = [];
-  try { names = fs.readdirSync(dir); } catch { return; }
+  try { names = fs.readdirSync(dir); } catch { return []; }
+  const files = [];
   for (const n of names) {
     if (!name.test(n)) continue;
+    try {
+      const st = fs.lstatSync(path.join(dir, n));
+      if (st.isFile()) files.push({ n, mtimeMs: st.mtimeMs });
+    } catch { /* gone */ }
+  }
+  files.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  const dropped = [];
+  for (const { n, mtimeMs } of files.slice(keep)) {
+    if (mtimeMs >= cutoff) continue;
     const file = path.join(dir, n);
     try {
-      const st = fs.lstatSync(file);
-      if (st.isFile() && st.mtimeMs < cutoff) fs.unlinkSync(file);
-    } catch { /* gone or locked: try again next time */ }
+      if (when && !when(file)) continue;
+      fs.unlinkSync(file);
+      dropped.push(n);
+    } catch { /* gone, locked, or unreadable: try again next time */ }
   }
+  return dropped;
+}
+
+/**
+ * Deletes one file under `root`. A symlink at `file` is removed itself, never followed.
+ * @param {string} file - absolute path under root
+ * @param {string} [root] - defaults to <project>/.claude
+ * @returns {void} throws when a folder on the path is a symlink
+ */
+function removeNoFollow(file, root = path.join(getProjectDir(), '.claude')) {
+  checkChain(file, root, true);
+  try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+}
+
+/**
+ * Replaces `file` with a symlink to `target`, a file name in the same folder: the link cannot leave it.
+ * @param {string} target - plain file name, no folder part
+ * @param {string} file - absolute path under root
+ * @param {string} [root] - defaults to <project>/.claude
+ * @returns {void} throws when it refuses or the system has no symlinks
+ */
+function linkNoFollow(target, file, root = path.join(getProjectDir(), '.claude')) {
+  if (!target || target !== path.basename(target) || target === '..' || target === '.') {
+    throw new Error(`refused: link target ${target} is not a plain file name`);
+  }
+  removeNoFollow(file, root);
+  fs.symlinkSync(target, file);
 }
 
 /**
@@ -1023,6 +1075,8 @@ module.exports = {
   assertNoSymlink,
   writeNoFollow,
   dropOldFiles,
+  removeNoFollow,
+  linkNoFollow,
   appendNoFollow,
   validateHookFields,
   redactForPrompt,

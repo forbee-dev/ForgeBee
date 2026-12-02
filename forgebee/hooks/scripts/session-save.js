@@ -6,12 +6,12 @@
  */
 
 const path = require('path');
-const fs = require('fs');
 const {
   getProjectDir,
   readStdinJson,
-  writeFile,
-  ensureDir,
+  writeNoFollow,
+  linkNoFollow,
+  dropOldFiles,
   runCommand,
   getISOString,
   log,
@@ -32,8 +32,8 @@ async function main() {
     }
 
     const projectDir = getProjectDir();
-    const sessionsDir = path.join(projectDir, '.claude', 'sessions');
-    ensureDir(sessionsDir);
+    const root = path.join(projectDir, '.claude');
+    const sessionsDir = path.join(root, 'sessions');
 
     const timestamp = getISOString();
     const sessionId = (input && input.session_id) || 'unknown';
@@ -88,54 +88,20 @@ async function main() {
       },
     };
 
-    // Write session file
     const sessionFile = path.join(sessionsDir, `${filename}.json`);
     const sessionContent = JSON.stringify(sessionData, null, 2);
-    writeFile(sessionFile, sessionContent);
-
-    // Maintain symlink to latest session
-    const latestFile = path.join(sessionsDir, 'latest.json');
     try {
-      // Remove any existing latest.json — including a DANGLING symlink, which
-      // fs.existsSync() reports as false. lstat (no symlink follow) detects it;
-      // it throws when nothing is there, which the catch treats as "nothing to do".
-      fs.lstatSync(latestFile);
-      fs.unlinkSync(latestFile);
-    } catch (e) {
-      // Not present — nothing to remove.
-    }
-    try {
-      fs.symlinkSync(`${filename}.json`, latestFile);
-    } catch (e) {
-      // Symlinks may be unsupported (e.g. Windows without privilege) — fall back
-      // to a real copy so latest.json still points at the newest session.
-      try { fs.copyFileSync(sessionFile, latestFile); } catch (e2) { /* best-effort */ }
-    }
-
-    // Cleanup: keep only last 20 sessions
-    try {
-      const files = fs.readdirSync(sessionsDir);
-      const jsonFiles = files
-        .filter(f => f.endsWith('.json') && f !== 'latest.json')
-        .map(f => ({
-          name: f,
-          path: path.join(sessionsDir, f),
-          time: fs.statSync(path.join(sessionsDir, f)).mtimeMs,
-        }))
-        .sort((a, b) => b.time - a.time);
-
-      // Keep the newest 20 session files
-      if (jsonFiles.length > 20) {
-        for (let i = 20; i < jsonFiles.length; i++) {
-          try {
-            fs.unlinkSync(jsonFiles[i].path);
-          } catch (e) {
-            // Ignore delete errors
-          }
-        }
+      writeNoFollow(sessionFile, sessionContent, { root, mode: 0o644 });
+      const latestFile = path.join(sessionsDir, 'latest.json');
+      try {
+        linkNoFollow(`${filename}.json`, latestFile, root);
+      } catch (e) {
+        // No symlinks (Windows without the privilege): a copy still shows the newest session.
+        writeNoFollow(latestFile, sessionContent, { root, mode: 0o644 });
       }
+      dropOldFiles(sessionsDir, /^(?!latest\.json$).+\.json$/, 0, root, { keep: 20 });
     } catch (e) {
-      // Ignore cleanup errors
+      hookFailed('session-save', e);
     }
 
     process.exit(0);

@@ -89,7 +89,7 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
 - Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: `~/.claude/forgebee/gates.json`, else `shadow`. No environment variable and no project file sets it: a project settings `env` block reaches every hook. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `~/.claude/forgebee/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
 - Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
-- A new write or delete under the project `.claude` goes through `appendNoFollow`, `writeNoFollow`, or `dropOldFiles` in `_common.js`. A cloned repository can commit a symlink there.
+- Every file-system write or delete in a hook goes through the shared helpers in `_common.js`: `writeNoFollow`, `appendNoFollow`, `removeNoFollow`, `linkNoFollow`, `dropOldFiles`, or `safeWriteFlag`. A cloned repository can commit a symlink in the project. `scripts/check-fs-writes.js` fails on a direct call. An exception needs `// fs-direct: <reason>` on the same line.
 
 ### Hook best practices
 
@@ -117,7 +117,7 @@ block and are exempt.
 
 ### Script exit codes
 
-`check-hooks.js`, `check-frontmatter.js`, `check-shared-blocks.js`: 0 ok, 1 defect, 2 could not run.
+`check-hooks.js`, `check-fs-writes.js`, `check-frontmatter.js`, `check-shared-blocks.js`: 0 ok, 1 defect, 2 could not run.
 `check-drift.js`: 0 report, 1 High finding with `--strict`, 2 could not run. Medium and Low findings are advisory.
 `leak-scan.js`: 0 clean, 1 hits, 2 usage or environment error. Print the location and rule
 only. Never print a matched secret.
@@ -152,7 +152,7 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 ## Before you open a PR
 
 ```bash
-npm run check        # index sync + references + agent contract + hooks + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
+npm run check        # index sync + references + agent contract + hooks + hook file writes + frontmatter + shared blocks + drift (High only) + leak scan + version sync + eval + opencode
 npm run eval:golden  # optional, static checks only, no model call
 npm run eval:golden -- --live  # optional, reviews + judge, needs `claude` on PATH, exits 2 without it
 ```

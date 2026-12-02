@@ -316,7 +316,16 @@ function cmdAdd(options) {
 
   const cleanTitle = safeTitle(title);
   const date = localDate();
-  const dir = path.join(projectDir, LEARNINGS_REL);
+  // A cloned repository can commit docs/learnings as a symlink. 'wx' below never follows a symlinked file.
+  // Real path as the root: the user may open the project through a symlinked folder name.
+  const realRoot = fs.realpathSync(projectDir);
+  const dir = path.join(realRoot, LEARNINGS_REL);
+  try {
+    require('../../../hooks/scripts/_common.js').assertNoSymlink(dir, realRoot);
+  } catch (e) {
+    console.error(`Error: learning not saved: ${e.message}`);
+    return 1;
+  }
   fs.mkdirSync(dir, { recursive: true });
   const content = renderLearning({
     title: cleanTitle, author: author(projectDir), date, standing: !!options.standing, touches, body: redactForPrompt(body),

@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, runGit, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, runGit, appendNoFollow, writeNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 // A Stop hook must never fail the session end. Learning capture is best-effort:
 // any unguarded I/O error (read-only mount, ENOSPC, root-owned dir) exits 0
@@ -24,11 +24,11 @@ if (inputData.stop_hook_active === true) {
   process.exit(0);
 }
 
-const LEARNINGS_DIR = path.join(PROJECT_DIR, '.claude/learnings');
+const CLAUDE_DIR = path.join(PROJECT_DIR, '.claude');
+const LEARNINGS_DIR = path.join(CLAUDE_DIR, 'learnings');
 const LEARNINGS_FILE = path.join(LEARNINGS_DIR, 'learnings.md');
 const INDEX_FILE = path.join(LEARNINGS_DIR, 'index.jsonl');
-
-fs.mkdirSync(LEARNINGS_DIR, { recursive: true });
+const WRITE = { root: CLAUDE_DIR, mode: 0o644 };
 
 const timestamp = new Date().toISOString();
 
@@ -131,10 +131,11 @@ if (pipelineContext) {
 }
 learningsEntry += '\n';
 
-if (fs.existsSync(LEARNINGS_FILE)) {
-  fs.appendFileSync(LEARNINGS_FILE, learningsEntry);
-} else {
-  fs.writeFileSync(LEARNINGS_FILE, learningsEntry);
+try {
+  appendNoFollow(LEARNINGS_FILE, learningsEntry, WRITE);
+} catch (e) {
+  hookFailed('self-improve', e);
+  process.exit(0);
 }
 
 // ── Append to structured index (JSONL for fast querying) ───────────────
@@ -148,7 +149,7 @@ const indexEntry = {
   pipeline: pipelineContext
 };
 
-fs.appendFileSync(INDEX_FILE, JSON.stringify(indexEntry) + '\n');
+appendNoFollow(INDEX_FILE, JSON.stringify(indexEntry) + '\n', WRITE);
 
 // Trim learnings file if it gets too long (keep last 200 lines + header)
 if (fs.existsSync(LEARNINGS_FILE)) {
@@ -163,7 +164,7 @@ if (fs.existsSync(LEARNINGS_FILE)) {
     trimmedContent += '*[Older entries archived — see index.jsonl for full history]*\n\n';
     trimmedContent += recent;
 
-    fs.writeFileSync(LEARNINGS_FILE, trimmedContent);
+    writeNoFollow(LEARNINGS_FILE, trimmedContent, WRITE);
   }
 }
 
@@ -174,7 +175,7 @@ if (fs.existsSync(INDEX_FILE)) {
 
   if (lines.length > 500) {
     const recentLines = lines.slice(-400);
-    fs.writeFileSync(INDEX_FILE, recentLines.join('\n') + '\n');
+    writeNoFollow(INDEX_FILE, recentLines.join('\n') + '\n', WRITE);
   }
 }
 
@@ -297,7 +298,7 @@ try {
         const entries = Object.values(pending)
           .map(e => JSON.stringify(e))
           .join('\n');
-        fs.writeFileSync(PENDING_FILE, entries + '\n');
+        writeNoFollow(PENDING_FILE, entries + '\n', WRITE);
       }
     }
   }

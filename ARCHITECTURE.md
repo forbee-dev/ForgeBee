@@ -54,12 +54,21 @@ No environment variable and no project file sets it: a project `.claude/settings
 `.claude/logs/gates.jsonl` and prints nothing. `forgebee/tools/gate-labels.js` labels rows
 (`list`, `label`, `stats`). `stats` shows `promote` when the D4 rule holds.
 
-**Symlink check.** A cloned repository can commit a symlink at `.claude` or below it. `assertNoSymlink` in `_common.js`
-refuses a path when `.claude` or a part below it is a symlink, or when its real path leaves `.claude`.
-`appendNoFollow` (hook, gate, audit, recall, correction, turn-outcome, and refused-text logs), `writeNoFollow` (the gate, status line, notification,
-correction, and digest files in `session-cache/`, and `rejected-instincts.json`), and `dropOldFiles` (old correction
-state) use it. `dropOldFiles` deletes only regular files whose name the hook writes. Older writers (`self-improve.js`,
-`session-save.js`, `checkpoint.js`, `skill-activator.js`, `task-sync.js`, `project-triage.js`) do not use it yet.
+**Symlink check.** A cloned repository can commit a symlink at `.claude`, below it, or anywhere in its tree.
+`assertNoSymlink` in `_common.js` refuses a path when its root or a part below the root is a symlink, or when its
+real path leaves the root. Every write and delete in `forgebee/hooks/scripts/` goes through a helper that uses it:
+`writeNoFollow` (temp file and rename), `appendNoFollow`, `removeNoFollow` (deletes one file; a symlink at the file
+is removed, not followed), `linkNoFollow` (the `sessions/latest.json` link; its target must be a file name in the same
+folder), and `dropOldFiles` (deletes only regular files whose name the hook writes, older than an age, and spares the
+newest N when asked: 20 sessions, seven-day done checkpoints, old correction state). `safeWriteFlag` (the learn flag
+and throttle files) refuses a symlink at any folder up to `/`. `initializeProjectDirs` skips a
+refused folder. `TASKS.md` uses the real project folder as its root. `compress-learnings.js`, `learning-cli.js add`
+(`docs/learnings`), and instinct auto-activation (`pending-instincts.jsonl`) use the same check. A hook logs a refusal
+once through `hookFailed` to `.claude/logs/hook-errors.jsonl` (when that folder is not refused too) and prints
+nothing to the model. `checkpoint.js` strips `/` and `..` from the pipeline name, which comes from stdin or
+`docs/pm/state.yaml`. `scripts/check-fs-writes.js` (in `npm run check`) fails on a direct write or delete in a hook
+script outside `_common.js`. User-scope writes under `~/.claude/forgebee-learning` use a project id that is a SHA-256
+prefix or a registry key, never a project-supplied string, and instinct ids pass `validateInstinctId`.
 
 **Parity caveat:** the Codex/Cursor/Gemini manifests re-point at the same
 `forgebee/` skills/agents/commands, but they have no hook runtime — so the hooks,
