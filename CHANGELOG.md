@@ -8,20 +8,26 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 
 ## [Unreleased]
 
-### Changed
+---
 
-- **CI** runs on Node 24 with `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0 pinned by SHA. Record the Node 24 CI change in the changelog. (`6515f4d`)
-- **Instinct CLI** keeps one import of `_common`. Move the inline `_common` requires to the top-level import.
+## [8.2.1] — 2026-12-02
 
-### Fixed
-
-- **Route view** of the audit trail. Mark a dispatch with no end row as unknown in the route view. A dispatch that the user denies at a permission prompt has no hook event, so a later end row could pair with it.
-- **Denied-call logger.** Read the documented denial reason in the denied-call logger. It read `denial_reason`, but the `PermissionDenied` event sends `reason`, so every row said "classifier denied".
-- **Memory filter** saves a limited use. Save a note that limits a weakening word with "only when", such as `--no-verify` only when the hook is broken. A bare use is still refused.
+**Theme: hooks refuse a symlink on read.**
 
 ### Security
 
-- **Reads through a symlink.** Refuse a symlink when a hook reads a file into context. A cloned repository could point a cache, session, task, correction, checkpoint, or learning file at a private file, and a hook would put its content into the model context or into a project file. Those reads now use the same check as the write helpers, exit 0, and log one row.
+- **Update from 8.2.0 or earlier.** Hooks in 8.2.0 and earlier could read a file outside the project into the model context or into a project file. This happened when a repository shipped a symlink in its `.claude` folder, or at another path that a hook reads. The hooks that read project files now refuse a symlink, in the same way as the write helpers. (`c408081`)
+
+### Changed
+
+- **Memory filter is looser than in 8.2.0.** It now saves a note in which "only when", "only if", or a similar limit restricts a weakening phrase. Example: `--no-verify` only when the hook is broken. A bare use is still refused. (`f0b44e3`)
+- **Route view of `/audit`** marks a dispatch as unknown when it has no end row after 2 hours. (`7704d48`)
+- **CI** runs the workflows on Node 24. `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0 are pinned by SHA. (`6515f4d`, `4471c66`)
+
+### Fixed
+
+- **Denied-call logger** reads the documented `reason` field. Before, it read `denial_reason`, so every row said "classifier denied". (`7fe1d70`)
+- **`instinct-cli.js`** uses the top-level `_common` import. The inline imports are gone. (`572770d`)
 
 ---
 
