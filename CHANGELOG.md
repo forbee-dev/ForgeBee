@@ -16,6 +16,7 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 ### Fixed
 
 - **Route view** of the audit trail. Mark a dispatch with no end row as unknown in the route view. A dispatch that the user denies at a permission prompt has no hook event, so a later end row could pair with it.
+- **Denied-call logger.** Read the documented denial reason in the denied-call logger. It read `denial_reason`, but the `PermissionDenied` event sends `reason`, so every row said "classifier denied".
 
 ---
 

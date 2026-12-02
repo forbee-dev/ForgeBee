@@ -123,6 +123,14 @@ try {
     assert.ok(text.includes('"session":"sess9"'), text);
   });
 
+  test('permission-denied-logger: keeps the documented reason and the tool use id', () => {
+    const p = newProject();
+    run(H('permission-denied-logger.js'), { session_id: 's1', tool_name: 'Agent', tool_use_id: 'toolu_x', reason: '[Destructive or Unwanted Actions]', tool_input: {} }, p);
+    const dir = path.join(p, '.claude/audit');
+    const row = JSON.parse(fs.readFileSync(path.join(dir, fs.readdirSync(dir)[0]), 'utf8').trim());
+    assert.deepStrictEqual([row.denial_reason, row.tool_use_id], ['[Destructive or Unwanted Actions]', 'toolu_x']);
+  });
+
   test('audit-trail: Agent dispatch logs model, effort, and caller', () => {
     const p = newProject();
     const ti = { subagent_type: 'forgebee:wordpress-frontend', description: 'Build card', prompt: 'x'.repeat(9000), model: 'sonnet', effort: 'medium', name: 'card' };
