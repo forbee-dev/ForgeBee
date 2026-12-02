@@ -1,6 +1,6 @@
 {
   "name": "forgebee",
-  "version": "8.2.0",
+  "version": "8.2.1",
   "description": "Full-stack agent framework — 39 slash commands, 46 specialist agents, 34 skills, 30 hooks. Karpathy principles on every code agent, adversarial debate triads, two-stage review, /investigate, /elicit (22 methods), checkpoint-preview, budget circuit breaker, continuous learning, Growth OS, /audit-self.",
   "author": {
     "name": "Forbee Dev",
