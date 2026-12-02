@@ -17,7 +17,8 @@ async function main() {
 
   const toolName = input.tool_name || 'unknown';
   const command = input.tool_input?.command || '';
-  const reason = input.denial_reason || 'classifier denied';
+  // The documented field is `reason`; `denial_reason` stays for older callers.
+  const reason = input.reason || input.denial_reason || 'classifier denied';
 
   // Log to audit trail via the existing audit-trail.js
   const auditPayload = JSON.stringify({

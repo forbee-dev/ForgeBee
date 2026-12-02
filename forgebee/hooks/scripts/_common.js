@@ -803,6 +803,35 @@ function assertNoSymlink(file, root = path.join(getProjectDir(), '.claude')) {
   return checkChain(file, root, false);
 }
 
+/**
+ * Reads a text file whose content can reach model context or a second file. A cloned repository can plant a
+ * symlink there that points at a private file, so the path gets the same check as a write.
+ * @param {string} file - absolute path under root
+ * @param {string} name - hook name, for the one log row on a refusal
+ * @param {string} [root] - defaults to <project>/.claude
+ * @returns {string|null} null when the file is absent, unreadable, or refused
+ */
+function readNoFollow(file, name, root = path.join(getProjectDir(), '.claude')) {
+  try {
+    return fs.readFileSync(assertNoSymlink(file, root), 'utf8');
+  } catch (e) {
+    if (!e || (e.code !== 'ENOENT' && e.code !== 'ENOTDIR')) hookFailed(name, e);
+    return null;
+  }
+}
+
+// The root is the real path: the user may open the project through a symlinked folder name, which is not an attack.
+function projectRoot() {
+  const dir = getProjectDir();
+  try { return fs.realpathSync(dir); } catch { return dir; }
+}
+
+/** Same as readNoFollow, for a path relative to the project folder, such as TASKS.md. */
+function readProjectNoFollow(rel, name) {
+  const root = projectRoot();
+  return readNoFollow(path.join(root, rel), name, root);
+}
+
 // leafLink: unlink and symlink act on a symlink at the leaf itself, so only its parents must be real.
 // Returns the normalized path. The caller must use it: the kernel follows a symlink before it applies
 // "..", so "<root>/link/../x" checks as "<root>/x" but opens a file outside root.
@@ -1025,6 +1054,9 @@ module.exports = {
   appendFile,
   ensureDir,
   assertNoSymlink,
+  readNoFollow,
+  readProjectNoFollow,
+  projectRoot,
   writeNoFollow,
   dropOldFiles,
   removeNoFollow,

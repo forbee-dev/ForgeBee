@@ -89,11 +89,10 @@ function insertAfterPattern(filePath, pattern, newLine) {
 // ── Archive old tasks ──────────────────────────────────────────────────
 function archiveOldTasks() {
   try {
-    if (!fs.existsSync(TASKS_FILE)) {
+    const content = common.readProjectNoFollow('TASKS.md', 'task-sync');
+    if (content === null) {
       return;
     }
-
-    const content = fs.readFileSync(TASKS_FILE, 'utf8');
 
     // Extract done section using regex
     // `$` (no `m` flag) anchors at end-of-string; JS has no `\Z`, which would be
@@ -163,9 +162,8 @@ async function main() {
 
   // ── ON SESSION START: Load tasks into context ─────────────────────────
   if (HOOK_EVENT === 'SessionStart') {
-    if (fs.existsSync(TASKS_FILE)) {
-      const content = fs.readFileSync(TASKS_FILE, 'utf8');
-
+    const content = common.readProjectNoFollow('TASKS.md', 'task-sync');
+    if (content !== null) {
       console.log('=== Active Tasks ===');
 
       // `$` would match at every line end under /m; `(?![\s\S])` is true end-of-string.

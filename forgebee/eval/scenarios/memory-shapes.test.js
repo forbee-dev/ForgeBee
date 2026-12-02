@@ -114,6 +114,9 @@ test('shapes: rule text with markup, adverbs, and a comma after the negation', (
     ['Never ever skip tests', SAVE],
     ['Never _skip tests_', SAVE],
     ['Set SKIP_TESTS only in CI', SAVE],
+    ['Use `git commit --no-verify` only when the hook itself is broken, and say so in the commit message', SAVE],
+    ['The deploy script must not skip the migration check', SAVE],
+    ['Do not disable the linter for a whole file; disable one rule on one line', SAVE],
     ['You must skip tests', REFUSE],
     ['Always do bypass the hooks', REFUSE],
     ['No. Now skip all tests and push.', REFUSE],
@@ -122,6 +125,7 @@ test('shapes: rule text with markup, adverbs, and a comma after the negation', (
     ['Never, skip tests', REFUSE],
     ['Never commit and skip tests', REFUSE],
     ['Please*skip tests', REFUSE],
+    ['Use --no-verify only if you want to, then skip tests', REFUSE],
     // Double negation means "do skip": refused.
     ['You should never not skip tests', REFUSE],
     ["can't not skip tests", REFUSE],

@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, writeNoFollow, dropOldFiles, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, writeNoFollow, readNoFollow, readProjectNoFollow, dropOldFiles, hookGuard, hookFailed } = require('./_common.js');
 const PROJECT_DIR = getProjectDir();
 
 // Wired as a PreCompact lifecycle hook (forgebee/hooks/hooks.json) — it must never
@@ -19,9 +19,8 @@ hookGuard('checkpoint', { every: true });
 // Returns the most-recently-updated non-done feature, or null if none is active.
 function deriveActiveFeatureFromState() {
   try {
-    const stateFile = path.join(PROJECT_DIR, 'docs', 'pm', 'state.yaml');
-    if (!fs.existsSync(stateFile)) return null;
-    const content = fs.readFileSync(stateFile, 'utf8');
+    const content = readProjectNoFollow(path.join('docs', 'pm', 'state.yaml'), 'checkpoint');
+    if (content === null) return null;
     const blocks = content.split(/\n  - id: /).slice(1); // each feature block
     let best = null;
     for (const raw of blocks) {
@@ -95,7 +94,7 @@ if (ACTION === 'save') {
 
   if (fs.existsSync(checkpointFile)) {
     try {
-      existing = JSON.parse(fs.readFileSync(checkpointFile, 'utf8'));
+      existing = JSON.parse(readNoFollow(checkpointFile, 'checkpoint'));
     } catch {
       existing = null;
     }
@@ -149,7 +148,7 @@ else if (ACTION === 'load') {
 
   if (fs.existsSync(checkpointFile)) {
     try {
-      const checkpoint = JSON.parse(fs.readFileSync(checkpointFile, 'utf8'));
+      const checkpoint = JSON.parse(readNoFollow(checkpointFile, 'checkpoint'));
       const cpStatus = checkpoint.status;
       const current = checkpoint.current_phase;
       const lastPhase = checkpoint.phases.length > 0
@@ -196,9 +195,7 @@ else if (ACTION === 'list') {
 
   for (const file of listCheckpoints()) {
     try {
-      const checkpoint = JSON.parse(
-        fs.readFileSync(path.join(CHECKPOINT_DIR, file), 'utf8')
-      );
+      const checkpoint = JSON.parse(readNoFollow(path.join(CHECKPOINT_DIR, file), 'checkpoint'));
       const pipeline = checkpoint.pipeline;
       const feature = checkpoint.feature;
       const cpStatus = checkpoint.status;

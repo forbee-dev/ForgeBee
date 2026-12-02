@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
-const { writeNoFollow, assertNoSymlink } = require('../../../hooks/scripts/_common.js');
+const { writeNoFollow, assertNoSymlink, redactForPrompt } = require('../../../hooks/scripts/_common.js');
 const {
   LEARNING_DIR, PROJECTS_DIR, REGISTRY_FILE,
   GLOBAL_PERSONAL_DIR, GLOBAL_INHERITED_DIR, GLOBAL_EVOLVED_DIR,
@@ -285,7 +285,6 @@ function printInstinctsByDomain(instincts) {
 
 function refuseSafely({ cli, entry, shapes, text }) {
   try {
-    const { redactForPrompt } = require('../../../hooks/scripts/_common.js');
     recordRefused({ projectDir: process.env.CLAUDE_PROJECT_DIR || process.cwd(), cli, entry, shapes, text, redact: redactForPrompt });
   } catch (e) {
     console.error(`Warning: could not record refused text: ${e.message}`);
@@ -1052,7 +1051,7 @@ function recordRejected(projectDir, id, reason) {
 // The reason is free text from the command line; it is stored, so redact and bound it.
 function redactReason(reason) {
   const text = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-  try { return require('../../../hooks/scripts/_common.js').redactForPrompt(text); } catch (e) { return ''; }
+  try { return redactForPrompt(text); } catch (e) { return ''; }
 }
 
 function isPendingEntry(entry) {
@@ -1299,14 +1298,6 @@ function checkProblem(body) {
 }
 
 function cmdAdd(options) {
-  let redactForPrompt;
-  try {
-    ({ redactForPrompt } = require('../../../hooks/scripts/_common.js'));
-  } catch (e) {
-    console.error('Error: redactor unavailable. Refusing to save unredacted text.');
-    return 1;
-  }
-
   const id = options.id;
   if (!validateInstinctId(id)) {
     console.error(`Invalid instinct ID: '${id}'.`);

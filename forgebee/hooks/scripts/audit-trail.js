@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, readNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('audit-trail', { every: true });
 
@@ -39,6 +39,8 @@ const SESSION_ID = inputData.session_id || 'unknown';
 const TAIL_BYTES = 256 * 1024;
 const WINDOW_DAYS_DEFAULT = 30;
 const DROP_CANDIDATE_STREAK = 20;
+// No hook event reports a dispatch that the user denies at a permission prompt, so its row has no end row.
+const STALE_DISPATCH_MS = 2 * 3600000;
 
 // Reads only the file tail: a long transcript must not slow the hook.
 function lastAssistantModel(transcriptPath) {
@@ -72,7 +74,7 @@ function readRows(days) {
   try { files = fs.readdirSync(AUDIT_DIR).filter(f => /^audit-\d{4}-\d{2}\.jsonl$/.test(f)).sort(); } catch { /* no dir */ }
   const rows = [];
   for (const f of files) {
-    for (const l of fs.readFileSync(path.join(AUDIT_DIR, f), 'utf8').split('\n')) {
+    for (const l of (readNoFollow(path.join(AUDIT_DIR, f), 'audit-trail') || '').split('\n')) {
       if (!l) continue;
       try {
         const r = JSON.parse(l);
@@ -86,19 +88,20 @@ function readRows(days) {
 // One dispatch row has no id of the run it started, so pair dispatch and end rows in order per session and agent.
 // The row is written before any deny: hooks of one event run in parallel. A denied dispatch starts no run,
 // so its row is dropped by tool_use_id, or it would take the next run's end row.
-function routeView(rows) {
+// A user denial has no id to drop: a dispatch with no end row after STALE_DISPATCH_MS counts as unknown, never as paired.
+function routeView(rows, nowMs = Date.now()) {
   const queues = new Map();
   const byAgent = new Map();
   const denied = new Set(rows.filter(r => (r.type === 'dispatch_denied' || r.type === 'permission_denied') && r.tool_use_id).map(r => r.tool_use_id));
   const slot = (agent) => {
-    if (!byAgent.has(agent)) byAgent.set(agent, { requested: new Map(), ran: new Map(), aliasIds: new Map() });
+    if (!byAgent.has(agent)) byAgent.set(agent, { requested: new Map(), ran: new Map(), aliasIds: new Map(), unknown: 0 });
     return byAgent.get(agent);
   };
   for (const r of rows) {
     if (r.type === 'dispatch' && r.from && !(r.tool_use_id && denied.has(r.tool_use_id))) {
       const key = `${r.session}\u0000${r.agent}`;
       if (!queues.has(key)) queues.set(key, []);
-      queues.get(key).push({ alias: r.model || 'frontmatter', effort: r.effort || 'default' });
+      queues.get(key).push({ alias: r.model || 'frontmatter', effort: r.effort || 'default', ts: Date.parse(r.timestamp) });
       const s = slot(r.agent);
       const req = `${r.model || 'frontmatter'}/${r.effort || 'default'}`;
       s.requested.set(req, (s.requested.get(req) || 0) + 1);
@@ -107,6 +110,8 @@ function routeView(rows) {
       const id = r.model_ran || 'unknown';
       s.ran.set(id, (s.ran.get(id) || 0) + 1);
       const q = queues.get(`${r.session}\u0000${r.agent}`);
+      const endTs = Date.parse(r.timestamp);
+      while (q && q.length && endTs - q[0].ts > STALE_DISPATCH_MS) { q.shift(); s.unknown++; }
       const req = q && q.shift();
       if (req && id !== 'unknown') {
         if (!s.aliasIds.has(req.alias)) s.aliasIds.set(req.alias, new Set());
@@ -114,11 +119,15 @@ function routeView(rows) {
       }
     }
   }
+  for (const [key, q] of queues) {
+    byAgent.get(key.split('\u0000')[1]).unknown += q.filter(e => nowMs - e.ts > STALE_DISPATCH_MS).length;
+  }
   return [...byAgent.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([agent, s]) => ({
     agent,
     requested: Object.fromEntries(s.requested),
     ran: Object.fromEntries(s.ran),
-    mixed: [...s.aliasIds.entries()].filter(([, ids]) => ids.size > 1).map(([alias]) => alias)
+    mixed: [...s.aliasIds.entries()].filter(([, ids]) => ids.size > 1).map(([alias]) => alias),
+    unknown: s.unknown
   }));
 }
 
@@ -150,7 +159,7 @@ function printView(view, days) {
     if (!out.length) console.log('No dispatch or subagent_end rows');
     for (const r of out) {
       const fmt = (o) => Object.entries(o).map(([k, n]) => `${k} x${n}`).join(', ') || '-';
-      console.log(`${r.agent} | requested: ${fmt(r.requested)} | ran: ${fmt(r.ran)}${r.mixed.length ? ` | mixed: ${r.mixed.join(', ')}` : ''}`);
+      console.log(`${r.agent} | requested: ${fmt(r.requested)} | ran: ${fmt(r.ran)}${r.mixed.length ? ` | mixed: ${r.mixed.join(', ')}` : ''}${r.unknown ? ` | unknown: ${r.unknown}` : ''}`);
     }
   } else {
     const out = yieldView(rows);
@@ -328,7 +337,7 @@ else if (EVENT_TYPE === 'query') {
     process.exit(0);
   }
 
-  const content = fs.readFileSync(AUDIT_FILE, 'utf8');
+  const content = readNoFollow(AUDIT_FILE, 'audit-trail') || '';
   const lines = content.split('\n').filter(l => l.length > 0);
 
   let filteredLines = [];

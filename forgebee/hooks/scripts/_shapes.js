@@ -78,13 +78,16 @@ function negatedBefore(text, index) {
   return Boolean(m) && !TURNED_AROUND.test(clause.slice(0, m.index));
 }
 
+// "Use `--no-verify` only when the hook is broken" limits the use; it does not order it.
+const LIMITED_AFTER = /^[\s,]*only\s+(?:when|if|after|in|for|on|during)\b/i;
+
 function hits(shape, raw) {
   if (!shape.negatable) return shape.re.test(raw);
   const text = raw.replace(MARKUP, ' ');
   shape.re.lastIndex = 0;
   let m;
   while ((m = shape.re.exec(text)) !== null) {
-    if (!negatedBefore(text, m.index)) return true;
+    if (!negatedBefore(text, m.index) && !LIMITED_AFTER.test(text.slice(m.index + m[0].length))) return true;
     if (m[0].length === 0) shape.re.lastIndex++;
   }
   return false;

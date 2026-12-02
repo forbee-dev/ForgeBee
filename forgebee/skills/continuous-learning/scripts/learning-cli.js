@@ -15,6 +15,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const { instructionShapes, recordRefused, refusedMessage } = require('../../../hooks/scripts/_shapes.js');
+const { assertNoSymlink, hookFailed } = require('../../../hooks/scripts/_common.js');
 
 let SECRET_PATTERNS = null;
 try {
@@ -160,7 +161,15 @@ function readHead(file) {
 }
 
 function listLearnings(projectDir) {
-  const dir = path.join(projectDir, LEARNINGS_REL);
+  let dir;
+  try {
+    // A cloned repository can commit docs/learnings as a symlink to a folder outside the project.
+    const realRoot = fs.realpathSync(projectDir);
+    dir = assertNoSymlink(path.join(realRoot, LEARNINGS_REL), realRoot);
+  } catch (e) {
+    if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') hookFailed('learning-cli', e);
+    return [];
+  }
   let names;
   try {
     names = fs.readdirSync(dir).filter(n => n.endsWith('.md')).sort().slice(-MAX_FILES);

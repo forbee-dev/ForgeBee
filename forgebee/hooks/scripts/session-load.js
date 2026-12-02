@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const {
   getProjectDir,
-  readFile,
+  readNoFollow,
   readStdinJsonSync,
   output,
   log,
@@ -88,6 +88,24 @@ function symlinkNotice(projectDir, source) {
   return '';
 }
 
+// session-save links latest.json to a file in the same folder. A link to anything else is refused.
+function readLatestSession(file) {
+  let target = file;
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) {
+      const link = fs.readlinkSync(file); // fs-direct: read-only, the target is checked below
+      if (!link || link !== path.basename(link) || link === '.' || link === '..') {
+        throw new Error(`refused: latest.json links to ${link}, not a file in its own folder`);
+      }
+      target = path.join(path.dirname(file), link);
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') hookFailed('session-load', e);
+    return null;
+  }
+  return readNoFollow(target, 'session-load');
+}
+
 // A plain-text context stays plain text, as before; only a notice needs the JSON form.
 function finish(context, notice) {
   if (notice) {
@@ -119,7 +137,7 @@ function main() {
     }
 
     // Read session data
-    const sessionContent = readFile(latestFile);
+    const sessionContent = readLatestSession(latestFile);
     if (!sessionContent) {
       finish('', notice);
     }
@@ -151,12 +169,10 @@ function main() {
     // Check learnings file
     const learningsFile = path.join(projectDir, '.claude', 'learnings', 'learnings.md');
     let recentLearnings = '';
-    if (fs.existsSync(learningsFile)) {
-      const learningsContent = readFile(learningsFile);
-      if (learningsContent) {
-        const lines = learningsContent.split('\n');
-        recentLearnings = lines.slice(Math.max(0, lines.length - 20)).join('\n');
-      }
+    const learningsContent = readNoFollow(learningsFile, 'session-load');
+    if (learningsContent) {
+      const lines = learningsContent.split('\n');
+      recentLearnings = lines.slice(Math.max(0, lines.length - 20)).join('\n');
     }
 
     // Output session context (stdout gets injected into Claude's context)
