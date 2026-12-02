@@ -11,6 +11,7 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 ### Changed
 
 - **CI** runs on Node 24 with `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0 pinned by SHA. Record the Node 24 CI change in the changelog. (`6515f4d`)
+- **Instinct CLI** keeps one import of `_common`. Move the inline `_common` requires to the top-level import.
 
 ---
 
