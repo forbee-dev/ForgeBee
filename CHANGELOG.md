@@ -39,7 +39,7 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 - **URL verifier** for research citations. It refuses loopback, private, and metadata addresses. (`6052262`, `79cd935`)
 - **`/refactor` simplify mode.** (`b4aa5d0`)
 - **Golden eval** twin cases, a typed judge, and a model canary. (`344e0b5`)
-- **Repo checks** for hooks, frontmatter, shared blocks, and file writes in hooks; a secret scan in CI; `scripts/release-record.js` (changelog coverage); a freshness manifest for rules and references. (`cf5f6e1`, `51ca8ee`, `8b94410`, `4cfdc93`, `b399ff7`)
+- **Repo checks** for hooks, frontmatter, shared blocks, and file writes in hooks; a secret scan in CI; `scripts/release-record.js` (changelog coverage); a freshness manifest for rules and references. (`cf5f6e1`, `51ca8ee`, `8b94410`, `51dbd6f`, `4cfdc93`, `b399ff7`)
 - **Status line script** that reads one cache file. (`11189a6`)
 - Promo video in the README; `promo/` is out of the version audit. (`f42f46d`, `74156dc`)
 
