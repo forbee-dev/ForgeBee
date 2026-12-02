@@ -172,6 +172,28 @@ test('route view drops a denied dispatch, so the next run pairs with its own req
   assert.deepStrictEqual([denied.tool_use_id, denied.agent], ['toolu_denied', agent]);
 });
 
+test('route view treats a user-denied dispatch as unknown, so it takes no later end row', () => {
+  const dir = tmp();
+  const agent = 'forgebee:backend-engineer';
+  const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const dispatchRow = (min, model) => ({ timestamp: ago(min), session: 's1', type: 'dispatch', agent, model, task: 'synthetic', tool_use_id: `toolu_${min}`, from: 'main' });
+  const endRow = (min, id) => ({ timestamp: ago(min), session: 's1', type: 'subagent_end', agent, model_ran: id });
+  // The first haiku row is the denial: no end row follows it.
+  const rows = [
+    dispatchRow(300, 'haiku'),
+    dispatchRow(30, 'sonnet'), endRow(29, 'claude-sonnet-5-5'),
+    dispatchRow(20, 'haiku'), endRow(19, 'claude-haiku-5'),
+    dispatchRow(10, 'haiku'), endRow(9, 'claude-haiku-5'),
+  ];
+  const audit = path.join(dir, '.claude', 'audit');
+  fs.mkdirSync(audit, { recursive: true });
+  const ym = new Date().toISOString().slice(0, 7);
+  fs.writeFileSync(path.join(audit, `audit-${ym}.jsonl`), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+  const out = run(dir, { event_type: 'query', view: 'route' }).stdout;
+  assert.ok(!out.includes('mixed'), out);
+  assert.ok(out.includes('unknown: 1'), out);
+});
+
 test('views with no rows print a plain message and exit 0', () => {
   const dir = tmp();
   for (const view of ['route', 'yield']) {
