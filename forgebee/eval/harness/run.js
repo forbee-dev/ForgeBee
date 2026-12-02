@@ -59,6 +59,11 @@ for (const file of scenarios) {
 
   // Create temp dir for this scenario
   const scenarioTmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'forgebee-eval-'));
+  // A scenario that forgets its own HOME or project still cannot write to the real ones.
+  const home = path.join(scenarioTmpdir, 'home');
+  const project = path.join(scenarioTmpdir, 'project');
+  fs.mkdirSync(home);
+  fs.mkdirSync(project);
 
   // Run the scenario
   let scenarioExit = 0;
@@ -67,7 +72,7 @@ for (const file of scenarios) {
   try {
     scenarioOutput = execSync(`node "${path.join(SCENARIOS_DIR, file)}"`, {
       encoding: 'utf8',
-      env: { ...process.env, FORGEBEE_ROOT, TMPDIR: scenarioTmpdir },
+      env: { ...process.env, FORGEBEE_ROOT, TMPDIR: scenarioTmpdir, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: project },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
   } catch (e) {

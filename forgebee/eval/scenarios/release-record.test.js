@@ -147,6 +147,19 @@ test('merge commits are skipped', () => {
   assert.strictEqual(check(r).code, 0);
 });
 
+test('a tag named like a git option exits 2 and writes no file', () => {
+  const r = newRepo();
+  r.commit('a.txt', 'feat: base');
+  r.changelog('- base');
+  const out = path.join(r.dir, 'pwned');
+  // `git tag` refuses a leading dash; a fetched ref or update-ref does not.
+  r.git('update-ref', `refs/tags/--output=${out}`, 'HEAD');
+  const res = check(r);
+  assert.strictEqual(res.code, 2, res.out);
+  assert.ok(res.out.includes('unsafe tag name'), res.out);
+  assert.deepStrictEqual(fs.readdirSync(r.dir).filter((f) => f.startsWith('pwned')), []);
+});
+
 test('missing changelog exits 2', () => {
   const r = newRepo();
   r.commit('a.txt', 'feat: base');

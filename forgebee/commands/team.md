@@ -111,6 +111,8 @@ Test policy (every implementer handoff):
 | `NEEDS_CONTEXT` | Re-dispatch with the missing context |
 | No parseable status | Treat as `BLOCKED`: show the output tail, re-dispatch once, then escalate |
 
+Exception: the verifier and the blind acceptance check. Re-dispatch them with their original brief only: no blocker text, failure output, or `git diff --stat`. Extra context makes them check the builder's story, not the result.
+
 Reject a `DONE` with no evidence (test, lint, or build output; the verify line of each criterion).
 
 **3+ agents:** after each agent completes, record workstream + status + changed files in `docs/pm/state.yaml` (one entry per workstream in the feature's `stories` list; or `.claude/team-progress.json` when the project has no PM state), so a fresh session can skip completed workstreams.

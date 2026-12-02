@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
-const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, redactForPrompt, hookGuard } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, output, safeWriteFlag, writeNoFollow, redactForPrompt, hookGuard } = require('./_common.js');
 const { instructionShapes } = require('./_shapes.js');
 
 hookGuard('learn-digest', { every: true });
@@ -213,7 +213,7 @@ function main() {
   let previous = '';
   try { previous = fs.readFileSync(receipt, 'utf8').trim(); } catch { /* no receipt yet */ }
   if (input.source === 'resume' && previous === hash) return;
-  safeWriteFlag(receipt, hash);
+  try { writeNoFollow(receipt, hash, { root: path.join(projectDir, '.claude') }); } catch { /* no receipt: the next resume repeats the digest */ }
   output({
     hookSpecificOutput: {
       hookEventName: 'SessionStart',

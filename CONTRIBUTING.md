@@ -87,8 +87,9 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 - Every hook script calls `hookGuard(name, opts)` at the top. Use `failClosed: true` only for a hook that must never pass unchecked
 - Register every hook in `forgebee/hooks/hooks.json`. `scripts/check-hooks.js` fails on an unregistered script
 - Files named `_*.js` are libraries, not hooks. They need no registration and no `hookGuard`
-- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: env `FORGEBEE_GATE_<NAME>`, else `~/.claude/forgebee/gates.json`, else `shadow`. A project `.claude/gates.json` is ignored. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `~/.claude/forgebee/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
+- Shadow gates: a new blocking gate ships in shadow mode. It logs would-block rows to `.claude/logs/gates.jsonl` and prints nothing. Mode: `~/.claude/forgebee/gates.json`, else `shadow`. No environment variable and no project file sets it: a project settings `env` block reaches every hook. Promote per D4 (≥20 labeled would-blocks, ≥90 % right) with `gate-labels.js stats`; only the owner flips `~/.claude/forgebee/gates.json`. A Stop block only for an evidence gap, never for a cosmetic rule.
 - Hook logs: `hookFailed(name, err)` for swallowed errors; `.claude/logs/hook-*.jsonl`
+- A new write or delete under the project `.claude` goes through `appendNoFollow`, `writeNoFollow`, or `dropOldFiles` in `_common.js`. A cloned repository can commit a symlink there.
 
 ### Hook best practices
 

@@ -3,7 +3,7 @@
  * release-record.js — check that CHANGELOG.md records every commit since the last tag.
  * Usage: node scripts/release-record.js [check] [<version>] [--root <dir>]
  * The version defaults to "Unreleased". Exit 0 = all covered, 1 = uncovered commits,
- * 2 = could not read history or CHANGELOG.md.
+ * 2 = could not read history or CHANGELOG.md, or the last tag is not a plain version name.
  * A commit is covered when the changelog section holds its 7-char SHA or its subject
  * without the type prefix. A commit ships nothing only when its file list says so.
  */
@@ -14,6 +14,8 @@ const { execFileSync } = require('child_process');
 
 const SEP = '\x1e';
 const FIELD = '\x1f';
+// A tag comes from the repository: a name like `--output=<file>` would be a git option.
+const SAFE_TAG = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 
 function git(root, args) {
   return execFileSync('git', ['-C', root, '-c', 'core.quotepath=off', ...args], {
@@ -24,18 +26,21 @@ function git(root, args) {
 }
 
 function lastTag(root) {
+  let tag;
   try {
-    return git(root, ['describe', '--tags', '--abbrev=0', 'HEAD']).trim();
+    tag = git(root, ['describe', '--tags', '--abbrev=0', '--end-of-options', 'HEAD']).trim();
   } catch {
     git(root, ['rev-parse', '--verify', 'HEAD']); // throws when history is unreadable
     return null;
   }
+  if (!SAFE_TAG.test(tag)) throw new Error(`unsafe tag name ${JSON.stringify(tag.slice(0, 80))}`);
+  return tag;
 }
 
 function listCommits(root) {
   const tag = lastTag(root);
   const range = tag ? [`${tag}..HEAD`] : ['HEAD'];
-  const out = git(root, ['log', ...range, '--no-merges', '--name-only', `--format=${SEP}%H${FIELD}%s`]);
+  const out = git(root, ['log', '--no-merges', '--name-only', `--format=${SEP}%H${FIELD}%s`, '--end-of-options', ...range]);
   return out.split(SEP).filter(Boolean).map((rec) => {
     const [head, ...rest] = rec.split('\n');
     const [sha, subject] = head.split(FIELD);

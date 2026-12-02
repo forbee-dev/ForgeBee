@@ -19,7 +19,7 @@ npm run eval:golden -- --canary --update-fingerprint    # accept a changed finge
 Model calls happen **only** with `--live` or `--canary`. Without a flag, the runner
 checks `tasks.json` and the twin rules and makes no model call and no network
 call. It is not part of `npm run check`, `npm run eval`, or CI. With a flag but no
-`claude` on PATH, it prints `SKIP` and exits 0.
+`claude` on PATH, it prints `SKIP` and exits 2.
 
 | Env | Default | Use |
 |---|---|---|
@@ -29,9 +29,9 @@ call. It is not part of `npm run check`, `npm run eval`, or CI. With a flag but 
 
 | Exit | Meaning |
 |---|---|
-| 0 | all pairs `PASS`, or canary `NEW`/`MATCH`, or `SKIP` |
+| 0 | all pairs `PASS`, or canary `NEW`/`MATCH` |
 | 1 | a `FAIL`, a canary `DRIFT`, or an invalid `tasks.json` |
-| 2 | `ERROR (unavailable)`: no usable review or judge answer |
+| 2 | `SKIP` (no `claude` on PATH), or `ERROR (unavailable)`: no usable review or judge answer |
 
 ## How it works
 
@@ -44,7 +44,7 @@ Each task is a **twin pair**: `fixtures/<name>.<ext>` (planted defect) and
    `twinVerdict` (`pass`, zero Critical/High).
 3. `judge.js` asks one `claude` call the task's `questions`. The review output
    goes in `<review_output>` tags as data. The judge has no tools
-   (`--safe-mode --tools '' --max-turns 1`). It replies `[{q, p}]`, `p` = chance
+   (`--safe-mode --tools ''`). It replies `[{q, p}]`, `p` = chance
    of yes. A `yes` question passes at `p ≥ 0.7`, a `no` question at `p ≤ 0.3`.
 4. A pair passes when both cases pass and the deciding questions get different
    answers.

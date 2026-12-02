@@ -121,6 +121,8 @@ Test policy (every implementer handoff):
 | `NEEDS_CONTEXT` | Re-dispatch with the missing context |
 | No parseable status | Treat as `BLOCKED`: show the output tail, re-dispatch once, then escalate |
 
+Exception: the verifier and the blind acceptance check. Re-dispatch them with their original brief only: no blocker text, failure output, or `git diff --stat`. Extra context makes them check the builder's story, not the result.
+
 Reject a `DONE` with no evidence (the verify line of each criterion; test, lint, or build output).
 
 ### Review loop — until clean, max 3 rounds
@@ -149,6 +151,8 @@ Dispatch `forgebee:verification-enforcer` on the final tree with the acceptance 
 - `PARTIALLY VERIFIED` with only `DEFERRED` rows open → Blind acceptance. List the deferred rows at the Checkpoint.
 - `NOT VERIFIED`, or another open row → back to Execute with the gap list. The Review loop runs again on the new change.
 
+**Max 3 Verify rounds.** The third result that goes back to Execute stops the loop. Do not dispatch another fix. Show the user the open rows per round and the cause the evidence supports. Wait for the decision.
+
 ### Blind acceptance
 
 Runs when a runnable surface exists: URL, page, or CLI. No surface (a data-model or library change) → skip it and say so at the Checkpoint. Dispatch a fresh `forgebee:verification-enforcer` with the brief from `## Blind acceptance` in `${CLAUDE_PLUGIN_ROOT}/agents/verification-enforcer.md`. Never pass the requirements, the ADR, the plan, or the criteria.
@@ -167,7 +171,7 @@ The human gate comes last, after the machine gates, so the user reviews code tha
 
 ### Deliver
 
-Dispatch `forgebee:delivery-agent` with: the changed files, the Verification Report in full, the Judge's rulings (Critical), the requirements and ADR paths, and the project conventions.
+Dispatch `forgebee:delivery-agent` with: the changed files, the Verification Report in full, the accepted `DEFERRED` rows from Verify and Blind acceptance (each with its watcher and cap), the Judge's rulings (Critical), the requirements and ADR paths, and the project conventions.
 
 **Output required:** changelog, documentation updates, deployment readiness checklist. Present the delivery package as the final output.
 

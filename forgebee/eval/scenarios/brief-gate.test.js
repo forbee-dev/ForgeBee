@@ -36,9 +36,13 @@ function tmp() {
 // A temp HOME: the hook must never read or write the user's real ~/.claude.
 const HOME = tmp();
 
+// The owner's ~/.claude/forgebee/gates.json is the only switch.
+const ENFORCE_HOME = tmp();
+fs.mkdirSync(path.join(ENFORCE_HOME, '.claude', 'forgebee'), { recursive: true });
+fs.writeFileSync(path.join(ENFORCE_HOME, '.claude', 'forgebee', 'gates.json'), JSON.stringify({ brief: 'enforce' }));
+
 function run(dir, toolInput, { tool = 'Agent', env = {} } = {}) {
   const e = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...env };
-  for (const k of Object.keys(e)) if (k.startsWith('FORGEBEE_GATE_') && !(k in env)) delete e[k];
   return spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: tool, tool_input: toolInput }),
     env: e,
@@ -117,7 +121,7 @@ test('gate row holds no prompt text', () => {
 
 test('enforce prints a PreToolUse deny with the fix', () => {
   const dir = tmp();
-  const r = run(dir, { model: 'sonnet', prompt: VAGUE }, { env: { FORGEBEE_GATE_BRIEF: 'enforce' } });
+  const r = run(dir, { model: 'sonnet', prompt: VAGUE }, { env: { HOME: ENFORCE_HOME } });
   assert.strictEqual(r.status, 0);
   const out = JSON.parse(r.stdout).hookSpecificOutput;
   assert.strictEqual(out.hookEventName, 'PreToolUse');
@@ -127,13 +131,13 @@ test('enforce prints a PreToolUse deny with the fix', () => {
 
 test('enforce with a good brief → no output', () => {
   const dir = tmp();
-  const r = run(dir, { model: 'sonnet', prompt: 'Edit src/a.js.' }, { env: { FORGEBEE_GATE_BRIEF: 'enforce' } });
+  const r = run(dir, { model: 'sonnet', prompt: 'Edit src/a.js.' }, { env: { HOME: ENFORCE_HOME } });
   assert.strictEqual(r.stdout, '');
 });
 
 test('enforce deny writes a dispatch_denied audit row with the tool_use_id', () => {
   const dir = tmp();
-  const e = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', FORGEBEE_GATE_BRIEF: 'enforce' };
+  const e = { ...process.env, HOME: ENFORCE_HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0' };
   spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's1', tool_use_id: 'toolu_x', tool_name: 'Agent', tool_input: { subagent_type: 'forgebee:backend-engineer', model: 'sonnet', prompt: VAGUE } }),
     env: e,
@@ -159,6 +163,28 @@ test('a long word with no space or slash stays fast', () => {
   }
   assert.ok(Date.now() - t0 < 10000, `took ${Date.now() - t0} ms`);
   assert.strictEqual(rows(dir).filter(r => r.block).length, 2);
+});
+
+test('many long words with slashes stay fast; the scan stops at 64 KB', () => {
+  const dir = tmp();
+  // About 200 KB. The old regex took about 20 ms per word here: over 8 s, past the 5 s hook timeout.
+  const prompt = `${'/.'.repeat(256)} `.repeat(400);
+  const t0 = Date.now();
+  assert.strictEqual(run(dir, { model: 'sonnet', prompt }).status, 0);
+  assert.ok(Date.now() - t0 < 3000, `took ${Date.now() - t0} ms`);
+  run(dir, { model: 'sonnet', prompt: `${'word '.repeat(14000)} src/a.js` });
+  assert.deepStrictEqual(rows(dir).map(r => r.block), [true, true]);
+});
+
+test('path shapes: dir/name.ext and name.ext:line pass; bare words do not', () => {
+  const dir = tmp();
+  for (const prompt of ['Edit src/a.js now', 'see app.test.ts:42 first', 'fix ./lib/x.php', 'see a-b.c:7,']) {
+    run(dir, { model: 'sonnet', prompt });
+  }
+  for (const prompt of ['tidy the /thing up', 'version 1.2 is out', 'a/b without a dot', 'x.y:12z']) {
+    run(dir, { model: 'sonnet', prompt });
+  }
+  assert.deepStrictEqual(rows(dir).map(r => r.block), [false, false, false, false, true, true, true, true]);
 });
 
 test('a symlink at gates.jsonl is refused: its target gets no row', () => {

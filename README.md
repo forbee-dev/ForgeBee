@@ -433,7 +433,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
-`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them with `FORGEBEE_GATE_DONE` / `FORGEBEE_GATE_BRIEF` or in `~/.claude/forgebee/gates.json`. A project `.claude/gates.json` is ignored, so a cloned repository cannot turn a gate on. Log writers refuse to write through a symlink inside the project `.claude` folder.
+`done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. The hook, gate, audit, recall, correction, and refused-text logs and the session-cache files of the gates, the status line, notifications, and correction capture refuse to write or delete through a symlink at the project `.claude` folder or below it.
 
 **Safety**
 
@@ -485,7 +485,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | `learn-auto` | `Stop` | Once per session, asks Claude to save what it learned |
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
-| `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds word hashes only and drops files older than 3 days |
+| `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds unsalted word hashes (a dictionary reverses them) and drops files older than 3 days |
 
 ### Status line (optional)
 

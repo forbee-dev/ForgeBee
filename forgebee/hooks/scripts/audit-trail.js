@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, hookGuard } = require('./_common.js');
+const { getProjectDir, initializeProjectDirs, readStdinJsonSync, redactForPrompt, appendNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('audit-trail', { every: true });
 
@@ -25,7 +25,6 @@ if (!inputData) {
 }
 
 const AUDIT_DIR = path.join(PROJECT_DIR, '.claude/audit');
-fs.mkdirSync(AUDIT_DIR, { recursive: true });
 
 // Rotate audit files monthly
 const now = new Date();
@@ -401,7 +400,11 @@ else if (EVENT_TYPE === 'query') {
 
 // Write audit entry if not a query
 if (auditEntry) {
-  fs.appendFileSync(AUDIT_FILE, JSON.stringify(auditEntry) + '\n');
+  try {
+    appendNoFollow(AUDIT_FILE, JSON.stringify(auditEntry) + '\n');
+  } catch (e) {
+    hookFailed('audit-trail', e);
+  }
   process.exit(0);
 }
 

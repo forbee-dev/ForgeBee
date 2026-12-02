@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getProjectDir, readStdinJsonSync, safeWriteFlag, appendNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, writeNoFollow, dropOldFiles, appendNoFollow, redactForPrompt, hookGuard, hookFailed } = require('./_common.js');
 const { isMachineText, typedText, signals, wordKeys } = require('./_signals.js');
 
 hookGuard('correction-capture');
@@ -20,25 +20,12 @@ const MAX_PREV_CHARS = 2000;
 const MAX_DOING = 3;
 const OBS_TAIL_BYTES = 256 * 1024;
 const STATE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+// The names this hook writes: a sanitized session id plus .json. Nothing else in the folder is deleted.
+const STATE_NAME = /^[A-Za-z0-9._-]{1,128}\.json$/;
 const OUTCOME = { correction: 'corrected', frustration: 'corrected', 're-ask': 're-asked' };
 
 function appendRotated(file, row, projectDir) {
   appendNoFollow(file, `${JSON.stringify(row)}\n`, { root: path.join(projectDir, '.claude'), maxBytes: MAX_FILE_BYTES, mode: 0o600 });
-}
-
-// Runs on the first prompt of a session only, so a long session pays nothing.
-function dropOldStates(dir) {
-  const cutoff = Date.now() - STATE_MAX_AGE_MS;
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch { return; }
-  for (const name of names) {
-    if (!name.endsWith('.json')) continue;
-    const file = path.join(dir, name);
-    try {
-      const st = fs.lstatSync(file);
-      if (st.mtimeMs < cutoff) fs.unlinkSync(file);
-    } catch { /* gone or locked: try again next session */ }
-  }
 }
 
 function tail(file) {
@@ -118,9 +105,16 @@ function main() {
       doing: recentTools(input, projectDir), turn,
     }, projectDir);
   }
-  if (!prev) dropOldStates(path.dirname(stateFile));
-  const saved = safeWriteFlag(stateFile, JSON.stringify({ turn, keys: wordKeys(words.slice(0, MAX_PREV_CHARS)) }));
-  if (!saved.ok) hookFailed('correction-capture', saved.error);
+  const root = path.join(projectDir, '.claude');
+  // The first prompt of a session only, so a long session pays nothing.
+  if (!prev) {
+    try { dropOldFiles(path.dirname(stateFile), STATE_NAME, STATE_MAX_AGE_MS, root); } catch (err) { hookFailed('correction-capture', err); }
+  }
+  try {
+    writeNoFollow(stateFile, JSON.stringify({ turn, keys: wordKeys(words.slice(0, MAX_PREV_CHARS)) }), { root });
+  } catch (err) {
+    hookFailed('correction-capture', err);
+  }
 }
 
 try { main(); } catch (err) { hookFailed('correction-capture', err); }

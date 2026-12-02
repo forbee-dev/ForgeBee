@@ -14,6 +14,7 @@ const {
   log,
   hookGuard,
   hookFailed,
+  writeNoFollow,
 } = require('./_common.js');
 
 hookGuard('session-load', { every: true });
@@ -68,12 +69,8 @@ function writeStatuslineCache(projectDir) {
     gateUnlabeled: count(() => countUnlabeledGateRows(logDir)),
     ts: new Date().toISOString(),
   };
-  const dir = path.join(projectDir, '.claude', 'session-cache');
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, 'statusline.json');
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(cache));
-  fs.renameSync(tmp, file);
+  writeNoFollow(path.join(projectDir, '.claude', 'session-cache', 'statusline.json'), JSON.stringify(cache),
+    { root: path.join(projectDir, '.claude'), mode: 0o644 });
 }
 
 function main() {

@@ -16,10 +16,18 @@ hookGuard('brief-gate');
 const GATE = 'brief';
 const BELOW_DESIGN = new Set(['haiku', 'sonnet']);
 const ACCEPTANCE = /\b(acceptance|criteria|done when|verify|must|expected)\b/i;
-const FILE_PATH = /\S+\/\S+\.\w+|\b[\w.-]+\.\w+:\d+\b/;
-// FILE_PATH never spans a space, so it runs per word. A word is capped: on one long word it backtracks.
-const MAX_WORD = 512;
+// A brief longer than this has room for criteria near its start; the cap bounds the hook time.
+const MAX_SCAN = 64 * 1024;
+const LINE_REF = /[\w-]\.\w+:\d+(?!\w)/;
 const DENY = 'A brief below design tier needs acceptance criteria or file paths. Add them, or raise the tier.';
+
+// `dir/name.ext` or `name.ext:12`. Linear on purpose: a backtracking regex took about 20 ms
+// on one 512-character word, so an 85 KB brief passed the 5 s hook timeout and skipped the gate.
+function isPath(word) {
+  const slash = word.indexOf('/', 1);
+  if (slash !== -1 && /\.\w/.test(word.slice(slash + 2))) return true;
+  return LINE_REF.test(word);
+}
 
 function main() {
   const input = readStdinJsonSync() || {};
@@ -30,8 +38,9 @@ function main() {
   const model = typeof ti.model === 'string' ? ti.model.trim().toLowerCase() : '';
   if (!BELOW_DESIGN.has(model)) return;
   const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
-  const signal = ACCEPTANCE.exec(prompt);
-  const hasPath = prompt.split(/\s+/).some(w => FILE_PATH.test(w.slice(0, MAX_WORD)));
+  const scanned = prompt.slice(0, MAX_SCAN);
+  const signal = ACCEPTANCE.exec(scanned);
+  const hasPath = scanned.split(/\s+/).some(isPath);
   const wouldBlock = !signal && !hasPath;
   // Pass rows too: the matched signal and length let a labeler see a brief padded only to pass.
   const block = record(GATE, {

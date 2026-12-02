@@ -842,25 +842,93 @@ const HOOK_SLOW_MS = 100;
 const HOOK_SAMPLE_RATE = 0.1;
 let hookErrorWritten = false;
 
+const isUnder = (root, p) => {
+  const rel = path.relative(root, p);
+  return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel);
+};
+
 /**
- * Appends text to a file under `root`. A cloned repository can commit a symlink at a log path;
- * the user's words must not reach its target. Folders above `root` are not checked: macOS
- * puts the temp folder behind the /var symlink.
+ * The one path check for every write and delete under the project `.claude` folder. A cloned
+ * repository can commit a symlink at `.claude` or at any folder or file below it, and a write or
+ * delete through it acts on the user's files outside the project. Folders above `root` are not
+ * checked: macOS puts the temp folder behind the /var symlink.
+ * @param {string} file - absolute path under root
+ * @param {string} [root] - defaults to <project>/.claude
+ * @returns {void} throws when root or a part below it is a symlink, or the real path leaves root
+ */
+function assertNoSymlink(file, root = path.join(getProjectDir(), '.claude')) {
+  if (!isUnder(root, file)) throw new Error(`refused: ${file} is not under ${root}`);
+  let cursor = root;
+  let deepest = null;
+  for (const part of ['', ...path.relative(root, file).split(path.sep)]) {
+    cursor = path.join(cursor, part);
+    let st;
+    try { st = fs.lstatSync(cursor); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
+    if (st.isSymbolicLink()) throw new Error(`refused: symlink at ${cursor}`);
+    deepest = cursor;
+  }
+  if (deepest && deepest !== root && !isUnder(fs.realpathSync(root), fs.realpathSync(deepest))) {
+    throw new Error(`refused: ${deepest} resolves outside ${root}`);
+  }
+}
+
+/**
+ * Replaces a file under `root` through a temp file and a rename: a reader never sees half a file,
+ * and the rename replaces a symlink at `file` instead of writing to its target.
+ * @param {string} file - absolute path under root
+ * @param {string} text - new content
+ * @param {{root?: string, mode?: number}} [opts] - root defaults to <project>/.claude
+ * @returns {void} throws when it refuses or cannot write
+ */
+function writeNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'), mode = 0o600 } = {}) {
+  assertNoSymlink(file, root);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`;
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(tmp, flags, mode);
+  try { fs.writeSync(fd, text); } finally { fs.closeSync(fd); }
+  try {
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch { /* already gone */ }
+    throw e;
+  }
+}
+
+/**
+ * Deletes the regular files in `dir` whose name matches `name` and that are older than `maxAgeMs`.
+ * A symlinked entry is skipped, never followed.
+ * @param {string} dir - absolute folder under root
+ * @param {RegExp} name - full-name pattern of the files the caller writes
+ * @param {number} maxAgeMs - minimum age to delete
+ * @param {string} [root] - defaults to <project>/.claude
+ * @returns {void} throws when it refuses the folder
+ */
+function dropOldFiles(dir, name, maxAgeMs, root = path.join(getProjectDir(), '.claude')) {
+  assertNoSymlink(dir, root);
+  const cutoff = Date.now() - maxAgeMs;
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { return; }
+  for (const n of names) {
+    if (!name.test(n)) continue;
+    const file = path.join(dir, n);
+    try {
+      const st = fs.lstatSync(file);
+      if (st.isFile() && st.mtimeMs < cutoff) fs.unlinkSync(file);
+    } catch { /* gone or locked: try again next time */ }
+  }
+}
+
+/**
+ * Appends text to a file under `root`. The user's words must not reach the target of a planted
+ * symlink (see assertNoSymlink).
  * @param {string} file - absolute path under root
  * @param {string} text - text to append
  * @param {{root?: string, maxBytes?: number, mode?: number}} [opts] - root defaults to <project>/.claude; maxBytes rotates to <file>.1
  * @returns {void} throws when it refuses or cannot write
  */
 function appendNoFollow(file, text, { root = path.join(getProjectDir(), '.claude'), maxBytes = 0, mode = 0o644 } = {}) {
-  const rel = path.relative(root, file);
-  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`refused: ${file} is not under ${root}`);
-  let cursor = root;
-  for (const part of ['', ...rel.split(path.sep)]) {
-    cursor = path.join(cursor, part);
-    let st;
-    try { st = fs.lstatSync(cursor); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
-    if (st.isSymbolicLink()) throw new Error(`refused: symlink at ${cursor}`);
-  }
+  assertNoSymlink(file, root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (maxBytes) {
     let size = 0;
@@ -952,6 +1020,9 @@ module.exports = {
   appendFile,
   ensureDir,
   safeWriteFlag,
+  assertNoSymlink,
+  writeNoFollow,
+  dropOldFiles,
   appendNoFollow,
   validateHookFields,
   redactForPrompt,

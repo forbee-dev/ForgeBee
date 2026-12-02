@@ -288,7 +288,8 @@ test('runner: --live passes planted and twin cases with a sane fake', () => {
   const judgeCalls = calls(log).filter((l) => l.startsWith('judge '));
   assert.strictEqual(judgeCalls.length, 6);
   const args = JSON.parse(judgeCalls[0].slice(6));
-  for (const flag of ['-p', '--safe-mode', '--max-turns', '--no-session-persistence']) assert.ok(args.includes(flag), flag);
+  for (const flag of ['-p', '--safe-mode', '--no-session-persistence']) assert.ok(args.includes(flag), flag);
+  assert.ok(!args.includes('--max-turns'), '--max-turns is not a claude flag');
   assert.strictEqual(args[args.indexOf('--tools') + 1], '');
 });
 

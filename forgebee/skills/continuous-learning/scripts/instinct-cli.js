@@ -1038,8 +1038,13 @@ function readRejected(projectDir) {
 function recordRejected(projectDir, id, reason) {
   if (readRejected(projectDir).includes(id)) return;
   const entry = { id, reason: redactReason(reason), date: new Date().toISOString().slice(0, 10) };
-  ensureDir(path.dirname(rejectedFile(projectDir)));
-  fs.writeFileSync(rejectedFile(projectDir), JSON.stringify([...readRejectedEntries(projectDir), entry], null, 2) + '\n');
+  const { writeNoFollow } = require('../../../hooks/scripts/_common.js');
+  try {
+    writeNoFollow(rejectedFile(projectDir), JSON.stringify([...readRejectedEntries(projectDir), entry], null, 2) + '\n',
+      { root: path.join(projectDir, '.claude'), mode: 0o644 });
+  } catch (e) {
+    console.error(`Rejected list not saved: ${e.message}`);
+  }
 }
 
 // The reason is free text from the command line; it is stored, so redact and bound it.

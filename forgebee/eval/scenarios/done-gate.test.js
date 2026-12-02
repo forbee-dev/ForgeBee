@@ -39,10 +39,18 @@ function tmp() {
 const HOME = tmp();
 
 function cleanEnv(dir, extra = {}) {
-  const env = { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...extra };
-  for (const k of Object.keys(env)) if (k.startsWith('FORGEBEE_GATE_') && !(k in extra)) delete env[k];
-  return env;
+  return { ...process.env, HOME, CLAUDE_PROJECT_DIR: dir, FORGEBEE_HOOK_LOG: '0', ...extra };
 }
+
+function userGates(content) {
+  const home = tmp();
+  fs.mkdirSync(path.join(home, '.claude', 'forgebee'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'forgebee', 'gates.json'), content);
+  return home;
+}
+
+// The owner's ~/.claude/forgebee/gates.json is the only switch.
+const ENFORCE = { HOME: userGates(JSON.stringify({ done: 'enforce' })) };
 
 function run(dir, input, extraEnv) {
   return spawnSync(process.execPath, [HOOK], { input: JSON.stringify(input), env: cleanEnv(dir, extraEnv), encoding: 'utf8' });
@@ -213,7 +221,7 @@ test('SubagentHandback report with BLOCKED → pass', () => {
 
 test('stop_hook_active → pass, even in enforce mode', () => {
   const dir = tmp();
-  assertPass(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, { stop_hook_active: true }, { FORGEBEE_GATE_DONE: 'enforce' }));
+  assertPass(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, { stop_hook_active: true }, ENFORCE));
 });
 
 test('unreadable transcript → unknown, pass with no row', () => {
@@ -266,7 +274,7 @@ test('one row per claim fingerprint', () => {
 // ── modes ──────────────────────────────────────────────────────────────
 test('enforce (env) prints block JSON that names claim, gap, and fix', () => {
   const dir = tmp();
-  const r = subStop(dir, [typed('task'), ...edit('src/app.js')], REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'enforce' });
+  const r = subStop(dir, [typed('task'), ...edit('src/app.js')], REPORT_DONE, {}, ENFORCE);
   assert.strictEqual(r.status, 0);
   const out = JSON.parse(r.stdout);
   assert.strictEqual(out.decision, 'block');
@@ -279,23 +287,17 @@ test('enforce (env) prints block JSON that names claim, gap, and fix', () => {
 test('enforce blocks once per claim fingerprint', () => {
   const dir = tmp();
   const entries = [typed('task'), ...edit('a.js')];
-  assert.ok(subStop(dir, entries, REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'enforce' }).stdout);
-  assert.strictEqual(subStop(dir, entries, REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'enforce' }).stdout, '');
+  assert.ok(subStop(dir, entries, REPORT_DONE, {}, ENFORCE).stdout);
+  assert.strictEqual(subStop(dir, entries, REPORT_DONE, {}, ENFORCE).stdout, '');
 });
 
-function userGates(content) {
-  const home = tmp();
-  fs.mkdirSync(path.join(home, '.claude', 'forgebee'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.claude', 'forgebee', 'gates.json'), content);
-  return home;
-}
-
-test('~/.claude/forgebee/gates.json enforce → block; env shadow overrides it (D12)', () => {
+test('~/.claude/forgebee/gates.json enforce → block; FORGEBEE_GATE_DONE is ignored', () => {
   const home = userGates(JSON.stringify({ done: 'enforce' }));
   const dir = tmp();
-  assert.strictEqual(JSON.parse(subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home }).stdout).decision, 'block');
+  assert.strictEqual(JSON.parse(subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home, FORGEBEE_GATE_DONE: 'shadow' }).stdout).decision, 'block');
+  // A project settings `env` block reaches the hook: it must not switch a gate to enforce.
   const dir2 = tmp();
-  assertWouldBlock(dir2, subStop(dir2, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home, FORGEBEE_GATE_DONE: 'shadow' }));
+  assertWouldBlock(dir2, subStop(dir2, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'enforce' }));
 });
 
 test('a project .claude/gates.json is ignored: a cloned repo cannot switch a gate to enforce', () => {
@@ -305,15 +307,16 @@ test('a project .claude/gates.json is ignored: a cloned repo cannot switch a gat
   assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')]));
 });
 
-test('bad gates.json or bad env value → shadow', () => {
-  const home = userGates('{bad');
+test('bad gates.json or bad value → shadow', () => {
   const dir = tmp();
-  assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: home, FORGEBEE_GATE_DONE: 'on' }));
+  assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: userGates('{bad') }));
+  const dir2 = tmp();
+  assertWouldBlock(dir2, subStop(dir2, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: userGates(JSON.stringify({ done: 'on' })) }));
 });
 
 test('off → no row, no output', () => {
   const dir = tmp();
-  assertPass(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { FORGEBEE_GATE_DONE: 'off' }));
+  assertPass(dir, subStop(dir, [typed('task'), ...edit('a.js')], REPORT_DONE, {}, { HOME: userGates(JSON.stringify({ done: 'off' })) }));
 });
 
 // ── Stop (main thread) ─────────────────────────────────────────────────
@@ -362,7 +365,7 @@ test('Stop: an edit in an earlier turn is outside this turn → pass', () => {
 
 test('Stop: stop_hook_active → pass', () => {
   const dir = tmp();
-  assertPass(dir, mainStop(dir, [typed('fix it'), ...edit('src/a.ts')], 'Done.', { stop_hook_active: true }, { FORGEBEE_GATE_DONE: 'enforce' }));
+  assertPass(dir, mainStop(dir, [typed('fix it'), ...edit('src/a.ts')], 'Done.', { stop_hook_active: true }, ENFORCE));
 });
 
 // ── gate-labels (D4) ───────────────────────────────────────────────────

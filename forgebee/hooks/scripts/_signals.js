@@ -78,7 +78,8 @@ function wordSet(text) {
   return new Set(text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 2));
 }
 
-// The session cache keeps word hashes, not the prompt: the re-ask check needs only set overlap.
+// The re-ask check needs only set overlap, so the cache keeps no plain words. The hashes have no salt:
+// a dictionary of common words reverses them. They keep the words out of a casual read, not secret.
 const wordKey = w => crypto.createHash('sha256').update(w).digest('hex').slice(0, 12);
 
 function keySet(v) {

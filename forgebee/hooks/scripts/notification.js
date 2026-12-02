@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { getProjectDir, readStdinJsonSync, hookGuard, hookFailed } = require('./_common.js');
+const { getProjectDir, readStdinJsonSync, writeNoFollow, hookGuard, hookFailed } = require('./_common.js');
 
 const DEFAULT_MAX = 10;
 const TITLE = 'Claude Code';
@@ -63,11 +63,8 @@ function readCount(file) {
 }
 
 // Temp file plus rename: two hooks that fire together never leave a half-written counter.
-function writeCount(file, n) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, String(n));
-  fs.renameSync(tmp, file);
+function writeCount(file, n, projectDir) {
+  writeNoFollow(file, String(n), { root: path.join(projectDir, '.claude') });
 }
 
 function osNotify() {
@@ -90,7 +87,7 @@ function run({ env = process.env, now = new Date(), projectDir, sessionId, notif
   if (count >= parseMax(env.FORGEBEE_NOTIFY_MAX)) return 'capped';
 
   try {
-    writeCount(file, count + 1);
+    writeCount(file, count + 1, projectDir);
   } catch (e) {
     hookFailed('notification', e); // a broken counter must not turn into an endless stream
     return 'failed';

@@ -274,7 +274,7 @@ function compareFingerprint(stored, current) {
  * Opt-in adapter for the logged-in `claude` CLI. Flags from the official CLI
  * reference (code.claude.com/docs/en/cli-reference) and `claude --help`.
  * `--safe-mode` keeps plugins, hooks, and CLAUDE.md out of the judge context;
- * `--tools ''` and `--max-turns 1` make it one tool-free answer.
+ * `--tools ''` makes it one tool-free answer. No `--max-turns`: `claude --help` does not list it.
  */
 function claudeAsk({ model = '', timeoutMs = 120000 } = {}) {
   return ({ system, user }) =>
@@ -283,7 +283,6 @@ function claudeAsk({ model = '', timeoutMs = 120000 } = {}) {
         '-p',
         '--safe-mode',
         '--tools', '',
-        '--max-turns', '1',
         '--no-session-persistence',
         '--system-prompt', system,
       ];
