@@ -423,7 +423,7 @@ All review skills share one contract: review the whole branch, read the callers 
 | `project-router` | Detects the stack and loads the right conventions |
 | `continuous-learning` | Instincts and code learnings across sessions |
 | `audit-self` | Scores ForgeBee's own surfaces against a scorecard |
-| `forgebee-setup` / `forgebee-help` | Project init and quick reference |
+| `forgebee-setup` / `forgebee-help` | Project init with checks and guards (check script, Stop hook, verify skill, REVIEW.md, CODEOWNERS, deny rules), `audit` mode for older setups, and quick reference |
 
 </details>
 

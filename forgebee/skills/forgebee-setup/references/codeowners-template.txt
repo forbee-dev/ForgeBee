@@ -1,0 +1,19 @@
+# .github/CODEOWNERS
+# Replace @owner with a user or team. Pair with a branch rule that requires code owner review.
+
+/.github/ @owner
+/.claude/ @owner
+/scripts/check.sh @owner
+/REVIEW.md @owner
+
+# Acceptance test folder: replace with this project's path.
+/<acceptance-tests>/ @owner
+
+# Manifest and lock files: keep the ones this project has.
+/package.json @owner
+/package-lock.json @owner
+/composer.json @owner
+/composer.lock @owner
+/requirements.txt @owner
+/go.mod @owner
+/Cargo.toml @owner
