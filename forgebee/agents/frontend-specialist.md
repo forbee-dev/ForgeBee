@@ -61,6 +61,13 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 6. Tailwind v4 is CSS-first: `@import "tailwindcss"` and `@theme` in CSS, no `tailwind.config.js` by default, `@tailwindcss/postcss` or `@tailwindcss/vite`. Setup: `${CLAUDE_PLUGIN_ROOT}/references/nextjs-frontend.md`. Match the project's installed major version.
 7. Run lint and type-check. Do not silence TypeScript with `any` or `@ts-ignore`.
 
+<!-- web-css-rules -->
+## Web CSS rules (web UI only)
+
+- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders, `max-width`, and the base font size.
+- Keep component styles in the component, or in the framework's scoped styling. Global files hold tokens, resets, and base element styles only.
+- Theme a UI library through its theming API (tokens, variables, theme config). Never override its internal classes.
+
 <!-- karpathy-principles -->
 ## Karpathy Principles (always apply)
 
@@ -70,6 +77,13 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 
 
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
+
+**Idiom first:**
+- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
+- Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
+- Give domain values their real type (date, money, id) where the language has one.
+- Follow the framework's standard folder structure.
 
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.

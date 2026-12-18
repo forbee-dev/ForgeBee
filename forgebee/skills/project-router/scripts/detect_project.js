@@ -517,7 +517,10 @@ if (fileExists(packageJsonPath)) {
   const allDeps = getAllDependencies(packageJsonPath);
 
   // Framework detection
-  if (hasDependency(allDeps, 'next')) {
+  // Angular comes before express: an Angular SSR app lists express too.
+  if (hasDependency(allDeps, '@angular/core')) {
+    jsFramework = 'angular';
+  } else if (hasDependency(allDeps, 'next')) {
     jsFramework = 'nextjs';
     const nextVersion = getDependencyVersion(packageJsonPath, 'next');
     if (nextVersion) {
@@ -654,6 +657,56 @@ if (pythonDetected) {
 setPath(triage, 'python.detected', pythonDetected);
 setPath(triage, 'python.framework', pyFramework);
 setPath(triage, 'python.tools', pyTools);
+
+// ── 3c. JVM / Go / Rust / Ruby / .NET Detection ─────────────────────
+// Keys appear only when the family is detected, so earlier outputs stay unchanged.
+
+const pomXml = readFile(path.join(PROJECT_DIR, 'pom.xml'));
+const gradleFiles = ['build.gradle', 'build.gradle.kts']
+  .map(f => readFile(path.join(PROJECT_DIR, f)))
+  .filter(s => s !== null);
+const gradleBuild = gradleFiles.join('\n');
+const jvmDetected = pomXml !== null || gradleFiles.length > 0;
+let jvmLanguage = 'none';
+let jvmFramework = 'none';
+if (jvmDetected) {
+  const jvmBuild = `${pomXml || ''}\n${gradleBuild}`;
+  jvmLanguage = (/org\.jetbrains\.kotlin|kotlin\("/.test(gradleBuild) || /kotlin-maven-plugin|kotlin-stdlib/.test(pomXml || '')) ? 'kotlin' : 'java';
+  jvmFramework = /spring-boot|org\.springframework\.boot/.test(jvmBuild) ? 'spring-boot' : 'none';
+  setPath(triage, 'jvm.detected', true);
+  setPath(triage, 'jvm.build', pomXml !== null ? 'maven' : 'gradle');
+  setPath(triage, 'jvm.language', jvmLanguage);
+  setPath(triage, 'jvm.framework', jvmFramework);
+}
+
+const goDetected = fileExists(path.join(PROJECT_DIR, 'go.mod'));
+if (goDetected) {
+  setPath(triage, 'go.detected', true);
+}
+
+const rustDetected = fileExists(path.join(PROJECT_DIR, 'Cargo.toml'));
+if (rustDetected) {
+  setPath(triage, 'rust.detected', true);
+}
+
+const gemfile = readFile(path.join(PROJECT_DIR, 'Gemfile'));
+const rubyDetected = gemfile !== null;
+let rubyFramework = 'none';
+if (rubyDetected) {
+  rubyFramework = /gem ['"]rails['"]/.test(gemfile) ? 'rails' : 'none';
+  setPath(triage, 'ruby.detected', true);
+  setPath(triage, 'ruby.framework', rubyFramework);
+}
+
+// maxDepth 3 reaches src/<Project>/<Project>.csproj (two directories below the root).
+const csprojFiles = findFiles(PROJECT_DIR, /\.csproj$/, 3);
+const dotnetDetected = csprojFiles.length > 0;
+let dotnetFramework = 'none';
+if (dotnetDetected) {
+  dotnetFramework = csprojFiles.some(f => /Microsoft\.NET\.Sdk\.Web/.test(readFile(f) || '')) ? 'aspnet-core' : 'none';
+  setPath(triage, 'dotnet.detected', true);
+  setPath(triage, 'dotnet.framework', dotnetFramework);
+}
 
 // ── 4. CSS / Styling Detection ──────────────────────────────────────
 
@@ -977,11 +1030,40 @@ if (wpType !== 'none') {
 } else if (pythonDetected) {
   // A package.json beside pyproject.toml is usually tooling, so Python wins over bare Node.
   primaryType = 'python';
+} else if (jvmDetected) {
+  primaryType = 'jvm';
+} else if (goDetected) {
+  primaryType = 'go';
+} else if (rustDetected) {
+  primaryType = 'rust';
+} else if (rubyDetected) {
+  primaryType = 'ruby';
+} else if (dotnetDetected) {
+  primaryType = 'dotnet';
 } else if (nodeDetected) {
   primaryType = 'node';
 }
 
 setPath(triage, 'project_type', primaryType);
+
+// A family without a framework falls back to its language name.
+const primaryCandidates = [
+  wpType !== 'none' ? 'wordpress' : 'none',
+  jsFramework,
+  getPath(triage, 'php.framework') || 'none',
+  pyFramework,
+  jvmFramework,
+  jvmDetected ? jvmLanguage : 'none',
+  goDetected ? 'go' : 'none',
+  rustDetected ? 'rust' : 'none',
+  rubyFramework,
+  rubyDetected ? 'ruby' : 'none',
+  dotnetFramework,
+  dotnetDetected ? 'dotnet' : 'none',
+];
+const primaryFramework = primaryCandidates.find(c => c !== 'none') || 'none';
+setPath(triage, 'primary.framework', primaryFramework);
+setPath(triage, 'primary.specialist', primaryFramework === 'wordpress' || primaryFramework === 'nextjs');
 
 // ── 8. CLAUDE.md Detection ─────────────────────────────────────────
 

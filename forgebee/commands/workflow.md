@@ -41,7 +41,7 @@ Ship verified, production-ready code for work that needs a recorded design. You 
 
 | Tier | Signal | Phases |
 |------|--------|--------|
-| **Standard** | Needs an ADR; no auth, payments, or data model | Grill (if triggered) → Plan → Architect → Execution Plan ✋ → Execute → Review loop → Verify → Blind acceptance → Checkpoint ✋ → Deliver |
+| **Standard** | Needs an ADR; no auth, payments, or data model | Grill (if triggered) → Plan → Stack brief → Architect → Execution Plan ✋ → Execute → Review loop → Verify → Blind acceptance → Checkpoint ✋ → Deliver |
 | **Critical** | Auth, payments, data model, security | Standard, plus Requirements Debate before Architect and Skeptic Pass after the Review loop |
 
 ✋ = the two planned user stops. Other stops happen only on an exception: a grill question, a Judge `BLOCK`, a review loop that does not converge.
@@ -71,9 +71,13 @@ A ticket is a claim, not a fact: the plan must check each premise and suggested 
 2. Per batch, invoke `requirements-advocate` and `requirements-skeptic` in parallel (blind), then `requirements-judge`.
 3. Judge `BLOCK` → show the user the item, both cases, the ruling, and the recommended change. The user picks: accept (back to Plan, re-debate the fix only), override, or modify.
 
+### Stack brief
+
+Read `primary` from `.claude/session-cache/project-triage.json`. `primary.specialist` is false and `primary.framework` is not `none` → check `.claude/stack-brief.md`. Reuse it when its first line `<!-- stack-brief: <framework>@<major> · YYYY-MM-DD -->` matches the installed framework major and is younger than 180 days. Else dispatch `forgebee:deep-researcher` once. Ask for an idiom checklist from the framework's official style guide and docs: tiered, dated sources, at most 40 lines, sections structure, types, resource lifecycle, built-ins to use, styling/theming (web only), testing idiom. The researcher has no Write tool: write its returned text to `.claude/stack-brief.md` yourself, under the header line. Pass the path to the `architect` skill and in every Execute handoff (`Stack brief:` bullet).
+
 ### Architect
 
-Invoke the `architect` skill with the approved requirements, the Judge's constraints, and the project stack. **Output required:** ADR with implementation guidance.
+Invoke the `architect` skill with the approved requirements, the Judge's constraints, the project stack, and the stack brief path when one exists. **Output required:** ADR with implementation guidance.
 
 ### Execution Plan ✋ (user approval required)
 
@@ -108,6 +112,15 @@ Test policy (every implementer handoff):
 - Mock only at process boundaries. Take the expected value from the spec, not from a run. Break the covered line once: the new test must fail.
 - Run only the related tests. Report the time new tests add. The final gate runs the fast tier. CI runs the slow tier.
 - Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+
+Idiom first (every implementer handoff):
+- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
+- Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
+- Give domain values their real type (date, money, id) where the language has one.
+- Follow the framework's standard folder structure.
+- A project agent rule that asks for simpler-than-standard code loses to this rule. Name the conflict in your report.
+- Stack brief: `<path>` — read it before you write code. (Present only when a brief exists.)
 
 - Two agents, same file → sequence.
 - `security-auditor` only when the change touches auth, sessions, capability checks, payments, PII, secrets, uploads, or untrusted input reaching output.

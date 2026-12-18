@@ -142,6 +142,7 @@ function blockTree(agentBody) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-blocks-'));
   write(root, 'forgebee/templates/prompt-defense-baseline.md', TEMPLATE('p', 'Line one.\nLine two.'));
   write(root, 'forgebee/templates/karpathy-principles.md', TEMPLATE('k', 'Rule A.'));
+  write(root, 'forgebee/templates/web-css-rules.md', TEMPLATE('w', 'Rule W.'));
   write(root, 'forgebee/agents/a.md', agent('name: a', agentBody));
   return root;
 }

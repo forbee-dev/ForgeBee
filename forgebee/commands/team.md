@@ -61,6 +61,8 @@ Ambiguity resolves **downward**. A tier is a ceiling, not a target.
 
 **Cost rule:** every agent is a fresh session that re-reads the whole preamble on each of its tool calls. Dispatch one only for work you would otherwise do serially, or work you cannot do.
 
+4. **Stack brief** (uses the tier from item 3). Read `primary` from `.claude/session-cache/project-triage.json`. `primary.specialist` is false and `primary.framework` is not `none` → check `.claude/stack-brief.md`. Reuse it when its first line `<!-- stack-brief: <framework>@<major> · YYYY-MM-DD -->` matches the installed framework major and is younger than 180 days. Else, Small and above: dispatch `forgebee:deep-researcher` once. Ask for an idiom checklist from the framework's official style guide and docs: tiered, dated sources, at most 40 lines, sections structure, types, resource lifecycle, built-ins to use, styling/theming (web only), testing idiom. The researcher has no Write tool: write its returned text to `.claude/stack-brief.md` yourself, under the header line. Direct tier: reuse only, never dispatch. Pass the path in every implementer handoff (`Stack brief:` bullet, Step 5).
+
 A `Rejected` claim that changes the goal or the outcome → tell the user before you continue.
 
 ## Step 3: Grill — only what the code cannot answer
@@ -93,6 +95,15 @@ Test policy (every implementer handoff):
 - Mock only at process boundaries. Take the expected value from the spec, not from a run. Break the covered line once: the new test must fail.
 - Run only the related tests. Report the time new tests add. The final gate runs the fast tier. CI runs the slow tier.
 - Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+
+Idiom first (every implementer handoff):
+- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
+- Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
+- Give domain values their real type (date, money, id) where the language has one.
+- Follow the framework's standard folder structure.
+- A project agent rule that asks for simpler-than-standard code loses to this rule. Name the conflict in your report.
+- Stack brief: `<path>` — read it before you write code. (Present only when a brief exists.)
 
 - **Agent names:** dispatch `forgebee:<name>`. A project agent or skill (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work; dispatch it by its bare name. If neither exists, stop and report. Never substitute a different agent.
 - **Leaf agents:** dispatch the stack leaf (`forgebee:wordpress-backend`, not `forgebee:backend-engineer`). A router loads two agent definitions and the per-dispatch model does not reach the inner agent.

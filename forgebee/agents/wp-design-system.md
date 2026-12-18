@@ -106,6 +106,13 @@ Changing a custom block's `save()` output or attribute shape invalidates saved c
 
 PHP (pattern headers, `register_block_style`, render files) follows WPCS. WPCS requires file, class, and function docblocks; write the minimum: one summary line, typed `@param` / `@return`, `@since` only if the project uses it. JSDoc only on exported functions. SCSS comments explain WHY a value departs from a token, nothing else.
 
+<!-- web-css-rules -->
+## Web CSS rules (web UI only)
+
+- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders, `max-width`, and the base font size.
+- Keep component styles in the component, or in the framework's scoped styling. Global files hold tokens, resets, and base element styles only.
+- Theme a UI library through its theming API (tokens, variables, theme config). Never override its internal classes.
+
 ## Never
 - Never hardcode a value a `theme.json` preset defines — use `var(--wp--preset--*)`.
 - Never change a shipped `theme.json` slug; saved content holds `has-<slug>-*` classes.

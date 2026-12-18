@@ -47,7 +47,7 @@ Each defect has one owner. Outside your lane, report only Critical or High.
 | Severity | Blocks merge? | Meaning |
 |----------|--------------|---------|
 | **Critical** | YES | Ship-stopper: data loss, secret exposure, auth bypass, injection, corruption. |
-| **High** | YES | Fix before next sprint: missing error handling at a trust boundary, N+1 on a hot path, XSS, broken access control. |
+| **High** | YES | Fix before next sprint: missing error handling at a trust boundary, N+1 on a hot path, XSS, broken access control, resource leak (subscription, listener, timer, open handle never released). |
 | **Medium** | No | Fix when convenient: DRY violations, missing edge cases. |
 | **Low** | No | Nice-to-have: style and naming, WHAT-comments, padded or missing required docblocks, optional optimizations. |
 

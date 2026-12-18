@@ -58,9 +58,10 @@ Project preferences:
 1. `Delta` is `none` → review the full `Range`. Resolve it per the contract **Scope**; read untracked files too.
 2. `Delta` is set → follow **Round 2+** below.
 3. `Spec` is a path → read it for the intent. `review-all` owns the acceptance-criteria walk; report a criterion gap only when the code shows it.
-4. Work through the 7 areas below on each changed file and its connected code.
+4. `.claude/stack-brief.md` exists → read it before area 8.
+5. Work through the 8 areas below on each changed file and its connected code.
 
-### The 7 areas
+### The 8 areas
 
 The model knows the generic checks; these are the ones to not miss.
 
@@ -71,6 +72,14 @@ The model knows the generic checks; these are the ones to not miss.
 5. **Accessibility** (UI changes only) — alt text, ARIA, keyboard, focus, contrast, semantic HTML, WCAG 2.2 AA.
 6. **Documentation** (brief) — missing/outdated docblocks on public APIs only where the project standard requires them; undocumented non-obvious logic.
 7. **Best practices** — SOLID violations that hurt maintainability, project coding standard, separation of concerns.
+8. **Idioms** (use the stack brief when present)
+   - (a) Code that rebuilds what the platform or an installed library ships (a helper where a pipe or filter exists, a hand formatter where the date API exists, a hand table where the library table exists) → Medium.
+   - (b) A resource never released: subscription, listener, timer, open handle → **High** (a leak is a correctness bug).
+   - (c) A domain value with a weak type (date, money, id kept as a plain string or number) where the language has a type → Medium.
+   - (d) Component styles in a global file, or a library's internals overridden instead of its theming API → Medium.
+   - (e) A folder structure that ignores the framework's standard → Medium.
+
+   Idiom findings are not style findings: the 5-Low cap does not apply.
 
 ### Round 2+
 

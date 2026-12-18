@@ -15,7 +15,7 @@ const path = require('path');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const PLUGIN_DIR = path.join(ROOT, 'forgebee');
 
-const MARKERS = ['prompt-defense-baseline', 'karpathy-principles'];
+const MARKERS = ['prompt-defense-baseline', 'karpathy-principles', 'web-css-rules'];
 
 // These agents keep a deliberately tailored Karpathy block (domain-specific P1/P3/P4 wording).
 const TAILORED = {

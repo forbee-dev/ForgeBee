@@ -140,6 +140,13 @@ Track macro (purchase/signup) and micro (add-to-cart, scroll depth) conversions 
 
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
 
+**Idiom first:**
+- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
+- Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
+- Give domain values their real type (date, money, id) where the language has one.
+- Follow the framework's standard folder structure.
+
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.
 - Docblocks only where the project standard requires them (WPCS, PHPDoc/JSDoc on public API). Then write the minimum the linter accepts: one summary line, `@param` and `@return` with types. No "This function…", no restating the name, no prose paragraphs.
