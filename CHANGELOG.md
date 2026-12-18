@@ -11,6 +11,11 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 ### Changed
 
 - **Test policy v2: tests by risk, inside time budgets.** Agents write one test per behavior, not one per function, branch, or edge case. A test is written only for complex logic, a money, auth, or stored-data write, a bug fix, behavior that broke before, or a request. At most one E2E test covers each user journey that the change touches. Tests mock only at process boundaries, take the expected value from the spec, and must fail when the covered line breaks. The end-of-turn check aims for about 2 minutes, and the fast CI tier for 10 minutes or less. The final gate runs the fast tier; CI runs the slow tier. `review-tests` rates a missing test High only for a bug fix or a money, auth, or stored-data write. `/team` Medium and Large specs list the acceptance tests first. The policy is platform-neutral, in `rules/common/testing.md`.
+- **CLAUDE.md template** holds only facts Claude cannot get from the code: Commands, What the code does not show, Rules, and Learned Patterns. The placeholder sections and the command list are gone. `forgebee-setup` fills Commands from the project's scripts and asks the user only for facts the code does not show. This repo's CLAUDE.md follows the same rule.
+
+### Removed
+
+- **`suggest-compact` hook.** Claude Code compacts on its own, so the nudge to compact by hand is gone.
 
 ---
 

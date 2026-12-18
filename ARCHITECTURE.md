@@ -30,7 +30,7 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Hooks (Claude Code only)
 
-`forgebee/hooks/hooks.json` wires 30 Node lifecycle hooks (`forgebee/hooks/scripts/`,
+`forgebee/hooks/hooks.json` wires 29 Node lifecycle hooks (`forgebee/hooks/scripts/`,
 plus `skills/continuous-learning/scripts/observe.js`) to Claude Code events (SessionStart,
 UserPromptSubmit, PreToolUse, PostToolUse, PreCompact, Stop, SubagentStop, PermissionDenied,
 Notification).

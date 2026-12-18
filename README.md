@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
   <img src="https://img.shields.io/badge/skills-34-teal?style=for-the-badge" alt="Skills" />
-  <img src="https://img.shields.io/badge/hooks-30-blueviolet?style=for-the-badge" alt="Hooks" />
+  <img src="https://img.shields.io/badge/hooks-29-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
 <h1 align="center">ForgeBee</h1>
@@ -431,7 +431,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 ## Hooks
 
-30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
+29 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
 `done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. Hooks write and delete project files (logs, session cache, sessions, checkpoints, learnings, `TASKS.md`) only through one shared check. It refuses a symlink at the project `.claude` folder, at a folder below it, or at the file itself. When `.claude` itself is a symlink, the hooks save nothing in it, and SessionStart tells you so at startup and on resume.
 
@@ -464,7 +464,6 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 | `post-edit-typecheck` | `PostToolUse` (Edit, Write) | Runs `tsc --noEmit` after a `.ts` or `.tsx` edit |
 | `post-edit-console-warn` | `PostToolUse` (Edit, Write) | Warns about `console.log` in an edited file |
 | `console-log-audit` | `Stop` | Checks modified files for `console.log` |
-| `suggest-compact` | `PreToolUse` (Edit, Write) | Suggests `/compact` at a logical breakpoint |
 
 **Session, state & governance**
 

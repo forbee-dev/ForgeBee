@@ -13,12 +13,12 @@ Initialize ForgeBee for a project: CLAUDE.md, TASKS.md, PM system, session direc
 ## Never
 
 - Never overwrite an existing CLAUDE.md. Merge, or confirm with the user first.
-- Never skip asking about the project's stack and conventions.
+- Never write a stack list, folder map, or command you did not find in the project.
 - Never create a directory without checking what already exists.
 
 ## First-Time Setup
 
-1. **CLAUDE.md** — from `${CLAUDE_PLUGIN_ROOT}/skills/forgebee-setup/references/claude-md-template.md`. Ask the user for stack, conventions, key components, and common commands. Write to the project root.
+1. **CLAUDE.md** — from `${CLAUDE_PLUGIN_ROOT}/skills/forgebee-setup/references/claude-md-template.md`. Fill Commands from the project's scripts and CI config. Ask the user only for what the code does not show: external services, legacy paths, deploy limits, and rules with their reasons. Do not ask for the stack; `project-triage` detects it. Write to the project root.
 2. **TASKS.md** — if absent, create it with empty Active / Waiting On / Done sections.
 3. **PM system** — copy templates:
    - `docs/pm/state.yaml` from `${CLAUDE_PLUGIN_ROOT}/templates/docs/pm/state.yaml`
@@ -59,5 +59,5 @@ The script reads `.claude/session-cache/statusline.json`, which the SessionStart
 
 ## Additional Resources
 
-- **`references/claude-md-template.md`** — full CLAUDE.md template.
+- **`references/claude-md-template.md`** — CLAUDE.md skeleton.
 - **`references/pm-overview.md`** — PM system documentation.

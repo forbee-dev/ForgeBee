@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * hooks-lifecycle.test.js — regressions for the session/lifecycle hooks: task-sync,
- * self-improve, session-save, checkpoint, suggest-compact, permission-denied-logger,
+ * self-improve, session-save, checkpoint, permission-denied-logger,
  * the warn-only hooks (JSON output Claude actually receives), debug-regex, subfolder
  * git paths, observe.js archive pruning, and hooks.json matchers.
  *
@@ -103,14 +103,6 @@ try {
     assert.strictEqual(cp.phases.length, 50);
     run(H('checkpoint.js'), { action: 'save', pipeline: 'workflow', feature: 'F', phase: 'x', phase_number: 99, status: 'failed' }, p);
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(p, '.claude/checkpoints/workflow-f.json'), 'utf8')).status, 'needs-recovery');
-  });
-
-  test('suggest-compact: alternating sessions keep separate counters', () => {
-    const p = newProject();
-    for (const id of ['A', 'B', 'A']) run(H('suggest-compact.js'), { session_id: id, tool_name: 'Bash' }, p);
-    const dir = path.join(p, '.claude/session-cache');
-    assert.strictEqual(fs.readFileSync(path.join(dir, 'tool-call-count-A'), 'utf8'), '2');
-    assert.strictEqual(fs.readFileSync(path.join(dir, 'tool-call-count-B'), 'utf8'), '1');
   });
 
   test('permission-denied-logger: real session id, redacted command', () => {
