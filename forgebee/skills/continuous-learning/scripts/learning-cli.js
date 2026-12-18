@@ -196,7 +196,7 @@ function terms(s) {
   return [...new Set(String(s).toLowerCase().split(/[^a-z0-9_]+/).filter(t => t.length >= 3 && !STOP.has(t)))];
 }
 
-// A bare name in the prompt (`learn-auto.js`) also matches a deeper touch.
+// A bare name in the prompt (`session-save.js`) also matches a deeper touch.
 function sameFile(a, b) {
   return a === b || a.endsWith('/' + b) || b.endsWith('/' + a);
 }

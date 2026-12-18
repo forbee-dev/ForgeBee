@@ -5,6 +5,7 @@
  * Captures: timestamp, working dir, git state, session summary
  */
 
+const fs = require('fs');
 const path = require('path');
 const {
   getProjectDir,
@@ -21,6 +22,56 @@ const {
 
 hookGuard('session-save', { every: true });
 
+const TAIL_BYTES = 1024 * 1024;
+const CLI = path.resolve(__dirname, '..', '..', 'skills', 'continuous-learning', 'scripts', 'instinct-cli.js');
+
+// transcript_path comes from hook stdin: read it as data only, bounded to the tail.
+function readTail(file) {
+  const st = fs.statSync(file);
+  if (!st.isFile()) return '';
+  const start = Math.max(0, st.size - TAIL_BYTES);
+  const buf = Buffer.alloc(st.size - start);
+  const fd = fs.openSync(file, 'r');
+  try {
+    let off = 0;
+    while (off < buf.length) {
+      const n = fs.readSync(fd, buf, off, buf.length - off, start + off);
+      if (n === 0) break;
+      off += n;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  const text = buf.toString('utf8');
+  return start > 0 ? text.slice(text.indexOf('\n') + 1) : text;
+}
+
+// Only message.model of assistant entries: Agent tool inputs carry their own "model" key.
+function lastAssistantModel(text, cli) {
+  const lines = text.split('\n');
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes('"model"')) continue;
+    let entry;
+    try { entry = JSON.parse(lines[i]); } catch { continue; }
+    if (!entry || entry.type !== 'assistant' || !entry.message) continue;
+    const model = cli.normalizeModel(entry.message.model);
+    if (model) return model;
+  }
+  return null;
+}
+
+// SessionStart input carries no model in some versions; the transcript does.
+function recordSessionModel(transcriptPath) {
+  if (typeof transcriptPath !== 'string' || !transcriptPath) return;
+  try {
+    const cli = require(CLI);
+    const model = lastAssistantModel(readTail(transcriptPath), cli);
+    if (model) cli.recordModel(model);
+  } catch (e) {
+    if (!e || e.code !== 'ENOENT') hookFailed('session-save', e);
+  }
+}
+
 async function main() {
   try {
     // Read stdin JSON input
@@ -30,6 +81,8 @@ async function main() {
     if (input && input.stop_hook_active === true) {
       process.exit(0);
     }
+
+    recordSessionModel(input && input.transcript_path);
 
     const projectDir = getProjectDir();
     const root = path.join(projectDir, '.claude');

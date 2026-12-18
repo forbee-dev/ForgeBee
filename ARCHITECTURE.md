@@ -30,7 +30,7 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Hooks (Claude Code only)
 
-`forgebee/hooks/hooks.json` wires 29 Node lifecycle hooks (`forgebee/hooks/scripts/`,
+`forgebee/hooks/hooks.json` wires 28 Node lifecycle hooks (`forgebee/hooks/scripts/`,
 plus `skills/continuous-learning/scripts/observe.js`) to Claude Code events (SessionStart,
 UserPromptSubmit, PreToolUse, PostToolUse, PreCompact, Stop, SubagentStop, PermissionDenied,
 Notification).
@@ -86,9 +86,8 @@ the README.
   alias vs model id that ran) and `yield` (findings per review skill and trigger).
 - **Continuous learning** — `observe.js` (PreToolUse/PostToolUse) records tool-use
   observations; `self-improve.js` (Stop) flags repeated patterns as pending instincts;
-  `learn-auto.js` (Stop) asks Claude once per session to save instincts with
-  `instinct-cli.js add`; `learn-digest.js` (SessionStart) auto-activates ≥0.7 and
-  injects active instincts. `learn-recall.js` (UserPromptSubmit) injects matching code
+  `learn-digest.js` (SessionStart) auto-activates ≥0.7 and
+  injects active instincts, skipping dormant and paused ones. `learn-recall.js` (UserPromptSubmit) injects matching code
   learnings from `docs/learnings/`. `/learn` and `/evolve` are the manual entry points. Scoring/scope/conflict rules live in
   `forgebee/skills/continuous-learning/references/scope-and-confidence.md`.
 - **Correction capture** — `correction-capture.js` (UserPromptSubmit) runs no model call. `_signals.js` matches a correction, frustration, or re-ask in the words the user typed. It skips subagent prompts, machine text, and pasted blocks. It appends `.claude/learnings/corrections.jsonl` (kind, signals, words, up to three recent tools, turn) and the outcome of the previous turn to `.claude/learnings/turn-outcomes.jsonl` (`corrected`, `re-asked`, or `accepted`). Files rotate at 1 MB to `.1`. The session cache holds unsalted SHA-256 hashes of the last prompt's words, not the words. A dictionary reverses them, so they are not secret. The cache drops its files after 3 days.

@@ -34,7 +34,7 @@ const ALLOWED_EXTENSIONS = ['.yaml', '.yml', '.md'];
 const DOMAINS = ['code-style', 'testing', 'git', 'debugging', 'workflow', 'security', 'general'];
 const MAX_TRIGGER_CHARS = 200;
 const MAX_BODY_CHARS = 4096;
-const AUTO_LEARN_DEFAULTS = { enabled: true, min_tool_calls: 3, auto_activate_confidence: 0.7, code_learnings: true };
+const AUTO_LEARN_DEFAULTS = { enabled: true, min_tool_calls: 3, auto_activate_confidence: 0.7, code_learnings: true, expiry_days: 90 };
 
 function autoLearnConfig() {
   try {
@@ -43,6 +43,78 @@ function autoLearnConfig() {
   } catch (e) {
     return { ...AUTO_LEARN_DEFAULTS };
   }
+}
+
+// ─────────────────────────────────────────────
+// Model state and freshness
+// ─────────────────────────────────────────────
+
+const MODEL_STATE_FILE = path.join(LEARNING_DIR, 'model-state.json');
+const BASELINE_SEEN = '1970-01-01T00:00:00.000Z';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The model id comes from hook input or a transcript: data, never trusted as-is.
+function normalizeModel(raw) {
+  if (typeof raw !== 'string') return null;
+  const m = raw.trim().replace(/\[[^\]]*\]$/, '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{0,99}$/.test(m) ? m : null;
+}
+
+function readModelState() {
+  try {
+    const state = JSON.parse(fs.readFileSync(assertNoSymlink(MODEL_STATE_FILE, LEARNING_DIR), 'utf8'));
+    if (!state || typeof state.current !== 'string' || !state.seen || typeof state.seen !== 'object') return null;
+    return state;
+  } catch (e) {
+    return null;
+  }
+}
+
+// First model seen seeds a baseline, so the first run pauses nothing. Writes only on change.
+function recordModel(raw) {
+  const model = normalizeModel(raw);
+  if (!model) return null;
+  const state = readModelState();
+  if (!state) {
+    const first = { current: model, seen: { [model]: BASELINE_SEEN } };
+    writeNoFollow(MODEL_STATE_FILE, JSON.stringify(first, null, 2) + '\n', { root: LEARNING_DIR });
+    return first;
+  }
+  if (state.current === model && state.seen[model]) return state;
+  const next = { current: model, seen: { ...state.seen } };
+  if (!next.seen[model]) next.seen[model] = new Date().toISOString();
+  writeNoFollow(MODEL_STATE_FILE, JSON.stringify(next, null, 2) + '\n', { root: LEARNING_DIR });
+  return next;
+}
+
+function confirmedMs(inst) {
+  const t = Date.parse(inst.last_confirmed || inst.created);
+  return Number.isFinite(t) ? t : null;
+}
+
+// 'live' | 'dormant' | 'paused' for a non-pending instinct. No parseable date: always live.
+function instinctFreshness(inst, state, cfg, now = Date.now()) {
+  const confirmed = confirmedMs(inst);
+  if (confirmed === null) return 'live';
+  const days = Number(cfg && cfg.expiry_days);
+  if (now - confirmed > (days > 0 ? days : AUTO_LEARN_DEFAULTS.expiry_days) * DAY_MS) return 'dormant';
+  if (inst.domain && inst.domain !== 'general' && state) {
+    const first = Date.parse(state.seen[state.current]);
+    if (Number.isFinite(first) && first > confirmed) return 'paused';
+  }
+  return 'live';
+}
+
+function splitByFreshness(instincts, state, cfg) {
+  const out = { live: [], paused: [], dormant: [] };
+  for (const inst of instincts) out[instinctFreshness(inst, state, cfg)].push(inst);
+  return out;
+}
+
+// Keys to stamp on every confirmation; model is omitted when unknown.
+function confirmStamp() {
+  const state = readModelState();
+  return { last_confirmed: new Date().toISOString(), model: state ? state.current : undefined };
 }
 
 // ─────────────────────────────────────────────
@@ -201,7 +273,8 @@ function cmdStatus() {
   }
 
   const pending = instincts.filter(i => i.status === 'pending');
-  const active = instincts.filter(i => i.status !== 'pending');
+  const fresh = splitByFreshness(instincts.filter(i => i.status !== 'pending'), readModelState(), autoLearnConfig());
+  const active = fresh.live;
   const projectInstincts = active.filter(i => i._scope_label === 'project');
   const globalInstincts = active.filter(i => i._scope_label === 'global');
 
@@ -221,6 +294,16 @@ function cmdStatus() {
   if (globalInstincts.length) {
     console.log(`## GLOBAL (apply to all projects)\n`);
     printInstinctsByDomain(globalInstincts);
+  }
+
+  if (fresh.paused.length) {
+    console.log('## PAUSED (model change — re-check: /learn)\n');
+    printInstinctsByDomain(fresh.paused);
+  }
+
+  if (fresh.dormant.length) {
+    console.log(`## DORMANT (not confirmed in ${autoLearnConfig().expiry_days} days — revive: /learn)\n`);
+    printInstinctsByDomain(fresh.dormant);
   }
 
   if (pending.length) {
@@ -978,6 +1061,8 @@ function parseArgs() {
       options.activate = args[++i];
     } else if (arg === '--reject' && args[i + 1]) {
       options.reject = args[++i];
+    } else if (arg === '--confirm' && args[i + 1]) {
+      options.confirm = args[++i];
     } else if (arg === '--reason' && args[i + 1]) {
       options.reason = args[++i];
     } else if (arg === '--auto') {
@@ -1109,10 +1194,17 @@ function writeInstinctFile(file, frontmatter, body) {
   fs.writeFileSync(file, out); // fs-direct: user-scope instinct store
 }
 
-function setFrontmatterStatus(file, status) {
+// Replaces a key's line, or adds the key at the end of the frontmatter. Undefined values are skipped.
+function setFrontmatterFields(file, fields) {
   const content = fs.readFileSync(file, 'utf8');
   const fmEnd = content.indexOf('---', content.indexOf('---') + 3);
-  const frontmatter = content.substring(0, fmEnd).replace(/^status: .*$/m, `status: ${status}`);
+  let frontmatter = content.substring(0, fmEnd);
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null || value === '') continue;
+    const line = `${key}: ${yamlScalar(value)}`;
+    const re = new RegExp(`^${key}: .*$`, 'm');
+    frontmatter = re.test(frontmatter) ? frontmatter.replace(re, () => line) : frontmatter + line + '\n';
+  }
   fs.writeFileSync(file, frontmatter + content.substring(fmEnd)); // fs-direct: user-scope instinct store
 }
 
@@ -1145,6 +1237,7 @@ function activateJsonlEntry(entry, project) {
     project_name: scope === 'project' ? project.name : undefined,
     status: 'active',
     created: entry.created_at || new Date().toISOString(),
+    ...confirmStamp(),
   }, `## Action\n${action}\n\n## Evidence\n- Signal ${entry.signal} seen in ${sessions} session(s)\n- Auto-activated at confidence ${entry.confidence}`);
 }
 
@@ -1192,7 +1285,7 @@ function cmdReview(action, options) {
     const id = options.activate;
     const yaml = loadPendingYaml(project).find(i => i.id === id);
     if (yaml) {
-      setFrontmatterStatus(yaml._source_file, 'active');
+      setFrontmatterFields(yaml._source_file, { status: 'active', ...confirmStamp() });
       console.log(`Activated: ${id}`);
       return 0;
     }
@@ -1206,6 +1299,18 @@ function cmdReview(action, options) {
     row.entry.status = 'active';
     writeJsonl(projectDir, rows);
     console.log(`Activated: ${id}`);
+    return 0;
+  }
+
+  if (options.confirm) {
+    const id = options.confirm;
+    const file = validateInstinctId(id) ? findInstinctFile(project, id) : null;
+    if (!file) {
+      console.error(`Instinct "${id}" not found.`);
+      return 1;
+    }
+    setFrontmatterFields(file, confirmStamp());
+    console.log(`Confirmed: ${id}`);
     return 0;
   }
 
@@ -1231,15 +1336,21 @@ function cmdReview(action, options) {
     return 0;
   }
 
-  // Default: list pending instincts
+  // Default: list pending instincts, then paused and dormant ones
   const yamlPending = loadPendingYaml(project);
   const jsonlPending = readJsonl(pendingFile).map(r => r.entry).filter(isPendingEntry);
-  if (!yamlPending.length && !jsonlPending.length) {
+  const cfg = autoLearnConfig();
+  const personal = [];
+  for (const dir of personalDirs(project)) {
+    personal.push(...loadInstinctsFromDir(dir, 'personal', dir === GLOBAL_PERSONAL_DIR ? 'global' : 'project').filter(i => i.status !== 'pending'));
+  }
+  const fresh = splitByFreshness(personal, readModelState(), cfg);
+  if (!yamlPending.length && !jsonlPending.length && !fresh.paused.length && !fresh.dormant.length) {
     console.log('No pending instincts awaiting review.');
     return 0;
   }
 
-  console.log(`\n  ${yamlPending.length + jsonlPending.length} pending instinct(s) awaiting review:\n`);
+  if (yamlPending.length + jsonlPending.length) console.log(`\n  ${yamlPending.length + jsonlPending.length} pending instinct(s) awaiting review:\n`);
   for (const p of yamlPending) {
     console.log(`  [PENDING] ${p.id} [${p.scope || '?'}]`);
     if (p.trigger) console.log(`    Signal: ${p.trigger}`);
@@ -1254,7 +1365,15 @@ function cmdReview(action, options) {
     console.log(`    Sessions: ${e.sessions_seen || 1}`);
     console.log('');
   }
+  for (const [tag, list] of [['PAUSED', fresh.paused], ['DORMANT', fresh.dormant]]) {
+    for (const i of list) {
+      console.log(`  [${tag}] ${i.id} [${i.domain || '?'}]`);
+      console.log(`    Confirmed: ${i.last_confirmed || i.created} (model: ${i.model || 'unknown'})`);
+      console.log('');
+    }
+  }
   console.log('  Use: instinct-cli.js review --activate <id>');
+  console.log('  Use: instinct-cli.js review --confirm <id>  (keep a paused or dormant instinct)');
   console.log('  Use: instinct-cli.js review --reject <id> [--reason "<text>"]');
   console.log(`  Use: instinct-cli.js review --auto  (activates candidates >= ${autoLearnConfig().auto_activate_confidence})`);
   return 0;
@@ -1365,6 +1484,7 @@ function cmdAdd(options) {
   const existing = fs.existsSync(file) ? parseInstinctFile(fs.readFileSync(file, 'utf8'))[0] : null;
 
   if (existing && (existing.confidence || 0) > confidence) {
+    setFrontmatterFields(file, confirmStamp());
     console.log(`kept existing ${id} (higher confidence)`);
     return 0;
   }
@@ -1385,6 +1505,7 @@ function cmdAdd(options) {
     project_name: scope === 'project' ? project.name : undefined,
     status,
     created: (existing && existing.created) || new Date().toISOString(),
+    ...confirmStamp(),
   }, existing ? mergeEvidence(existing.content || '', cleanBody) : cleanBody);
 
   console.log(`saved ${scope} instinct ${id} (confidence ${confidence}, ${status})`);
@@ -1439,7 +1560,7 @@ function main() {
       console.log('  export            Export instincts to file');
       console.log('  evolve            Cluster instincts into skills/commands/agents');
       console.log('  promote [id]      Promote project instincts to global scope');
-      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> [--reason "..."] | --auto | --list)');
+      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> [--reason "..."] | --confirm <id> | --auto | --list)');
       console.log('  add               Save an instinct: --id --trigger --confidence --domain [--scope], body on stdin');
       console.log('  projects          List known projects and instinct counts');
       exitCode = command === 'help' ? 0 : 1;
@@ -1459,5 +1580,9 @@ if (require.main === module) {
     pendingSummary,
     autoActivate,
     analyzeEvolve,
+    normalizeModel,
+    readModelState,
+    recordModel,
+    splitByFreshness,
   };
 }

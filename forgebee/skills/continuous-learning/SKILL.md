@@ -87,18 +87,24 @@ Below threshold (1-2 observations, or one event type), leave it in the pool. Fil
 
 The loop runs without `/learn`. Set `auto_learn.enabled: false` in `config.json` to stop it.
 
-1. **Stop ask.** `learn-auto.js` blocks one Stop per session when the turn made 3+ tool calls and saved nothing. Claude then reviews the session against the thresholds above.
+1. **Report ask.** No hook requests learnings. `/team` and `/workflow` ask for one code learning in their Report step. Instinct patterns come from `/learn` and the heuristic hooks.
 2. **Save.** Claude runs `instinct-cli.js add` once per pattern, with the body on stdin (`## Action`, `## Evidence`, `## Check`).
 3. **Auto-activate.** `add` saves an instinct at 0.7 or higher as `active`, else as `pending`. At session start, `learn-digest.js` also activates heuristic candidates at 0.7 or higher.
 4. **Apply.** The session-start digest injects all active instincts. It lists new activations with the veto command `review --reject <id> --reason "<text>"`.
 5. **Evolve.** Once per 24 h, with 3+ active instincts, the digest lists evolve candidates.
+
+## Freshness
+
+- **Dormant.** An instinct not confirmed for `auto_learn.expiry_days` (default 90) stops loading. It stays on disk. `/learn` revives it.
+- **Model change.** Each instinct stores the model that confirmed it. After a new model appears, non-`general` instincts pause until `/learn` re-checks them.
+- **General.** The `general` domain keeps loading after a model change.
 
 ## Code learnings
 
 Instincts store how the user works. Code learnings store what a session worked out about the code, so the next session does not explore it again.
 
 - **Store.** `<project>/docs/learnings/YYYY-MM-DD-<slug>.md`. Frontmatter: `title`, `author`, `date`, optional `standing: true`, and `touches:` (repo-relative paths). The body uses `## Decided`, `## Tried and ruled out`, and `## Watch out`.
-- **Capture.** The Stop ask also asks for one code learning when the turn found a decision, a dead end, or a trap. Claude runs `learning-cli.js add --title "..." [--touches a,b] [--standing]` with the body on stdin. Without `--touches`, the CLI uses paths named in the body plus files changed in the working tree.
+- **Capture.** `/team` and `/workflow` ask for one code learning in their Report step when the work found a decision, a dead end, or a trap. Claude runs `learning-cli.js add --title "..." [--touches a,b] [--standing]` with the body on stdin. Without `--touches`, the CLI uses paths named in the body plus files changed in the working tree.
 - **Recall.** `learn-recall.js` (UserPromptSubmit) injects up to 3 learnings that share a file or words with the prompt. Files this session edited also count. Each learning is injected once per session.
 - **Standing.** Use `--standing` when the user corrects how something is done in this repo. The session-start digest lists standing learnings.
 - **Commit.** Commit `docs/learnings/` with the change it explains.

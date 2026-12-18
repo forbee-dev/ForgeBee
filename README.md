@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
   <img src="https://img.shields.io/badge/skills-36-teal?style=for-the-badge" alt="Skills" />
-  <img src="https://img.shields.io/badge/hooks-29-blueviolet?style=for-the-badge" alt="Hooks" />
+  <img src="https://img.shields.io/badge/hooks-28-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
 <h1 align="center">ForgeBee</h1>
@@ -433,7 +433,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 ## Hooks
 
-29 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
+28 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
 `done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. Hooks write and delete project files (logs, session cache, sessions, checkpoints, learnings, `TASKS.md`) only through one shared check. It refuses a symlink at the project `.claude` folder, at a folder below it, or at the file itself. When `.claude` itself is a symlink, the hooks save nothing in it, and SessionStart tells you so at startup and on resume.
 
@@ -485,7 +485,6 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 |:-----|:------|:-------------|
 | `observe` | `PreToolUse`, `PostToolUse` | Records tool calls for pattern detection (never blocks) |
 | `self-improve` | `Stop` | Runs the heuristic engine and flags pending instincts |
-| `learn-auto` | `Stop` | Once per session, asks Claude to save what it learned |
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
 | `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds unsalted word hashes (a dictionary reverses them) and drops files older than 3 days |

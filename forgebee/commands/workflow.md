@@ -177,6 +177,8 @@ Dispatch `forgebee:delivery-agent` with: the changed files, the Verification Rep
 
 **Output required:** changelog, documentation updates, deployment readiness checklist. Present the delivery package as the final output.
 
+**Code learning:** when the work made a decision, hit a dead end, or found a trap, save one code learning: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/learning-cli.js" add --title "<what it was about>" [--touches a,b]`, with the body on stdin under `## Decided`, `## Tried and ruled out`, `## Watch out`. A summary, never a transcript. If the user corrected how something is done in this repo, add `--standing`. Never edit an existing learning; write a new one. Save nothing secret. Skip it when nothing new came up, when `.trail/learnings` exists, or when `auto_learn.code_learnings` is false. Put the line the command prints in the report.
+
 ---
 
 ## State Tracking

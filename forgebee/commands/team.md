@@ -168,6 +168,7 @@ Wait for the user's decision.
 Before the report:
 - **Open questions:** the spec's `## Open questions` must be empty. A line remains → no Done report; bring it to the user.
 - **Unclaimed changes:** compare `git diff --name-only` on the full change (the `review-all` scope, untracked files included) with the spec's Scope files. List each extra file, except the spec and PM state files.
+- **Code learning:** when the work made a decision, hit a dead end, or found a trap, save one code learning: `node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/learning-cli.js" add --title "<what it was about>" [--touches a,b]`, with the body on stdin under `## Decided`, `## Tried and ruled out`, `## Watch out`. A summary, never a transcript. If the user corrected how something is done in this repo, add `--standing`. Never edit an existing learning; write a new one. Save nothing secret. Skip it when nothing new came up, when `.trail/learnings` exists, or when `auto_learn.code_learnings` is false. Put the line the command prints in the report.
 
 ```markdown
 ## Done: <title>

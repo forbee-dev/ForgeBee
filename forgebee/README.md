@@ -10,7 +10,7 @@ forgebee/
 ├── settings.json                # Plugin default: main thread runs as forgebee:orchestrator
 ├── hooks/
 │   ├── hooks.json               # Hook event wiring
-│   └── scripts/                 # 29 wired lifecycle hooks (+ _common.js shared helper)
+│   └── scripts/                 # 28 wired lifecycle hooks (+ _common.js shared helper)
 ├── agents/
 │   ├── *.md                     # 46 specialist agent personas + orchestrator, direct (main-thread)
 ├── references/                  # Reference material extracted from agents (outside agents/ so it is not loaded as agents)
@@ -70,7 +70,7 @@ forgebee/
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
 - **36 skills** — 14 inline + 22 context:fork
-- **29 lifecycle hooks** across 9 events
+- **28 lifecycle hooks** across 9 events
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 
 ### Other capabilities
@@ -78,7 +78,7 @@ forgebee/
 - **Multi-platform** — works with Claude Code, Codex, Cursor, Gemini, OpenClaw, OpenCode (separate manifests or installers)
 - **Ticket-to-code `/team`** — goal and outcome first, ticket claims checked against the code, `spec-writer` spec, review loop
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs
-- **Continuous learning** — Stop hook asks Claude to save instincts; SessionStart digest applies them and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
+- **Continuous learning** — user corrections are captured as candidates; `/team` and `/workflow` ask for a code learning in their report; the SessionStart digest loads live instincts (dormant after 90 days without confirmation, non-general ones paused after a model change) and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
 - **`/audit-self`** — re-runs the quality scorecard, surfaces regressions since last audit
 - **`/elicit`** — 22 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
 - **Growth OS** — 9-phase marketing pipeline with strategy debate and CRO

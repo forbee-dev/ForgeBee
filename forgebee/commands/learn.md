@@ -34,9 +34,23 @@ If pending instincts exist, present each to the user with its signal, confidence
 
 A rejection is permanent. The id goes to `.claude/learnings/rejected-instincts.json`, and `add` and `review --auto` refuse it.
 
+### Step 1b: Re-check Paused and Dormant Instincts
+
+Run `review` again and find the `[PAUSED]` and `[DORMANT]` rows:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review
+```
+
+For each `[PAUSED]` instinct, show its trigger, action, domain, and the model it was confirmed under. Ask the user:
+- **Keep**: `review --confirm <id>`
+- **Reject**: `review --reject <id> [--reason "<text>"]`
+
+For each `[DORMANT]` instinct, revive only when the user wants it: `review --confirm <id>`. Otherwise leave it. It stays on disk.
+
 ### Step 2: Analyze Observations
 
-You do not always need to run this step by hand. The `learn-auto.js` Stop hook asks Claude for this step once per session after a turn with 3+ tool calls. The `learn-digest.js` SessionStart hook auto-activates candidates at 0.7 or higher.
+You do not always need to run this step by hand. `/team` and `/workflow` ask for one code learning in their Report step. The `learn-digest.js` SessionStart hook auto-activates candidates at 0.7 or higher.
 
 1. **Load observations** from the current project's `observations.jsonl`
 2. **Analyze patterns** looking for:
@@ -126,6 +140,8 @@ source: session-observation
 scope: project
 project_id: <hash>
 project_name: <name>
+last_confirmed: <ISO date>
+model: <model id that confirmed it>
 ---
 
 # Pattern Name

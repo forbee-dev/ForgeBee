@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * learn-digest.test.js — SessionStart digest: size budget, resume receipt, read-side shape filter.
+ * learn-digest.test.js — SessionStart digest: size budget, resume receipt, read-side shape filter,
+ * instinct expiry, model-change pause, confirm, and the Stop-time model record.
  *
  * Every case gets its own HOME and project dir, so the real
  * ~/.claude/forgebee-learning store is never touched.
@@ -236,6 +237,123 @@ test('rows in the rotated .1 file show too', () => {
   fs.writeFileSync(path.join(dir, 'corrections.jsonl.1'), JSON.stringify({ ts: ago(3), session: 's0', kind: 're-ask', words: 'in rotated file', doing: [], turn: 1 }) + '\n');
   const out = digest(ctx, { source: 'startup' });
   assert.ok(out.includes('in main file') && out.includes('in rotated file'), out);
+});
+
+// ── Freshness: expiry, model pause, confirm, stamps ──
+const SESSION_SAVE = path.join(ROOT, 'hooks', 'scripts', 'session-save.js');
+const EPOCH = '1970-01-01T00:00:00.000Z';
+const personalDir = ctx => path.join(ctx.home, '.claude', 'forgebee-learning', 'instincts', 'personal');
+const stateFile = ctx => path.join(ctx.home, '.claude', 'forgebee-learning', 'model-state.json');
+const today = () => new Date().toISOString().slice(0, 10);
+
+function writeInstinct(ctx, id, { domain = 'testing', created, last_confirmed } = {}) {
+  fs.mkdirSync(personalDir(ctx), { recursive: true });
+  const fm = ['id: ' + id, `trigger: "when working on ${id}"`, 'confidence: 0.8', 'domain: ' + domain, 'source: session-observation',
+    'scope: global', 'status: active', 'created: ' + (created || ago(1)), ...(last_confirmed ? ['last_confirmed: ' + last_confirmed] : [])];
+  const file = path.join(personalDir(ctx), `${id}.yaml`);
+  fs.writeFileSync(file, `---\n${fm.join('\n')}\n---\n\n## Action\nApply ${id} here.\n`);
+  return file;
+}
+
+function writeState(ctx, state) {
+  fs.mkdirSync(path.dirname(stateFile(ctx)), { recursive: true });
+  fs.writeFileSync(stateFile(ctx), JSON.stringify(state));
+}
+
+test('an instinct not confirmed for over 90 days goes dormant, stays on disk', () => {
+  const ctx = fresh();
+  const old = writeInstinct(ctx, 'rule-old', { last_confirmed: ago(91) });
+  const recent = writeInstinct(ctx, 'rule-recent', { last_confirmed: ago(89) });
+  const out = digest(ctx, { source: 'startup' });
+  assert.ok(out.includes('rule-recent') && !out.includes('rule-old'), out);
+  assert.ok(out.includes('Re-check in /learn: 0 paused after a model change, 1 dormant (not confirmed in 90 days)'), out);
+  assert.ok(fs.existsSync(old) && fs.existsSync(recent));
+});
+
+test('an instinct with no last_confirmed ages from created', () => {
+  const ctx = fresh();
+  writeInstinct(ctx, 'rule-legacy', { created: ago(100) });
+  writeInstinct(ctx, 'rule-new', { created: ago(10) });
+  const out = digest(ctx, { source: 'startup' });
+  assert.ok(out.includes('rule-new') && !out.includes('rule-legacy'), out);
+});
+
+test('a new model pauses behavior-fix instincts, not general ones', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: 'model-a', seen: { 'model-a': EPOCH } });
+  const fix = writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
+  const gen = writeInstinct(ctx, 'rule-general', { domain: 'general', last_confirmed: ago(1) });
+  const out = digest(ctx, { source: 'startup', model: 'model-b' });
+  assert.ok(out.includes('rule-general') && !out.includes('rule-testing'), out);
+  assert.ok(out.includes('Re-check in /learn: 1 paused after a model change, 0 dormant'), out);
+  assert.ok(fs.existsSync(fix) && fs.existsSync(gen));
+  const back = digest(ctx, { source: 'startup', model: 'model-a' });
+  assert.ok(back.includes('rule-testing') && back.includes('rule-general'), back);
+});
+
+test('the first model seen pauses nothing; a missing model keeps the state', () => {
+  const ctx = fresh();
+  writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
+  const out = digest(ctx, { source: 'startup', model: 'Model-A[1m]' });
+  assert.ok(out.includes('rule-testing'), out);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(stateFile(ctx), 'utf8')), { current: 'model-a', seen: { 'model-a': EPOCH } });
+  const before = fs.readFileSync(stateFile(ctx), 'utf8');
+  digest(ctx, { source: 'startup' });
+  assert.strictEqual(fs.readFileSync(stateFile(ctx), 'utf8'), before);
+});
+
+test('review --confirm brings back a paused and a dormant instinct', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: 'model-b', seen: { 'model-a': EPOCH, 'model-b': ago(2) } });
+  const paused = writeInstinct(ctx, 'rule-paused', { domain: 'testing', last_confirmed: ago(5) });
+  const dormant = writeInstinct(ctx, 'rule-dormant', { domain: 'general', last_confirmed: ago(200) });
+  const before = digest(ctx, { source: 'startup' });
+  assert.ok(!before.includes('rule-paused') && !before.includes('rule-dormant'), before);
+  for (const id of ['rule-paused', 'rule-dormant']) {
+    const r = run(ctx, ICLI, ['review', '--confirm', id], {});
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes(`Confirmed: ${id}`), r.stdout);
+  }
+  const out = digest(ctx, { source: 'startup' });
+  assert.ok(out.includes('rule-paused') && out.includes('rule-dormant'), out);
+  for (const f of [paused, dormant]) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.ok(text.includes(`last_confirmed: ${today()}`) && /^model: model-b$/m.test(text), text);
+  }
+  const bad = run(ctx, ICLI, ['review', '--confirm', 'no-such-id'], {});
+  assert.strictEqual(bad.status, 1);
+  assert.ok(bad.stderr.includes('Instinct "no-such-id" not found.'), bad.stderr);
+});
+
+test('add stamps last_confirmed and model; a lower re-add only refreshes the date', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: 'model-a', seen: { 'model-a': EPOCH } });
+  addInstinct(ctx, 'stamped', 'Keep the first action.', '0.9');
+  const file = path.join(personalDir(ctx), 'stamped.yaml');
+  const first = fs.readFileSync(file, 'utf8');
+  assert.ok(first.includes(`last_confirmed: ${today()}`) && /^model: model-a$/m.test(first), first);
+  const aged = first.replace(/^last_confirmed: .*$/m, `last_confirmed: ${ago(100)}`);
+  fs.writeFileSync(file, aged);
+  addInstinct(ctx, 'stamped', 'A different action.', '0.5');
+  const second = fs.readFileSync(file, 'utf8');
+  assert.ok(/^confidence: 0.9$/m.test(second), second);
+  assert.ok(second.includes(`last_confirmed: ${today()}`), second);
+  assert.strictEqual(second.split('\n---\n')[1], first.split('\n---\n')[1]);
+});
+
+test('session-save records the model of the last assistant entry, not an Agent tool input', () => {
+  const ctx = fresh();
+  const rows = [
+    { type: 'assistant', message: { model: 'claude-sonnet-5-5', content: [{ type: 'text', text: 'hi' }] } },
+    { type: 'assistant', message: { model: 'claude-opus-5-5', content: [{ type: 'tool_use', name: 'Agent', input: { model: 'opus', prompt: 'x' } }] } },
+    { type: 'user', message: { role: 'user', model: 'claude-haiku-5', content: 'ok' } },
+  ];
+  const transcript = path.join(ctx.dir, 'transcript.jsonl');
+  fs.writeFileSync(transcript, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+  const r = run(ctx, SESSION_SAVE, [], { session_id: 's1', transcript_path: transcript });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout.trim(), '');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(stateFile(ctx), 'utf8')), { current: 'claude-opus-5-5', seen: { 'claude-opus-5-5': EPOCH } });
 });
 
 let failed = 0;
