@@ -127,7 +127,7 @@ When all workstreams report `DONE`:
 
 **Each round:**
 
-1. Invoke the `review-all` skill (`Skill({ skill: "review-all" })`) on the **full change**, with the spec path. From round 2, pass the previous round's findings. `review-all` runs the tests related to the change, plus the lint and build commands, checks every acceptance criterion, and reports findings, a verdict, and a confidence level.
+1. Invoke the `review-all` skill (`Skill({ skill: "review-all" })`) on the **full change**, with the spec path. From round 2, pass the previous round's findings and its Round snapshot. `review-all` runs the tests related to the change, plus the lint and build commands, checks every acceptance criterion, and reports findings, a verdict, and a confidence level.
 2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the fast tier one time (the full suite when the project has no tiers), unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then run blind acceptance when it applies, then go to Step 7.
 3. **Else fix everything** — Critical, High, Medium, and Low. Batch the findings per owning agent: one dispatch per agent, the finding blocks verbatim (`file:line`, issue, fix), the spec path, and "fix these, change nothing else". Then start the next round.
 4. On round 3, pass "final gate" to `review-all`: it runs the fast tier (the full suite when the project has no tiers).

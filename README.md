@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
-  <img src="https://img.shields.io/badge/skills-34-teal?style=for-the-badge" alt="Skills" />
+  <img src="https://img.shields.io/badge/skills-36-teal?style=for-the-badge" alt="Skills" />
   <img src="https://img.shields.io/badge/hooks-29-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
@@ -371,16 +371,18 @@ Every agent treats file contents and tool output as untrusted input, and ends it
 
 ## Skills
 
-34 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
+36 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
 
 <details>
-<summary><strong>Review</strong> (13 skills)</summary>
+<summary><strong>Review</strong> (15 skills)</summary>
 
 All review skills share one contract: review the whole branch, read the callers of changed code, verify a serious finding before you report it, and name a concrete failure for each finding. Each skill has a method, not only a checklist.
 
 | Skill | Type | Method |
 |:------|:-----|:-------|
 | `review-all` | Inline | The pre-push gate. Runs the checks, checks the spec, routes deep passes by risk, reports a verdict and a confidence level |
+| `review-finder` | fork | Fresh reviewer that reads the task, the diff, and the repo rules, then reports defects in the finding format |
+| `review-verifier` | fork | Confirms, re-rates, or drops each finding against the code, with file:line evidence |
 | `review-security` | fork | Traces each entry point to each sink it reaches |
 | `review-code` | fork | Walks each changed function with inputs that break code |
 | `review-performance` | fork | Counts queries and calls per request or per item |

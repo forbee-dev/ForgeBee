@@ -69,7 +69,7 @@ forgebee/
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
-- **34 skills** — 14 inline + 20 context:fork
+- **36 skills** — 14 inline + 22 context:fork
 - **29 lifecycle hooks** across 9 events
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 

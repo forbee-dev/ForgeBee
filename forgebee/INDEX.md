@@ -4,10 +4,10 @@
 > Source of truth: frontmatter in `forgebee/skills/*`, `forgebee/agents/*`, `forgebee/commands/*`.
 > Regenerate with: `node scripts/build-index.js`
 
-> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 121 frontmatter blocks.
+> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 123 frontmatter blocks.
 
 
-**Stats:** 34 skills · 48 agents · 39 commands
+**Stats:** 36 skills · 48 agents · 39 commands
 
 ---
 
@@ -34,7 +34,7 @@
 
 ---
 
-## Skills (34)
+## Skills (36)
 
 ### Pre-Implementation Discipline
 
@@ -58,10 +58,12 @@
 - `review-code-style` — Use when checking adherence to project conventions — import order, naming, TypeScript patterns, React idioms, file organization, over-com...
 - `review-database` — Use when reviewing SQL migrations, queries, RLS/policy changes, schema modifications, or ORM access patterns for safety, performance, or ...
 - `review-docs` — Use when reviewing changed code or docs for missing or stale docblocks, unexplained complex logic, stale README sections, or padding (ove...
+- `review-finder` — Use when review-all dispatches its fresh finder pass — reads the task, the diff, and the repo review rules, and reports defects in the fi...
 - `review-performance` — Use when investigating slowness or reviewing code for N+1 queries, memory leaks, expensive loops, missing caching, bundle bloat, or rende...
 - `review-prompt` — Use when reviewing code that builds LLM features — prompt construction, tool definitions, model-output handling, RAG context, agent loops...
 - `review-security` — Use when auditing code for OWASP Top 10 vulnerabilities, injection flaws, broken auth, secret exposure, or dependency CVEs — typically be...
 - `review-tests` — Use when reviewing tests for coverage gaps, brittle mocks, test tampering, needless tests, or untested code paths — runs after new code o...
+- `review-verifier` — Use when review-all dispatches its verifier pass — confirms, re-rates, or drops each reported finding against the code, with file:line ev...
 - `review-wordpress` — Use when reviewing WordPress plugin or theme code for WP coding standards (WPCS), security (nonces, sanitization, escaping), hook naming,...
 
 ### Debate Triads

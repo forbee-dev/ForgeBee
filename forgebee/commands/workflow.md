@@ -131,7 +131,7 @@ Reject a `DONE` with no evidence (the verify line of each criterion; test, lint,
 
 The one code review of the pipeline. Each round runs the related tests only. The Verify phase owns the fast-tier run (the full suite when the project has no tiers). Each round:
 
-1. Invoke the `review-all` skill on the **full change** (`git diff <merge-base>` plus the working tree), with the requirements path and the Execution Plan criteria. From round 2, pass the previous findings.
+1. Invoke the `review-all` skill on the **full change** (`git diff <merge-base>` plus the working tree), with the requirements path and the Execution Plan criteria. From round 2, pass the previous round's findings and its Round snapshot.
 2. **Exit when:** zero findings of any severity, checks pass, confidence High.
 3. **Else fix everything**, Low included. One dispatch per owning agent with the finding blocks verbatim and "fix these, change nothing else". Next round.
 

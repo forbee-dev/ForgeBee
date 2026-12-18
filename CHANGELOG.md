@@ -20,6 +20,7 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 ### Added
 
 - **`forgebee-setup` writes checks and guards for long sessions.** It shows each file and writes it after the user's OK, in this order: `scripts/check.sh`, a Stop hook, a verify skill, `REVIEW.md`, CODEOWNERS (GitHub remote only), and deny rules last, in one edit. The Stop hook runs `scripts/check.sh` in cloud sessions, and locally only with `FORGEBEE_STOP_CHECK=1`. It sends failures back to Claude up to 3 times. The hook entry uses the shell form `"command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh\""`, which works on all Claude Code versions. Setup never writes user settings or a CI workflow file; it prints snippets and the `/sandbox`, `/auto-mode-setup`, and `/permissions` commands. `forgebee-setup audit` shows what an older project has for the 10 points of "Rethinking Claude Code best practices", names the 3 riskiest gaps, and adds the missing items one at a time.
+- **`review-all` uses a fresh reviewer.** `review-finder` (fork) runs the finder pass with no implementer report, and `review-verifier` (fork) confirms, re-rates, or drops each merged finding with file:line evidence. Repo review rules come from the base branch's `REVIEW.md`. Round 2+ reviews only the delta plus connected code, and lists each previous finding as fixed or still open. Style and naming findings are Low, at most five per report.
 
 ---
 

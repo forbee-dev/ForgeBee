@@ -7,6 +7,7 @@ Rules for code review on this repo. Claude reads this file when it reviews a cha
 - Report real bugs, security problems, and broken behavior first.
 - Skip style nits that a linter or formatter already covers.
 - Say what is wrong, where (`file:line`), and how to fix it.
+- Style and naming findings are Low, at most five per review.
 
 ## Always check
 

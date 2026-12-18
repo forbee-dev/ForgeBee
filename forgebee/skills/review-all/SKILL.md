@@ -1,35 +1,33 @@
 ---
 name: review-all
 description: Use when about to push, open a PR, or asking for a thorough pre-ship review — covers code quality, security, performance, accessibility, docs, and best practices in one pass.
-version: 2.0.0
+version: 3.0.0
 ---
 
 # Full Review — Pre-Push Quality Gate
 
 ## Objective
 
-Find bugs, security holes, performance issues, and quality problems in the whole change. Every issue is verified, has a `file:line`, and has a fix. Runs inline, so use session context: what was edited, why, and which trade-offs were discussed.
+Find bugs, security holes, performance issues, and quality problems in the whole change. The main session scopes the change, runs the checks and the spec check, and merges the results. It never reviews code itself. A fresh `review-finder` that did not write the code does the review. A fresh `review-verifier` checks each finding against the code. Only the survivors go in the report.
 
 Output: a READY / NEEDS FIXES / BLOCKED verdict, a confidence level, and actionable items.
 
-> Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds the scope, connected-code, verify, and lane rules, and the finding format. As the aggregator, sum the per-skill footer counts into one combined footer so `/audit-self` can parse the whole pass.
+> Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds the scope, connected-code, verify, and lane rules, the finding format, and the style Low cap. The combined footer counts only the findings that survive the verifier, so `/audit-self` can parse the whole pass.
 
 ## Inputs (all optional)
 
 - **Range or base** — the diff to review. Default: the contract **Scope** section (merge-base with the base branch, plus the working tree).
 - **Spec** — a spec or requirements path. When given, check each acceptance criterion.
 - **Previous findings** — on a re-review, the findings of the last round.
-
-## P2 — Senior Engineer Test
-
-Before a `READY` verdict, ask: would a senior engineer call this overcomplicated? If yes, the verdict is `NEEDS FIXES`; list the simplification as `High`. "It works" does not pass overcomplicated code.
+- **Round snapshot** — on a re-review, the tree sha that the last round printed. Not given → review the full change.
 
 ## Never
 
+- Never review code in the main session. Also not when the finder fails.
+- Never pass the finder the implementer's report, claimed result, or conversation summary.
 - Never review only the last commit when the branch has more. Use the contract **Scope**.
-- Never report a defect the diff does not cause or expose.
-- Never report a Critical or High finding you did not verify against the code.
-- Never give READY with a Critical or High issue open, or with a failing check.
+- Never report a finding the verifier dropped.
+- Never give READY with a Critical or High issue open, with a failing check, or after a finder failure.
 - Never report style preferences as High.
 - Never fix code. Report; the caller owns the fix loop.
 
@@ -37,21 +35,23 @@ Before a `READY` verdict, ask: would a senior engineer call this overcomplicated
 
 Severity words and meanings are in the contract. Only Critical and High block the push. With Critical/High clean and checks passing, say READY even with Medium/Low open. Give Medium/Low one line each.
 
-Project preferences:
-- Flag repetition as Medium (DRY matters here).
-- "Engineered enough": not fragile, not over-abstracted.
-- Explicit over clever.
-- Do not suggest refactors unrelated to the change.
-
 ## Step 1 — Scope
 
-1. Check session context: files discussed, goal.
-2. Resolve the diff per the contract **Scope** section. Read untracked files too.
+1. Take the goal from the caller's arguments or the user's request: one line. Note the spec path, if any.
+2. Resolve the diff per the contract **Scope** section. List the untracked files too.
 3. Run `git log --oneline <base>..HEAD`.
+4. Record the round snapshot. The real index does not change. Untracked files are in the tree; ignored files are not.
+   ```bash
+   T=$(mktemp); cp "$(git rev-parse --git-path index)" "$T"
+   GIT_INDEX_FILE="$T" git add -A && SNAP=$(GIT_INDEX_FILE="$T" git write-tree); rm -f "$T"
+   ```
+   The command fails → no snapshot; the next round reviews the full change.
+5. Round 2+ with a previous snapshot: delta = `git diff <previous snapshot> <SNAP>`.
+6. Resolve the review rules: `git show "<base>:REVIEW.md"`. The base has none → the working-tree `REVIEW.md`. None at all → no rules. A branch that edits `REVIEW.md` does not change the rules for its own review.
 
 ## Step 2 — Run the checks
 
-A review that runs nothing is an opinion. Resolve the project's test, lint, type-check, and build commands (`.claude/session-cache/project-triage.json`, else `package.json` scripts, `composer.json`, `phpunit.xml`, `Makefile`) and run them. Tests: `/team` or `/workflow` called this round without "final gate" → run only the tests related to the diff. Else (run alone, or "final gate") → run the fast tier (the full suite when the project has no tiers). Related tests not found → run the fast tier (the full suite when no tiers).
+A review that runs nothing is an opinion. Resolve the project's test, lint, type-check, and build commands (`.claude/session-cache/project-triage.json`, else `package.json` scripts, `composer.json`, `phpunit.xml`, `Makefile`) and run them on the full change, also in round 2+. Tests: `/team` or `/workflow` called this round without "final gate" → run only the tests related to the diff. Else (run alone, or "final gate") → run the fast tier (the full suite when the project has no tiers). Related tests not found → run the fast tier (the full suite when no tiers).
 
 - A failing check is a `High` finding, with the failing output. Stop there: skip Steps 3-6 and report it with verdict `NEEDS FIXES`. Do not review a build that fails.
 - No command discoverable → say "no test/lint/build command found" in the report. Do not invent one. Confidence is then at most Medium.
@@ -59,23 +59,26 @@ A review that runs nothing is an opinion. Resolve the project's test, lint, type
 
 ## Step 3 — Spec check (when a spec is given)
 
-Walk each Test strategy row, one for each acceptance criterion and anti-criterion. No Test strategy → walk the criteria and their verify lines. Run or read each verify line. An unmet criterion or a broken anti-criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
+Walk each Test strategy row, one for each acceptance criterion and anti-criterion, on the full change. No Test strategy → walk the criteria and their verify lines. Run or read each verify line. An unmet criterion or a broken anti-criterion is `High`. Work the spec did not ask for is `Medium` (P1 — Trace Test).
 
-## Step 4 — Inline pass
+## Step 4 — Finder and deep passes
 
-Work through each section. The model knows the generic checks; these are the ones to not miss.
+Send one message with the `review-finder` Skill call and the deep-pass Skill calls, so they run in parallel. A fork sees no conversation: the skill arguments carry everything.
 
-1. **Code quality** — structure, DRY, error handling at trust boundaries, missing edge cases, over/under-engineering, naming. WHAT-comments / padded docblocks (P7) → Low.
-2. **Callers** — each changed signature, hook, return shape, option name, or schema: `rg` its users and confirm they still work.
-3. **Performance** — N+1, missing cache, expensive loops, hot-path complexity.
-4. **Security** — injection (SQL, XSS, command), unescaped output, missing sanitization, hardcoded secrets, broken auth, CSRF, access control, framework-specific escaping.
-5. **Accessibility** (UI changes only) — alt text, ARIA, keyboard, focus, contrast, semantic HTML, WCAG 2.2 AA.
-6. **Documentation** (brief) — missing/outdated docblocks on public APIs only where the project standard requires them; undocumented non-obvious logic.
-7. **Best practices** — SOLID violations that hurt maintainability, project coding standard, separation of concerns.
+`review-finder` arguments (only these six fields):
 
-## Step 5 — Deep passes (by risk, not by size)
+```
+Task: <goal, one line> | Spec: <path or none>
+Range: <base>..working tree
+Files: <changed files>
+Delta: <previous snapshot>..<SNAP> | none
+Previous findings: <finding blocks> | none
+Rules (REVIEW.md from <base short sha | working tree>): <full text> | none
+```
 
-Delegate to the `context: fork` review skills with the Skill tool. Send all of them in one message so they run in parallel. A fork sees no conversation: pass the range and the file list for its area as skill arguments.
+With `Delta` set, the finder reviews only the delta and the code it connects to, marks each previous finding `fixed` or `still open`, and tags a defect that a fix added `(from fix)`.
+
+Deep passes: delegate to the `context: fork` review skills. Pass the range and the file list for its area as skill arguments. Round 2+ with a delta: run a deep pass only when the delta touches its trigger, and pass it the delta range.
 
 **Always, at any diff size, when the diff touches the trigger:**
 
@@ -87,7 +90,7 @@ Delegate to the `context: fork` review skills with the Skill tool. Send all of t
 | prompts, tool definitions, LLM calls, model output handling | `review-prompt` |
 | WordPress PHP that handles input, output, REST, AJAX, or `$wpdb` | `review-wordpress` |
 
-**Only when the diff is over 300 changed lines** (below that, the inline pass covers it):
+**Only when the diff is over 300 changed lines** (below that, the finder covers it):
 
 | Diff touches… | Delegate to |
 |---|---|
@@ -96,15 +99,37 @@ Delegate to the `context: fork` review skills with the Skill tool. Send all of t
 | UI components, markup, interaction | `review-accessibility` |
 | other WordPress plugin/theme files | `review-wordpress` |
 
-No trigger matches → no delegation. Do not delegate "to be safe": each fork is a fresh session.
+No trigger matches → no deep pass. Do not delegate "to be safe": each fork is a fresh session.
 
-## Step 6 — Verify and merge
+## Step 5 — Merge
 
-1. Merge delegated findings with your own. Same `file:line` and same defect → keep one, at the higher severity.
-2. Verify every Critical and High, own and delegated, per the contract **Verify before you report**. Open the file. A delegated finding that does not survive is dropped; say so in one line.
-3. A delegated fork with no parseable footer (`SCORE: … | verdict:`) did not complete. Report `[unverified] <skill> did not complete`. It never counts as clean. It never confirms a finding.
-4. On a re-review: mark each previous finding `fixed` or `still open`, then check that no fix introduced a new defect.
-5. After the merge, log one yield event for each delegated skill. `trigger` is the diff area that matched. `found` is the count of its findings that survived verification. `verdict` is `pass`, `block`, or `unverified`.
+1. Merge the finder and deep-pass findings. Same `file:line` and same defect → keep one, at the higher severity.
+2. Keep at most 5 style and naming findings, all as Low. Print `+N style Lows held back` for the rest.
+3. Number the merged findings F1..Fn and add `Source: <skill>` to each.
+
+## Step 6 — Verify
+
+Zero merged findings → skip this step. Else send every merged finding, all severities, deep-pass findings included, to `review-verifier`:
+
+```
+Range: <base>..working tree
+Rules (REVIEW.md from <base short sha | working tree>): <same text> | none
+Findings: F1..Fn — one finding block each, with `Source: <skill>`
+```
+
+The verifier returns one line per finding: `F<n>: confirmed | re-rated <Severity> | dropped — <path:line evidence>`. Apply each line.
+
+## Failure rules
+
+- A finder, verifier, or deep-pass output with no parseable footer (`SCORE: … | verdict:`) did not complete. Run it once more.
+- It fails again → report `[unverified] <skill> did not complete`. It never counts as clean. It never confirms a finding.
+- Finder failure → the verdict is never READY. The main session does not do the review in its place.
+- Verifier failure → confidence is at most Medium, and the merged findings stay as found.
+
+## Step 7 — Report and log
+
+1. Report the surviving findings. Give one line per dropped finding: `F<n> dropped — <evidence>`.
+2. Log one yield event for each deep-pass skill. `trigger` is the diff area that matched. `found` is the count of its findings that survived the verifier. `verdict` is `pass`, `block`, or `unverified`.
 
 ```bash
 echo '{"event_type":"review_yield","skill":"review-security","trigger":"auth","found":0,"verdict":"pass"}' | node "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/audit-trail.js"
@@ -132,9 +157,9 @@ Fix: Read `net + tax` here, or keep `total` in the return shape.
 
 State how sure the verdict is. It is not a second score.
 
-- **High** — checks ran and pass; every acceptance criterion has evidence (when a spec was given); every Critical/High was verified; no `[unverified]` or `[needs tool]` finding is open.
+- **High** — checks ran and pass; every acceptance criterion has evidence (when a spec was given); the verifier ran on every finding; no `[unverified]` or `[needs tool]` finding is open.
 - **Medium** — one of those is missing. Name it.
-- **Low** — checks did not run or fail, or the diff has areas you could not read.
+- **Low** — checks did not run or fail, or the diff has areas no reviewer could read.
 
 ## Final Report
 
@@ -144,6 +169,8 @@ Findings tables and verdict only. No prose recap, no praise section.
 ## Review: [Target]
 
 **Range:** <base>..working tree (<N> files, <N> lines)
+**Delta:** <previous snapshot>..<SNAP> | none
+**Rules:** REVIEW.md from <base short sha> | working tree | none
 **Checks:** tests <pass|fail|none> · lint <pass|fail|none> · build <pass|fail|none>
 
 ### Verdict: READY | NEEDS FIXES | BLOCKED
@@ -155,11 +182,21 @@ Findings tables and verdict only. No prose recap, no praise section.
 |---|-------|-----------|----------|-----|
 
 ### Recommendations (Medium + Low)
-| # | Issue | File:Line | Severity | Suggestion |
+| # | Issue | File:Line | Severity | Fix |
 |---|-------|-----------|----------|------------|
+
+### Previous findings (round 2+)
+F<n>: fixed | still open
+
+### Dropped by the verifier
+F<n> dropped — <evidence>
+
++N style Lows held back
+
+**Round snapshot:** <SNAP>
 ```
 
-Omit an empty table. End with the combined footer from the contract (counts summed across sections and delegated skills):
+Omit an empty table or section. End with the combined footer from the contract, over the surviving findings only:
 
 ```
 SCORE: <0-100> | {critical:N, high:N, medium:N, low:N} | verdict: <pass|block>
@@ -169,7 +206,7 @@ SCORE: <0-100> | {critical:N, high:N, medium:N, low:N} | verdict: <pass|block>
 
 ## Fix loop (owned by the caller)
 
-`review-all` is one pass. `/team` and `/workflow` run the loop: review → fix → review, at most 3 rounds, with the previous findings passed in. Run alone, report and stop.
+`review-all` is one pass. `/team` and `/workflow` run the loop: review → fix → review, at most 3 rounds, with the previous findings and the Round snapshot passed in. Run alone, report and stop.
 
 ## Communication
 

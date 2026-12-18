@@ -48,8 +48,10 @@ Each defect has one owner. Outside your lane, report only Critical or High.
 |----------|--------------|---------|
 | **Critical** | YES | Ship-stopper: data loss, secret exposure, auth bypass, injection, corruption. |
 | **High** | YES | Fix before next sprint: missing error handling at a trust boundary, N+1 on a hot path, XSS, broken access control. |
-| **Medium** | No | Fix when convenient: DRY violations, missing edge cases, unclear naming. |
-| **Low** | No | Nice-to-have: WHAT-comments, padded or missing required docblocks, minor style, optional optimizations. |
+| **Medium** | No | Fix when convenient: DRY violations, missing edge cases. |
+| **Low** | No | Nice-to-have: style and naming, WHAT-comments, padded or missing required docblocks, optional optimizations. |
+
+Style and naming findings are always Low, at most 5 per report. Keep the 5 with the highest cost; hold back the rest.
 
 Use only these four words. Alternates (Warning, Suggestion, Info, Nit) break cross-skill aggregation.
 
