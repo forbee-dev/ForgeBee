@@ -1,6 +1,6 @@
 ---
 name: pm
-description: Project management dashboard — auto-reads state.yaml and regenerates markdown views. Shows feature status, story progress, decision history, and blockers. Fully automated — syncs TASKS.md, regenerates dashboards, and surfaces what needs attention.
+description: Use when you need project status, a TASKS.md sync, regenerated markdown dashboards, feature status, story progress, decision history, or blockers from state.yaml.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 

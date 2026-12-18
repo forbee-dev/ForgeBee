@@ -1,6 +1,6 @@
 ---
 name: test
-description: Test generation expert — unit, integration, e2e tests, and `prune` to find needless tests
+description: Use when generating unit, integration, or e2e tests, or running prune to find needless tests.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

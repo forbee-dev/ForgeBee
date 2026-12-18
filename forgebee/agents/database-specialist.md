@@ -1,6 +1,6 @@
 ---
 name: database-specialist
-description: Designs schemas, writes migrations, optimizes queries, and models data. Use for database work; detects ORM/platform from triage and delegates to supabase-specialist, else handles directly.
+description: Use when designing schemas, writing migrations, optimizing queries, or modeling data; detects the ORM or platform and delegates to supabase-specialist for Supabase.
 tools: Read, Write, Edit, Glob, Grep, Bash, Task
 model: opus
 color: blue

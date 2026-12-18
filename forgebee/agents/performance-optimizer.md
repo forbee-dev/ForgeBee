@@ -1,6 +1,6 @@
 ---
 name: performance-optimizer
-description: Profiles and optimizes code performance — CPU, memory, queries, bundles, render. Use when something is slow or a bottleneck needs a measured before/after fix.
+description: Use when code is slow and a bottleneck in CPU, memory, queries, bundles, or rendering needs profiling and a measured before/after fix.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: magenta

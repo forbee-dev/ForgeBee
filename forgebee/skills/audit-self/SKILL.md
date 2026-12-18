@@ -1,6 +1,6 @@
 ---
 name: audit-self
-description: Use to audit ForgeBee itself — scorecard regressions across skills, agents, and commands; a bitter-lesson review of rule weight; or a trim of one file that loses no directive.
+description: Use when auditing ForgeBee itself for scorecard regressions across skills, agents, and commands, a bitter-lesson rule-weight review, or trimming one file with no lost directive.
 version: 1.1.0
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: gtm
-description: Go-to-market planning — launch checklists, positioning, channel strategy, and timeline
+description: Use when planning a go-to-market with launch checklists, positioning, channel strategy, and a timeline.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

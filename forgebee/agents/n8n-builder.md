@@ -1,6 +1,6 @@
 ---
 name: n8n-builder
-description: Builds n8n workflows for integrations, automations, AI/RAG agents, and data pipelines. Use for n8n workflow JSON, webhook handling, API integrations, or low-code automation.
+description: Use when building n8n workflow JSON, webhook handling, API integrations, AI/RAG agents, data pipelines, or low-code automation.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

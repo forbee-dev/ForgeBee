@@ -1,6 +1,6 @@
 ---
 name: browser-debug
-description: Browser debugging specialist — Chrome DevTools, network analysis, console errors, DOM inspection, and rendering issues
+description: Use when debugging client-side browser problems with Chrome DevTools, network analysis, console errors, DOM inspection, or rendering issues.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 

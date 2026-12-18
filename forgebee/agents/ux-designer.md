@@ -1,6 +1,6 @@
 ---
 name: ux-designer
-description: Designs user flows, wireframes, interaction states, and accessibility requirements as UX specs. Use for flow design or UX/accessibility audits; writes no code — hands off to frontend-specialist.
+description: Use when designing user flows, wireframes, interaction states, and accessibility requirements as UX specs, or auditing UX and accessibility; writes no code and hands off to frontend-specialist.
 tools: Read, Write, Glob, Grep
 model: sonnet
 color: magenta

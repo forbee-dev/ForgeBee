@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use when invoking /workflow --strict or asking to "brainstorm/design before building" — turns an idea into a written, approved design spec before any implementation.
+description: Use when running /workflow --strict or asked to brainstorm or design before building, to turn an idea into a written, approved design spec before any implementation.
 version: 1.0.0
 ---
 

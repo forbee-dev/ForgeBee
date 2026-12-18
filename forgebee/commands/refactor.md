@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Code refactoring specialist — improve structure without changing behavior; `--simplify` cuts dead, duplicate, and over-abstracted code
+description: Use when improving code structure without changing behavior; --simplify cuts dead, duplicate, and over-abstracted code.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

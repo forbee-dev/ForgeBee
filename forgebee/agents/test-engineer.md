@@ -1,6 +1,6 @@
 ---
 name: test-engineer
-description: Writes, fixes, and extends unit, integration, and e2e tests. Use for test work; detects the framework from triage and delegates to phpunit-engineer, else handles directly.
+description: Use when writing, fixing, or extending unit, integration, and e2e tests; detects the framework and delegates to phpunit-engineer for WordPress.
 tools: Read, Write, Edit, Glob, Grep, Bash, Task
 model: opus
 color: green

@@ -1,6 +1,6 @@
 ---
 name: nextjs-seo
-description: Implements Next.js Metadata API, sitemap.ts, robots.ts, OG image generation, JSON-LD, and next-seo (Pages Router). Use when seo-specialist detects Next.js.
+description: Use when implementing the Next.js Metadata API, sitemap.ts, robots.ts, OG image generation, JSON-LD, or next-seo for the Pages Router; seo-specialist calls it.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: green

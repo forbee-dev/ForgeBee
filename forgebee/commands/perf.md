@@ -1,6 +1,6 @@
 ---
 name: perf
-description: Performance optimizer — profiling, bottleneck detection, and optimization
+description: Use when something is slow and you need profiling, bottleneck detection, and a measured optimization.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

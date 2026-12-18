@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Advises on architecture decisions, trade-offs, and technical strategy. Use for system design, technology selection, scalability planning, migration strategy, or ADRs.
+description: Use when making an architecture decision, system design choice, or trade-off analysis, selecting technology, or writing an ADR for scalability planning or migration strategy.
 tools: Read, Glob, Grep, Bash, WebSearch, WebFetch
 model: opus
 color: blue

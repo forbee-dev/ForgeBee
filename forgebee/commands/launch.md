@@ -1,6 +1,6 @@
 ---
 name: launch
-description: Product launch execution — Product Hunt, Hacker News, press outreach, and launch day coordination
+description: Use when launching a product on Product Hunt or Hacker News, with press outreach and launch day coordination.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

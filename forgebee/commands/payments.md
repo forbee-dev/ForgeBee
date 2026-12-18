@@ -1,6 +1,6 @@
 ---
 name: payments
-description: Payment integration specialist — Stripe, LemonSqueezy, Paddle setup, subscription management, webhooks, and billing logic
+description: Use when integrating Stripe, LemonSqueezy, or Paddle, including setup, subscription management, webhooks, and billing logic.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

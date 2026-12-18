@@ -1,6 +1,6 @@
 ---
 name: llm-app-engineer
-description: Builds LLM application code — LangChain/LangGraph, LlamaIndex, Anthropic/OpenAI SDKs, Vercel AI SDK. Use for agents, tool calling, RAG pipelines, structured output, and prompt evals in Python or TypeScript.
+description: Use when building LLM apps with LangChain, LangGraph, LlamaIndex, or the Anthropic, OpenAI, and Vercel AI SDKs; covers agents, tool calling, RAG pipelines, structured output, and prompt evals in Python or TypeScript.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: purple

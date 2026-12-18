@@ -1,6 +1,6 @@
 ---
 name: engagement-strategist
-description: Use when growing engagement, building communities, or creating engagement playbooks — comment strategies, reciprocity loops, DM flows.
+description: Use when growing engagement, building communities, or creating engagement playbooks for comment strategies, reciprocity loops, and DM flows.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: sonnet
 color: green

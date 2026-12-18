@@ -1,6 +1,6 @@
 ---
 name: brand-strategist
-description: Use when defining brand strategy, positioning, voice/tone, or messaging frameworks — archetypes, voice guidelines, messaging pillars.
+description: Use when defining brand strategy, positioning, voice and tone, archetypes, voice guidelines, messaging frameworks, or messaging pillars.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: opus
 color: magenta

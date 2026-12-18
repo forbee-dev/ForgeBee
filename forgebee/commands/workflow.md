@@ -1,6 +1,6 @@
 ---
 name: workflow
-description: Full-pipeline orchestrator for work that needs an architecture decision or touches auth, payments, or the data model — Grill → Plan → Architect → Execute → Review loop → Verify → Checkpoint → Deliver. Never executes tasks directly.
+description: Use when work needs an architecture decision or touches auth, payments, or the data model; runs Grill, Plan, Architect, Execute, Review loop, Verify, Checkpoint, and Deliver, and never executes tasks itself.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill, WebSearch
 model: opus
 ---

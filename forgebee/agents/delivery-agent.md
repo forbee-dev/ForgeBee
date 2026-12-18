@@ -1,6 +1,6 @@
 ---
 name: delivery-agent
-description: Packages finished work — consumes verification evidence, writes changelog/release notes, updates docs, checks deployment readiness. Use when /workflow reaches delivery or work needs final packaging.
+description: Use when /workflow reaches delivery and finished work needs final packaging from verification evidence into a changelog, release notes, doc updates, and a deployment readiness review.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: green

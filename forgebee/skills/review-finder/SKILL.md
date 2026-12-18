@@ -1,6 +1,6 @@
 ---
 name: review-finder
-description: Use when review-all dispatches its fresh finder pass — reads the task, the diff, and the repo review rules, and reports defects in the finding format.
+description: Use when review-all dispatches its fresh finder pass to read the task, diff, and repo review rules and report defects.
 context: fork
 version: 1.0.0
 ---

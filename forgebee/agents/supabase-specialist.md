@@ -1,6 +1,6 @@
 ---
 name: supabase-specialist
-description: Builds Supabase backends — schemas, RLS policies, Edge Functions, Auth, Realtime, Storage, migrations. Use for Supabase work or Postgres with RLS in general.
+description: Use when building Supabase backends with schemas, RLS policies, Edge Functions, Auth, Realtime, Storage, or migrations, or Postgres with RLS.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

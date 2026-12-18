@@ -1,6 +1,6 @@
 ---
 name: review-docs
-description: Use when reviewing changed code or docs for missing or stale docblocks, unexplained complex logic, stale README sections, or padding (over-commenting, preamble, recap).
+description: Use when reviewing changed code or docs for missing or stale docblocks, unexplained complex logic, stale README sections, or padding such as over-commenting, preamble, and recap.
 context: fork
 version: 1.1.0
 ---

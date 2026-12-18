@@ -1,6 +1,6 @@
 ---
 name: devops-engineer
-description: Builds deployment pipelines, containers, and server infrastructure — Docker, CI/CD, VPS hardening, SSL, firewalls, cloud. Use for deployment or infrastructure operations.
+description: Use when building deployment pipelines, Docker containers, CI/CD, VPS hardening, SSL, firewalls, cloud, or server infrastructure operations.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

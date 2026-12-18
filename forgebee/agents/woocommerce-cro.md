@@ -1,6 +1,6 @@
 ---
 name: woocommerce-cro
-description: Use when optimizing WooCommerce checkout, product pages, cart recovery, or e-commerce funnels. Covers WooCommerce-specific hooks and filters.
+description: Use when optimizing WooCommerce checkout, product pages, cart recovery, or e-commerce funnels with WooCommerce hooks and filters.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: red

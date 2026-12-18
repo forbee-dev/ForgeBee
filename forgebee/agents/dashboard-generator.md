@@ -1,6 +1,6 @@
 ---
 name: dashboard-generator
-description: Regenerates the markdown PM dashboards (project index, per-feature pages, decision log) from docs/pm/state.yaml. Use at the end of /workflow, /idea, /plan, or /pm runs.
+description: Use when a /workflow, /idea, /plan, or /pm run ends and the markdown project index, per-feature pages, and decision log must regenerate from docs/pm/state.yaml.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: haiku
 color: cyan

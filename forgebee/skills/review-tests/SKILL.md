@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Use when reviewing tests for coverage gaps, brittle mocks, test tampering, needless tests, or untested code paths — runs after new code or before merging.
+description: Use when reviewing tests for coverage gaps, brittle mocks, test tampering, needless tests, or untested code paths, after new code or before merging.
 context: fork
 version: 1.0.0
 ---

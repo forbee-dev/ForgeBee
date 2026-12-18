@@ -1,6 +1,6 @@
 ---
 name: content
-description: Quick content production — write a single piece or small batch without the full Growth OS pipeline. Uses brand voice and hooks if available, skips strategy phases.
+description: Use when quickly writing a single piece or small batch of content with brand voice and hooks if available, without the full Growth OS pipeline or strategy phases.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, WebSearch
 ---
 

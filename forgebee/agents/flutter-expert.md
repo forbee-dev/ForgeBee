@@ -1,6 +1,6 @@
 ---
 name: flutter-expert
-description: Builds Flutter widgets and Dart code with Riverpod, Bloc, or Provider state management. Use for cross-platform UI on mobile, web, or desktop.
+description: Use when building Flutter widgets and Dart code with Riverpod, Bloc, or Provider state management for cross-platform mobile, web, or desktop UI.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

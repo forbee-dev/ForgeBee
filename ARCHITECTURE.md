@@ -10,10 +10,8 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 - **`forgebee/INDEX.md`** is **auto-generated** by `scripts/build-index.js` from the
   frontmatter of every surface. It is loaded on `SessionStart` so the model routes
   intent in one read instead of scanning every block. Never hand-edit it; regenerate.
-- **`.claude/`** is a **gitignored, regenerable local mirror** of agents/commands
-  that Claude Code auto-loads. `scripts/sync-local-install.js` rebuilds it from
-  `forgebee/` (overwrites + prunes — safe because it's disposable). Do not treat
-  edits there as canonical.
+- **`.claude/`** is gitignored local state (settings, sessions, logs, caches). It holds
+  no copy of the plugin, which comes from the installed plugin.
 - **`forgebee.plugin`** is a build artifact and is gitignored — generate at release
   time, never commit.
 
@@ -109,7 +107,6 @@ the README.
 | `check-drift.js` | Advisory phrase and reference drift in agents, skills, commands. `--strict` fails only on High (a broken `${CLAUDE_PLUGIN_ROOT}` path or `forgebee:` name) | ✅ (`--strict`) |
 | `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |
-| `sync-local-install.js` | Rebuilds the `.claude/` mirror from `forgebee/` | ❌ |
 
 ## Testing
 

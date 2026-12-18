@@ -1,6 +1,6 @@
 ---
 name: backend-engineer
-description: Builds APIs, server logic, middleware, auth, and business logic. Use for backend work; detects the stack from triage and delegates to wordpress-backend, n8n-builder, or llm-app-engineer, else handles directly.
+description: Use when building APIs, server logic, middleware, auth, or business logic; detects the stack and delegates to wordpress-backend, n8n-builder, or llm-app-engineer.
 tools: Read, Write, Edit, Glob, Grep, Bash, Task
 model: opus
 color: blue

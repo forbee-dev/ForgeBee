@@ -1,6 +1,6 @@
 ---
 name: review-accessibility
-description: Use when auditing UI changes for WCAG 2.2 AA compliance — keyboard nav, ARIA, color contrast, focus management, screen reader support, semantic HTML.
+description: Use when auditing UI changes for WCAG 2.2 AA compliance, keyboard navigation, ARIA, color contrast, focus management, screen reader support, and semantic HTML.
 context: fork
 version: 1.0.0
 ---

@@ -1,6 +1,6 @@
 ---
 name: forgebee-help
-description: Use when the user asks "what commands are available", "how do I use ForgeBee", "what can ForgeBee do", or needs a quick reference. Reads ForgeBee's INDEX.md as canonical source.
+description: Use when the user asks what ForgeBee can do, which commands exist, or needs a quick reference. Reads INDEX.md.
 version: 1.0.0
 ---
 

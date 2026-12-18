@@ -1,6 +1,6 @@
 ---
 name: tdd-enforcer
-description: Enforces RED-GREEN-REFACTOR — specifies tests before code, then audits order, coverage, and test quality. Use when TDD discipline is required during implementation or /workflow execution.
+description: Use when TDD discipline is required during implementation or /workflow execution; specifies tests before code, then audits red-green-refactor order, coverage, and test quality.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 color: red

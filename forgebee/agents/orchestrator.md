@@ -1,4 +1,4 @@
 ---
 name: orchestrator
-description: Main-thread agent that ForgeBee sets by default (plugin settings.json). Never dispatch it as a subagent. The empty body keeps Claude Code's system prompt; hooks/scripts/orchestrator-mode.js adds the rules each turn and blocks main-thread edits.
+description: Use when ForgeBee runs as the default main-thread agent from plugin settings; never dispatch it as a subagent. Main-thread edits are blocked.
 ---

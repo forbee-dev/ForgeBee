@@ -1,6 +1,6 @@
 ---
 name: nextjs-content
-description: Creates MDX content, Velite/Fumadocs/Contentlayer collections, frontmatter, and static generation in Next.js. Use when content-creator detects Next.js.
+description: Use when creating MDX content, Velite, Fumadocs, or Contentlayer collections, frontmatter, and static generation in Next.js; content-creator calls it.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: blue

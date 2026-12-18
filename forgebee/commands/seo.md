@@ -1,6 +1,6 @@
 ---
 name: seo
-description: SEO audit and optimization — keyword research, on-page fixes, technical SEO, and content strategy
+description: Use when auditing SEO, researching keywords, fixing on-page and technical issues, or planning content strategy.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch, Task
 ---
 

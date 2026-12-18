@@ -1,6 +1,6 @@
 ---
 name: nextjs-frontend
-description: Builds Next.js App Router pages, Server/Client Components, Server Actions, middleware, and Supabase SSR integration. Use for Next.js UI work.
+description: Use when building Next.js App Router pages, Server and Client Components, Server Actions, middleware, or Supabase SSR.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

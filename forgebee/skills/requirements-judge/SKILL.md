@@ -1,6 +1,6 @@
 ---
 name: requirements-judge
-description: Use when /workflow requirements debate needs adjudication — rules on each item after reading blind Advocate and Skeptic cases. Approve, block, or flag.
+description: Use when /workflow dispatches the requirements debate ruling to judge each item after the blind Advocate and Skeptic cases.
 context: fork
 version: 1.0.0
 ---

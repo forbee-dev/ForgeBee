@@ -1,6 +1,6 @@
 ---
 name: deep-researcher
-description: Researches documentation, GitHub issues, library APIs, and technical questions with tiered, dated sources. Use when you need a verified, cited answer instead of a guess.
+description: Use when you need a verified, cited answer from documentation, GitHub issues, library APIs, or technical questions, with tiered, dated sources instead of a guess.
 tools: Read, Glob, Grep, Bash, WebSearch, WebFetch
 model: opus
 color: cyan

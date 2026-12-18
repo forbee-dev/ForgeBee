@@ -1,6 +1,6 @@
 ---
 name: strategy-advocate
-description: Use when /growth reaches the strategy debate phase — argues FOR marketing strategy artifacts, defends quality, feasibility, and effectiveness in blind debate.
+description: Use when /growth dispatches the strategy debate to argue for marketing strategy artifacts, defending positioning, feasibility, and effectiveness in a blind debate.
 context: fork
 version: 1.0.0
 ---

@@ -1,6 +1,6 @@
 ---
 name: wp-design-system
-description: Use for WordPress block design systems — theme.json tokens, Figma-variables-to-presets pipeline, patterns/variations as components, Code Connect, token drift audits, theme.json vs SCSS layer ownership.
+description: Use when building WordPress block design systems with theme.json tokens, Figma-variables-to-presets, patterns and variations as components, Code Connect, token drift audits, or theme.json vs SCSS layer ownership.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: purple

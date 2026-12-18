@@ -1,6 +1,6 @@
 ---
 name: audience-architect
-description: Use when defining ICP, building personas, mapping buyer journeys, running Jobs-to-be-Done analysis, or segmenting audiences.
+description: Use when defining an ICP, building personas, mapping buyer journeys, running Jobs-to-be-Done analysis, or segmenting audiences.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: opus
 color: cyan

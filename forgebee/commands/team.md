@@ -1,6 +1,6 @@
 ---
 name: team
-description: Ticket-to-code orchestrator — finds the goal, checks the ticket's claims against the code, writes a spec, dispatches specialists, then loops review-all until the change is clean
+description: Use when turning a ticket into code; finds the goal, verifies the ticket claims against the code, writes a spec, dispatches specialists, and loops review-all until the change is clean.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 model: opus
 ---

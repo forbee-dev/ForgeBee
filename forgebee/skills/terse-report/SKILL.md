@@ -1,6 +1,6 @@
 ---
 name: terse-report
-description: Use when reporting to an orchestrator (/workflow, /team), not the user — emit telegraphic format keeping code/citations exact, dropping prose filler. Cuts ~65% of report tokens.
+description: Use when reporting to an orchestrator such as /workflow or /team, not the user, to emit a telegraphic report keeping code and citations exact and dropping prose filler (cuts ~65% of report tokens).
 version: 1.1.0
 ---
 

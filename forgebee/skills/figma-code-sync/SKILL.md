@@ -1,6 +1,6 @@
 ---
 name: figma-code-sync
-description: Use when reconciling a Figma design-system file against shipped code — "check Figma against code", "the Figma is wrong", "sync the design system", or onboarding a new component. Code-first.
+description: Use when reconciling a Figma design-system file against shipped code, syncing tokens, fixing a wrong Figma, or onboarding a new component; code-first.
 version: 1.0.0
 ---
 

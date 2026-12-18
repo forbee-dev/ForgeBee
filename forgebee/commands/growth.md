@@ -1,6 +1,6 @@
 ---
 name: growth
-description: Growth OS orchestrator — delegates through Brand → Intel → Audience → Content Strategy → Hooks → Debate → Creation → Distribution → Measure. Never executes tasks directly; connects the dots and ships requirements to marketing specialist agents.
+description: Use when running the Growth OS pipeline (Brand, Intel, Audience, Content Strategy, Hooks, Debate, Creation, Distribution, Measure); it only delegates to marketing specialist agents and never executes tasks itself.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill, WebSearch
 ---
 

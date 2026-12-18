@@ -1,6 +1,6 @@
 ---
 name: content-creator
-description: Use to write ready-to-publish content — social posts (LinkedIn, X, IG, Reels/TikTok/YouTube scripts) and long-form (landing pages, blogs, docs, READMEs, changelogs, case studies, ad copy). Routes CMS work to wordpress-content / nextjs-content.
+description: Use when writing ready-to-publish LinkedIn, X, Instagram, Reels, TikTok, or YouTube scripts, blogs, landing pages, READMEs, changelogs, case studies, or ad copy; routes CMS work to wordpress-content or nextjs-content.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 model: sonnet
 color: blue

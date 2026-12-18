@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Use when a plan, spec, or design must be interviewed before work starts, or the user says "grill me". Walks the decision tree in rounds with a recommended answer per question.
+description: Use when a plan, spec, or design needs a decision interview before work starts, or the user says grill me; walks the decision tree in rounds with a recommended answer per question.
 version: 1.0.0
 ---
 

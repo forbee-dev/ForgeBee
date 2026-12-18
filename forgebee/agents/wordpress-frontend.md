@@ -1,6 +1,6 @@
 ---
 name: wordpress-frontend
-description: Use when developing WordPress block/classic themes, template hierarchy, theme.json, or template parts.
+description: Use when developing WordPress block or classic themes, template hierarchy, theme.json, or template parts.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

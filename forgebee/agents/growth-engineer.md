@@ -1,6 +1,6 @@
 ---
 name: growth-engineer
-description: Use for growth loops, flywheels, viral mechanics, funnel diagnosis, and CRO (landing pages, forms, checkout, A/B test design). Routes WooCommerce/SaaS CRO to woocommerce-cro / saas-cro.
+description: Use when designing growth loops, flywheels, viral mechanics, funnel diagnosis, or CRO for landing pages, forms, checkout, and A/B tests; routes WooCommerce or SaaS CRO to woocommerce-cro or saas-cro.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 model: sonnet
 color: magenta

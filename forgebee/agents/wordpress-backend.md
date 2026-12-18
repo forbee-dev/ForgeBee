@@ -1,6 +1,6 @@
 ---
 name: wordpress-backend
-description: Use when building WordPress plugin logic, REST endpoints, hooks, AJAX, or Settings API in PHP. ACF/SCF field architecture specialist — field groups, JSON sync, keys, meta storage, PRO-to-SCF migration.
+description: Use when building WordPress plugin logic, REST endpoints, WordPress hooks, AJAX, the Settings API, or ACF/SCF field architecture (field groups, JSON sync, keys, meta storage, PRO-to-SCF migration) in PHP.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

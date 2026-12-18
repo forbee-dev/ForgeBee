@@ -1,6 +1,6 @@
 ---
 name: continuous-learning
-description: Use when reviewing learned patterns from recent sessions, processing pending observations, or evolving repeated behaviors into reusable skills, commands, or agents.
+description: Use when reviewing learned patterns, processing pending observations, or evolving repeated behaviors into reusable skills, commands, or agents.
 version: 1.2.0
 ---
 

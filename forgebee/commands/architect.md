@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Architecture advisor — design decisions, trade-offs, and technical strategy
+description: Use when making an architecture decision, system design choice, or trade-off analysis, or choosing technical strategy before building.
 allowed-tools: Read, Glob, Grep, Bash, Task, WebSearch
 ---
 

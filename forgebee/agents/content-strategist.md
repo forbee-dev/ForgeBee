@@ -1,6 +1,6 @@
 ---
 name: content-strategist
-description: Use to design the content engine — pillars, topic clusters, content pyramid, platform map, angle mining, repurposing chains, series, and the editorial calendar (70/20/10). Hands briefs to content-creator.
+description: Use when planning content pillars, topic clusters, a content pyramid, platform map, angle mining, repurposing chains, series, or an editorial calendar (70/20/10); hands briefs to content-creator.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: opus
 color: green

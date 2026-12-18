@@ -1,6 +1,6 @@
 ---
 name: project-router
-description: Use at session start or when switching projects — detects stack (WordPress, Next.js, PHP, Node), tooling, styling system, database, and routes to the right conventions and guardrails.
+description: Use when starting work in a project or switching projects, to detect the stack (WordPress, Next.js, PHP, Node), tooling, styling system, and database and load the right conventions and guardrails.
 version: 1.1.0
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: security
-description: Security auditor — vulnerability scanning, threat modeling, and remediation
+description: Use when scanning for vulnerabilities, threat modeling, or planning remediation with an OWASP review.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

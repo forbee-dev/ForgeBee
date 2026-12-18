@@ -1,6 +1,6 @@
 ---
 name: debugger-detective
-description: Finds and fixes the root cause of bugs with forensic evidence, a Failure Capture template, and the 3-failed-fix Iron Law. Use proactively when errors occur, tests fail, or bugs need reproducing.
+description: Use when errors occur, tests fail, or a bug needs reproducing, and use it proactively; finds and fixes the root cause with forensic evidence, a Failure Capture template, and the 3-failed-fix Iron Law.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: magenta

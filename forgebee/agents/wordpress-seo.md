@@ -1,6 +1,6 @@
 ---
 name: wordpress-seo
-description: Configures WordPress SEO — Yoast/RankMath programmatic control, XML sitemaps, permalinks, WP schema markup, WooCommerce product SEO. Use when seo-specialist detects WordPress.
+description: Use when configuring WordPress SEO with Yoast or RankMath programmatic control, XML sitemaps, permalinks, WP schema markup, or WooCommerce product SEO; seo-specialist calls it.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: green

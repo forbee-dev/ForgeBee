@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Writes a build spec from a ticket or prompt — goal, outcome, verified ticket claims, approach, workstreams, and acceptance criteria with verify commands. Use in /team before any code; writes no code.
+description: Use when /team needs a build spec from a ticket or prompt, with goal, outcome, verified claims, approach, workstreams, and acceptance criteria with verify commands before any code; writes no code.
 tools: Read, Write, Glob, Grep, Bash
 model: opus
 color: cyan

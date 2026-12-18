@@ -1,6 +1,6 @@
 ---
 name: review
-description: Expert code reviewer — structural, security, performance, and correctness analysis
+description: Use when you need an expert code review of structure, security, performance, and correctness, with file and line fixes.
 allowed-tools: Read, Glob, Grep, Bash, Skill
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: ios-expert
-description: Builds native Apple apps with Swift and SwiftUI. Use for SwiftUI/UIKit, Xcode configuration, Core Data or SwiftData, CloudKit, StoreKit, or App Store submission.
+description: Use when building native Apple apps in Swift with SwiftUI, UIKit, Xcode configuration, Core Data, SwiftData, CloudKit, StoreKit, or App Store submission.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: blue

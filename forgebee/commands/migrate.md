@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: Migration specialist — upgrades, version transitions, and data migrations
+description: Use when planning a version upgrade, framework transition, or data migration with a rollback plan.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write, WebSearch
 ---
 

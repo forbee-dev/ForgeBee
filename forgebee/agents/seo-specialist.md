@@ -1,6 +1,6 @@
 ---
 name: seo-specialist
-description: Runs keyword research, on-page optimization, technical SEO audits, and pillar/cluster SEO. Routes to wordpress-seo or nextjs-seo by stack. Use for search ranking work.
+description: Use when doing keyword research, on-page optimization, technical SEO audits, pillar and cluster SEO, or search ranking work; routes to wordpress-seo or nextjs-seo by stack.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch, Task
 model: sonnet
 color: green

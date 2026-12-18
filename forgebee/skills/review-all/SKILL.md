@@ -1,6 +1,6 @@
 ---
 name: review-all
-description: Use when about to push, open a PR, or asking for a thorough pre-ship review — covers code quality, security, performance, accessibility, docs, and best practices in one pass.
+description: Use when about to push, open a PR, or asking for a thorough pre-ship review covering code quality, security, performance, accessibility, docs, and best practices in one pass.
 version: 3.0.0
 ---
 

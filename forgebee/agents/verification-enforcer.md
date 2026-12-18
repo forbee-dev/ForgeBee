@@ -1,6 +1,6 @@
 ---
 name: verification-enforcer
-description: Verifies task completion with captured evidence — test, build, lint, API, and migration output plus exit codes. Use before marking any story or task done; code review alone does not count.
+description: Use when a story or task is about to be marked done and needs captured test, build, lint, API, and migration output with exit codes; code review alone does not count.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 color: orange

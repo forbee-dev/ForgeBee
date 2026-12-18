@@ -1,6 +1,6 @@
 ---
 name: analytics
-description: Analytics setup and analysis — event tracking, dashboards, funnel analysis, and data-driven insights
+description: Use when setting up event tracking, dashboards, or funnel analysis, or turning analytics data into insights.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

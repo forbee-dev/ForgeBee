@@ -69,6 +69,48 @@ try {
     const n = names(route('orchestrator direct mode for the orchestrator'));
     assert.ok(!n.includes('forgebee:orchestrator') && !n.includes('forgebee:direct'), n.join());
   });
+  // Labeled rows from docs/planning/specs/2026-12-18-lean-surface.md. Expected values
+  // are the labels, not a run. URLs are example.com placeholders.
+  const PA = 'this just came out please have a look and check if we are aligned let me know what we can improve in our system according to the best practices https://example.com/blog/rethinking-claude-code-best-practices/';
+  const PB = 'if you only checked half article i want you to check it all that is the point of it';
+  const PC = "the other day we did a test for a job and it was a mess, we got this feedback some things there are pretty basic that should not have happened, not saying is your fault i'm the responsible here but thinks like those should not happen, is there anything we can improve in the system to prevent this of happeing again? https://example.com/issues/1";
+  const PD = 'in parallel this 2 posts they have multiple images https://example.com/status/1/photo/1 https://example.com/status/2/photo/1 are we aligned?';
+  test('lone name tokens and loose words show no hint or banner (rows a-d)', () => {
+    assert.deepStrictEqual(names(route(PA, 'ra')), [], 'row a');
+    const b = route(PB, 'rb');
+    assert.deepStrictEqual(names(b), [], 'row b');
+    assert.ok(!b.includes('intent detected'), 'row b banner');
+    assert.deepStrictEqual(names(route(PC, 'rc')), [], 'row c');
+    assert.deepStrictEqual(names(route(PD, 'rd')), [], 'row d');
+  });
+  test('a new-topic prompt clears the carried routing (row e)', () => {
+    route('set up RLS policies in supabase', 're');
+    route(PA, 're');
+    assert.ok(!route('ok go', 're').includes('Follow-up'));
+  });
+  test('a lone name token is never stored, so it never carries (row f)', () => {
+    route(PD, 'rf');
+    const ctx = route('yap continue', 'rf');
+    assert.ok(!ctx.includes('Follow-up') && names(ctx).length === 0, ctx);
+  });
+  test('an acronym alone makes a surface strong (g5)', () => {
+    const n = names(route('are we covered for OWASP before launch', 'g5'));
+    assert.ok(n.includes('forgebee:security-auditor'), `g5 ${n.join()}`);
+  });
+  test('an uppercase file name in a description is not an acronym', () => {
+    assert.ok(!names(route('ask claude to summarize this file', 'fn1')).includes('forgebee:forgebee-setup'), 'CLAUDE.md');
+  });
+  test('lowercase red does not route to tdd-enforcer (g6)', () => {
+    assert.ok(!names(route('the tests are red after my change', 'g6')).includes('forgebee:tdd-enforcer'), 'g6');
+  });
+  test('positive controls still route (rows g1-g4)', () => {
+    assert.ok(names(route('set up RLS policies in supabase', 'g3a')).includes('forgebee:supabase-specialist'), 'g1');
+    const sec = names(route('run a security review before I push', 'g3b'));
+    assert.ok(['review-security', 'security-auditor', 'wordpress-security', 'security'].some(x => sec.includes(`forgebee:${x}`)), `g2 ${sec.join()}`);
+    assert.ok(names(route('build a WordPress plugin REST endpoint', 'g3c')).includes('forgebee:wordpress-backend'), 'g3');
+    const dbg = route('debug why the checkout total is wrong', 'g3d');
+    assert.ok(dbg.includes('Debug intent detected') || names(dbg).includes('forgebee:debugger-detective'), 'g4');
+  });
 } finally {
   fs.rmSync(SCRATCH, { recursive: true, force: true });
 }

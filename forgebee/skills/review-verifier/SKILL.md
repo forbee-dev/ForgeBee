@@ -1,6 +1,6 @@
 ---
 name: review-verifier
-description: Use when review-all dispatches its verifier pass — confirms, re-rates, or drops each reported finding against the code, with file:line evidence.
+description: Use when review-all dispatches its verifier pass to confirm, re-rate, or drop each reported finding with file:line evidence.
 context: fork
 version: 1.0.0
 ---

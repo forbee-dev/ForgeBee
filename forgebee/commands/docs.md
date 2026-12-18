@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Documentation writer — API docs, guides, READMEs, and ADRs
+description: Use when writing API docs, guides, READMEs, or ADRs.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

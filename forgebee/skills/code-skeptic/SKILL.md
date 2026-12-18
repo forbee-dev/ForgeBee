@@ -1,6 +1,6 @@
 ---
 name: code-skeptic
-description: Use when /workflow runs the Skeptic Pass (Critical tier, after the review loop) — argues AGAINST the implementation, finds attack vectors, unmet criteria, and what the review missed.
+description: Use when /workflow dispatches the Skeptic Pass at Critical tier after the review loop, to argue against the implementation and find attack vectors, unmet criteria, and what the review missed.
 context: fork
 version: 1.0.0
 ---

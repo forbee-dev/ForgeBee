@@ -1,6 +1,6 @@
 ---
 name: plan
-description: BMAD-inspired planning agent — enforces a phased artifact chain from problem brief through sprint stories before any code gets written
+description: Use when planning before code with a BMAD-inspired phased artifact chain, from problem brief through requirements and architecture to sprint stories.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill, WebSearch
 ---
 

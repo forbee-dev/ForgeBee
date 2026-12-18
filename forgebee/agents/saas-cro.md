@@ -1,6 +1,6 @@
 ---
 name: saas-cro
-description: Optimizes SaaS landing pages, pricing pages, signup flows, and A/B tests in React/Next.js. Use when growth-engineer detects a SaaS (non-WooCommerce) Node project.
+description: Use when optimizing SaaS landing pages, pricing pages, signup flows, and A/B tests in React or Next.js; growth-engineer calls it for non-WooCommerce Node projects.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: red

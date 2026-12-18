@@ -1,6 +1,6 @@
 ---
 name: hook-engineer
-description: Use when creating stop-scrolling hooks, viral formulas, pattern interrupts, engagement triggers, or platform-specific hook libraries.
+description: Use when creating stop-scrolling hooks, viral formulas, pattern interrupts, engagement triggers, or platform-specific hook libraries for social posts.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: sonnet
 color: yellow

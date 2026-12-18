@@ -1,6 +1,6 @@
 ---
 name: review-prompt
-description: Use when reviewing code that builds LLM features — prompt construction, tool definitions, model-output handling, RAG context, agent loops. Treats model output as a trust boundary.
+description: Use when reviewing code that builds LLM features such as prompt construction, tool definitions, model-output handling, RAG context, or agent loops; treats model output as a trust boundary.
 context: fork
 version: 1.0.0
 ---

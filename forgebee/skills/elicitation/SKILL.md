@@ -1,6 +1,6 @@
 ---
 name: elicitation
-description: Use after producing a plan or design to stress-test it via a named method (Pre-mortem, Red Team, Inversion, Stakeholder Round Table, etc.) — applies to OUTPUT, not requirements.
+description: Use when a plan or design exists and needs a stress-test using a named method such as Pre-mortem, Red Team, Inversion, or Stakeholder Round Table; applies to output, not requirements.
 version: 1.0.0
 ---
 

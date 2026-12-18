@@ -1,6 +1,6 @@
 ---
 name: phpunit-engineer
-description: Writes WordPress PHPUnit tests — WP_UnitTestCase, bootstrap, factories, ACF mocking, REST and AJAX tests. Use for WordPress PHP testing; called by test-engineer when phpunit is detected.
+description: Use when writing WordPress PHPUnit tests with WP_UnitTestCase, bootstrap, factories, ACF mocking, or REST and AJAX tests; test-engineer calls it.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 color: green

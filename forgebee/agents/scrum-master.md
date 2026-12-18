@@ -1,6 +1,6 @@
 ---
 name: scrum-master
-description: Breaks features into context-rich stories any agent can pick up, with estimates and dependencies. Use for story decomposition, backlog grooming, estimation, or sprint planning on L/XL work.
+description: Use when breaking a large L/XL feature into context-rich stories with estimates and dependencies, story decomposition, backlog grooming, or sprint planning.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 color: green

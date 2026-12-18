@@ -1,6 +1,6 @@
 ---
 name: forgebee-setup
-description: Use when initializing ForgeBee on a project, or with `audit` on an older setup — writes CLAUDE.md, PM files, and project guards (verify skill, review guide, CODEOWNERS, deny rules). For command-list questions, invoke the `forgebee-help` skill.
+description: Use when initializing ForgeBee on a project or auditing an older setup; writes CLAUDE.md, PM files, and guards such as a verify skill, review guide, CODEOWNERS, and deny rules; for command lists use forgebee-help.
 version: 1.3.0
 ---
 

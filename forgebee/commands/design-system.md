@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Design system operations — audit a Figma component page against code, onboard a newly built component, or audit token drift
+description: Use when auditing a Figma component page against code, onboarding a newly built component, or finding token drift in the design system.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: landing
-description: Landing page builder — conversion-optimized pages with hero, features, social proof, pricing, and CTA sections
+description: Use when building a conversion-optimized landing page with hero, features, social proof, pricing, and CTA sections.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 

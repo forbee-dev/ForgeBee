@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Analyze session observations and extract patterns as instincts
+description: Use when analyzing observations from past work to extract patterns as instincts.
 allowed-tools: Read, Write, Bash
 ---
 

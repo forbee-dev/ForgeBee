@@ -1,6 +1,6 @@
 ---
 name: instinct-status
-description: Show learned instincts with confidence scores
+description: Use when listing learned instincts with their confidence scores.
 allowed-tools: Read, Bash
 ---
 

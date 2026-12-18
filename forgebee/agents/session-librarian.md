@@ -1,6 +1,6 @@
 ---
 name: session-librarian
-description: Maintains project institutional knowledge — session summaries, CLAUDE.md curation, learnings, and context recovery. Use when organizing session history or managing CLAUDE.md memory.
+description: Use when organizing history, writing summaries of past work, curating CLAUDE.md memory, capturing learnings, or recovering project context and institutional knowledge.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: haiku
 color: cyan

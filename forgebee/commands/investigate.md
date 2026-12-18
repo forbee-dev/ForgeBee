@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Forensic investigation — produces a structured case file with evidence-graded findings (Confirmed / Deduced / Hypothesized) before any code changes. Hand off to debugger-detective for the fix.
+description: Use when a cause is unclear and you need a structured forensic case file with evidence-graded findings (Confirmed, Deduced, Hypothesized) before any code changes; hands off to debugger-detective.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 

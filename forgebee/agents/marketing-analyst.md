@@ -1,6 +1,6 @@
 ---
 name: marketing-analyst
-description: Use to measure marketing performance — North Star/input/health metric trees, KPI dashboards, campaign analysis, attribution, A/B significance. Not code performance (that is performance-optimizer).
+description: Use when measuring marketing performance with North Star, input, and health metric trees, KPI dashboards, campaign analysis, attribution, or A/B significance; not code speed (use performance-optimizer).
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch
 model: sonnet
 color: cyan

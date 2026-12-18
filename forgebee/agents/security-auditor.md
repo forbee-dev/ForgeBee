@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: Audits code for security flaws across OWASP Top 10, secrets, and dependency CVEs. Use after changes to auth, data handling, APIs, or user input; delegates WordPress checks to wordpress-security.
+description: Use when auth, data handling, APIs, or user input change and code needs an audit for OWASP Top 10 flaws, secrets, and dependency CVEs; delegates WordPress work to wordpress-security.
 tools: Read, Glob, Grep, Bash, Task
 model: opus
 color: red

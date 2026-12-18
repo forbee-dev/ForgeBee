@@ -29,6 +29,12 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 - **Stack brief and new triage families.** Triage detects Angular, JVM (Maven or Gradle, Java or Kotlin, Spring Boot), Go, Rust, Ruby (Rails), and .NET (ASP.NET Core), and adds `primary` (`framework`, `specialist`) to its output. When no specialist covers `primary.framework`, `/team` (Small and above) and `/workflow` (before Architect) dispatch `deep-researcher` once for an idiom checklist from the framework's official docs. The orchestrator writes it to `.claude/stack-brief.md`; it is reused while the framework major matches and it is younger than 180 days. Every implementer handoff passes its path.
 - **Web CSS rule.** A shared `web-css-rules` block in the six agents that write CSS: relative units for sizes and spacing, component styles kept in the component, UI libraries themed through their theming API. The styling reference uses rem spacing and em breakpoints.
 
+### Lean surface
+
+- **Every description is one "Use when …" sentence, with the concrete cues kept.** All 48 agents, 39 commands, and 36 skills changed; no file was added or removed. A cue is a technology, file type, method, standard, or named artifact a user would type (for example "PRO-to-SCF migration", "WordPress hooks", "Failure Capture template", "WPCS", "battlecards"). An eval of old and new text showed no loss in agent picks, and the cues stay. The 160-char cap is lifted where a cue needs room: 51 lines run 161 to 217 chars. Total description size drops from 18,892 to 18,446 chars (-2%): agents 8,332 to 7,857, commands 4,565 to 4,849, skills 5,995 to 5,740. Fake acronyms (FOR, AGAINST) are gone.
+- **Routing hints need a second signal.** A lone name word no longer routes a prompt. A name token counts only with another name token or a description word that is not part of the name. A new long prompt with no match clears the carried route, so "ok go" no longer repeats an old hint.
+- **Local mirror script retired.** `scripts/sync-local-install.js`, its test, and its doc mentions are removed. The plugin install provides agents and commands; nothing recreates the `.claude/` copy.
+
 ---
 
 ## [8.2.1] — 2026-12-02

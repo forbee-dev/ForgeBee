@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Systematic debugger — reproduce, isolate, diagnose, fix
+description: Use when something fails and you need to reproduce, isolate, diagnose, and fix the bug step by step.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 

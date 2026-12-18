@@ -1,6 +1,6 @@
 ---
 name: email-strategist
-description: Use when designing email automation flows, segmentation, subject lines, deliverability, or lifecycle sequences (welcome, nurture, cart recovery, re-engagement, win-back).
+description: Use when designing email automation flows, segmentation, subject lines, deliverability, or lifecycle sequences like welcome, nurture, cart recovery, re-engagement, and win-back.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
 model: sonnet
 color: magenta

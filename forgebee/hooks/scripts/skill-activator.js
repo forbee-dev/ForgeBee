@@ -237,7 +237,8 @@ function getSignificantWords(description) {
 function getAcronyms(description) {
   // Tolerate a plural "s" — "APIs", "CPTs", "CVEs" are written that way and a
   // strict all-caps match skips them entirely rather than yielding the stem.
-  const found = description.match(/\b[A-Z][A-Z0-9]+(?=s\b|\b)/g) || [];
+  // A token before ".md" (CLAUDE.md, README.md) is a file name, not an acronym.
+  const found = description.match(/\b[A-Z][A-Z0-9]+(?=s\b|\b)(?!\.[a-z])/g) || [];
   return [...new Set(found.map(a => a.toLowerCase()))];
 }
 
@@ -269,14 +270,26 @@ function scoreEntry(entry, prompt, promptWords, stacks) {
     }
   }
 
-  // A name token in the prompt ("wordpress", "security", "seo") is a strong hint.
+  // A name token alone is weak: "system" or "status" in any prompt matched design-system
+  // and instinct-status. It is strong only as a full multi-token name, or beside a
+  // description word that is not one of the surface's own name tokens.
   // Generic tokens score but are not strong: "contents of a file" is not content
   // marketing, and a Claude Code hook is not a social-media hook.
-  for (const token of getNameTokens(entry.name)) {
+  const nameTokens = getNameTokens(entry.name);
+  const nameSet = new Set(nameTokens);
+  let nonGenericHit = false;
+  for (const token of nameTokens) {
     if (promptWords.has(token)) {
       score += 3;
-      if (!GENERIC_NAME_TOKENS.has(token)) strong = true;
+      if (!GENERIC_NAME_TOKENS.has(token)) nonGenericHit = true;
     }
+  }
+  if (
+    nonGenericHit &&
+    nameTokens.length >= 2 &&
+    nameTokens.every(t => promptWords.has(t))
+  ) {
+    strong = true;
   }
 
   // An acronym match is far more specific than a common word — weigh it higher.
@@ -291,6 +304,7 @@ function scoreEntry(entry, prompt, promptWords, stacks) {
   for (const word of getSignificantWords(entry.description)) {
     if (promptWords.has(word)) {
       score += 1;
+      if (nonGenericHit && !nameSet.has(word)) strong = true;
     }
   }
 
@@ -400,8 +414,7 @@ async function main() {
 
   let MATCHED = '';
 
-  // Plugin installs register every surface as `forgebee:<name>`; a bare name only
-  // resolves inside this repo's local mirror.
+  // Plugin installs register every surface as `forgebee:<name>`.
   for (const { entry } of ranked) {
     let how;
     if (entry.kind === 'agent') {
@@ -420,8 +433,13 @@ async function main() {
   let CONTINUED = '';
   if (MATCHED) {
     try { common.writeNoFollow(lastFile, MATCHED); } catch (e) { common.hookFailed('skill-activator', e); }
-  } else if (!PROMPT.startsWith('/') && PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
-    CONTINUED = common.readNoFollow(lastFile, 'skill-activator') || '';
+  } else if (!PROMPT.startsWith('/')) {
+    if (PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
+      CONTINUED = common.readNoFollow(lastFile, 'skill-activator') || '';
+    } else {
+      // A longer prompt with no match is a new topic; drop the stale routing.
+      try { common.removeNoFollow(lastFile); } catch (e) { common.hookFailed('skill-activator', e); }
+    }
   }
 
   // ── Inject project triage context ─────────────────────────────────────

@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Interview the user about a plan, spec, or design in rounds, one recommended answer per question, until every decision is settled or accepted as a risk
+description: Use when a plan, spec, or design needs interview rounds with one recommended answer per question until every decision is settled.
 argument-hint: [topic or path to plan/spec]
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---

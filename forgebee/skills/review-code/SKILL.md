@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Use when reviewing staged or recent code changes for logic errors, DRY violations, error handling gaps, type safety issues, or dead code — narrower than review-all.
+description: Use when reviewing staged or recent changes for logic errors, DRY violations, error handling gaps, type safety, or dead code. Narrower than review-all.
 context: fork
 version: 1.0.0
 ---

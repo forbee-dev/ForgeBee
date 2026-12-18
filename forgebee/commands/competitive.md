@@ -1,6 +1,6 @@
 ---
 name: competitive
-description: Competitive intelligence — research competitors, build battlecards, compare positioning, and identify differentiation opportunities
+description: Use when doing competitive intelligence by researching competitors, building battlecards, comparing positioning, or finding differentiation opportunities.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

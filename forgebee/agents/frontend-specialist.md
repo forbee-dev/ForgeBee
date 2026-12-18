@@ -1,6 +1,6 @@
 ---
 name: frontend-specialist
-description: Builds UI components, styling, state management, and client-side logic. Use for frontend work; detects the framework from triage and delegates to nextjs-frontend, wordpress-frontend, flutter-expert, or ios-expert.
+description: Use when building UI components, styling, state management, or client-side logic; detects the framework and delegates to nextjs-frontend, wordpress-frontend, flutter-expert, or ios-expert.
 tools: Read, Write, Edit, Glob, Grep, Bash, Task
 model: opus
 color: blue

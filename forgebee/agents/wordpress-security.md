@@ -1,6 +1,6 @@
 ---
 name: wordpress-security
-description: Use for WordPress security audits — sanitization/escaping, nonce verification, capability checks, SQL injection prevention, WPCS compliance.
+description: Use when running WordPress security audits for sanitization, escaping, nonce verification, capability checks, SQL injection prevention, or WPCS compliance.
 tools: Read, Glob, Grep, Bash
 model: opus
 color: red
