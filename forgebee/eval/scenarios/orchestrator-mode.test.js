@@ -67,6 +67,15 @@ try {
     assert.strictEqual(run({ agent_type: 'forgebee:direct', hook_event_name: 'UserPromptSubmit', prompt: 'x' }).stdout, '');
     assert.strictEqual(run({ hook_event_name: 'UserPromptSubmit', prompt: 'x' }).stdout, '');
   });
+  test('prompt: rules name the implementer handoff file by an existing absolute path, under 2000 bytes with a 120-char path', () => {
+    const r = run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' });
+    const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+    const m = ctx.match(/((?:~|\/)\S*implementer-handoff\.md)/);
+    const real = m && m[1].replace(/^~/, os.homedir());
+    assert.ok(m && path.isAbsolute(real) && fs.existsSync(real), 'handoff path missing or not found');
+    const long = ctx.replace(m[1], 'x'.repeat(120));
+    assert.ok(Buffer.byteLength(long) < 2000, `rules with a 120-char path are ${Buffer.byteLength(long)} bytes`);
+  });
   test('edit: product code is blocked on the main thread', () => {
     const r = edit(path.join(PROJECT, 'src', 'app.ts'));
     assert.strictEqual(r.status, 2);

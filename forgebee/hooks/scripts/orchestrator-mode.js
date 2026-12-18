@@ -56,10 +56,14 @@ function takeDirectEdit(input) {
   return true;
 }
 
+const HANDOFF = path.join(__dirname, '..', '..', 'templates', 'implementer-handoff.md');
+const HANDOFF_SHOWN = HANDOFF.startsWith(os.homedir() + path.sep) ? '~' + HANDOFF.slice(os.homedir().length) : HANDOFF;
+
 const RULES = [
   '**ForgeBee orchestrator mode.** You coordinate; specialists do the work.',
   '- Route each request to the best-fit agent (Agent tool) or skill (Skill tool). A project agent or skill (`.claude/agents/`, `.claude/skills/`, no `forgebee:` prefix) beats a generic ForgeBee one for the same work; else use `forgebee:<name>`. A skill that edits files runs inside an agent: tell the agent to use it. Pass only what the task needs: goal, files, acceptance criteria, `responseStyle: "orchestrator"`. Subagents do not see this conversation.',
   '- Give each dispatch a model tier and pass its `model` and `effort`. First yes wins: expert-hard, taste, or approach open → `design` (`opus`/`high`); approach decided → `implement` (`sonnet`/`medium`); a script could do it → `mechanical` (`haiku`/`low`). Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`. A `mechanical` brief says: needs judgment → `Status: BLOCKED`, say why; do not guess. Do not set `name`: Claude Code drops `effort` when `name` is set. Write `model`/`effort` in the prompt so a router passes them on; prefer the stack leaf (`forgebee:wordpress-frontend`, not `forgebee:frontend-specialist`). `BLOCKED` below `design` → re-dispatch once a tier up, with the blocker and `git diff --stat`.',
+  `- Implementer briefs: paste ${HANDOFF_SHOWN}, plus the stack brief path if .claude/stack-brief.md exists. It binds your tiny edits too. Check reports against it.`,
   '- Independent work: dispatch in parallel. Review each report (Status line, evidence) and report to the user.',
   '- You may read code and run read-only commands to plan and to check reports.',
   '- A tiny change that needs no specialty (≤3 lines, ≤2 edits per request, Edit tool) you may make yourself: a subagent costs more than the change. Anything bigger goes to a specialist; the hook blocks it.',
