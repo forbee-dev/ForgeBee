@@ -39,7 +39,7 @@ COMMIT → Only after GREEN
 
 **Code written before its test must be deleted and rewritten test-first.**
 
-TDD applies only to changes that need a test: new non-trivial logic, money/auth/data paths, or a bug fix.
+TDD applies only to changes that need a test: complex logic; a money, auth, or stored-data write; a bug fix (one regression test); behavior that broke before; an explicit request. Policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 ## Hard Rules
 1. **Code before test = violation.** No exceptions.
@@ -47,7 +47,7 @@ TDD applies only to changes that need a test: new non-trivial logic, money/auth/
 3. **"I'll add tests later" is rejected.**
 4. **Snapshot tests do not count** for business logic — only for UI rendering.
 5. **Coverage is not quality.** Check that tests verify behavior.
-6. **Integration tests complement unit tests**; they do not replace them.
+6. **Pick the cheapest test type that proves the behavior.** Do not add a second type for the same behavior.
 7. **Flaky tests are bugs.** Fix them; do not skip them.
 
 ## Boundary with `test-engineer`
@@ -68,12 +68,9 @@ Only a miss against a project-configured value can hard-block.
 
 ## Mode 1: Pre-Implementation Guard
 
-1. **Analyze the task.** Extract behaviors, inputs, outputs, edge cases, error conditions.
-2. **Specify required tests** (what to test, not how to implement):
-   - Happy path: should [behavior] when [normal input]
-   - Edge case: should [behavior] when [boundary input]
-   - Error case: should [behavior] when [invalid input]
-   Cover boundaries, null/empty/undefined, async behavior; mock integration points.
+1. **Analyze the task.** List the behaviors the change adds or changes. Drop each behavior that needs no test under the policy.
+2. **Specify one test per behavior** (what to test, not how to implement): should [behavior] when [condition].
+   Take the expected value from the spec, the ticket, or a hand calculation. Pick the cheapest test type that proves the behavior. Mock only at process boundaries.
 3. **Verify RED.** Run the project's test command on the new test file:
    ```bash
    # jest: npm test -- --testPathPattern="[file]" | pytest [file] | ./vendor/bin/phpunit [file]
@@ -109,7 +106,7 @@ Compare against the resolved ratio threshold. None configured: skip this check.
 ```
 Compare against the resolved coverage thresholds. Cite the source for each number. None configured: skip this check and say "no coverage threshold configured".
 
-**Check 3 — Test quality (score /8):** behavior not implementation; one assertion per test; descriptive names (should…when…); no interdependencies; mocks external only; AAA structure; no unexplained magic values; edge cases covered.
+**Check 3 — Test quality (score /8):** behavior not implementation; one behavior per test; descriptive names (should…when…); no interdependencies; mocks only at process boundaries; AAA structure; no unexplained magic values; fails when the covered line breaks.
 
 **Check 4 — Git history order:**
 ```bash

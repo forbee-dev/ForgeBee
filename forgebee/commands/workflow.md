@@ -103,9 +103,11 @@ Dispatch each workstream with: the ADR path, the workstream, the files it owns, 
 **Contract probe:** when a workstream relies on an external shape (API response, hook input, file format), its first step prints the real shape. It builds against that output, not docs or memory.
 
 Test policy (every implementer handoff):
-- A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended.
-- Write tests by risk: new non-trivial logic, money/auth/data paths, bug fixes. Else report `Tests: none — <reason>`.
-- Run only the related tests. The final gate runs the full suite.
+- A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, retry, or delete a test to get a pass.
+- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`.
+- Mock only at process boundaries. Take the expected value from the spec, not from a run. Break the covered line once: the new test must fail.
+- Run only the related tests. Report the time new tests add. The final gate runs the fast tier. CI runs the slow tier.
+- Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 - Two agents, same file → sequence.
 - `security-auditor` only when the change touches auth, sessions, capability checks, payments, PII, secrets, uploads, or untrusted input reaching output.
@@ -127,7 +129,7 @@ Reject a `DONE` with no evidence (the verify line of each criterion; test, lint,
 
 ### Review loop — until clean, max 3 rounds
 
-The one code review of the pipeline. Each round runs the related tests only. The Verify phase owns the full suite run. Each round:
+The one code review of the pipeline. Each round runs the related tests only. The Verify phase owns the fast-tier run (the full suite when the project has no tiers). Each round:
 
 1. Invoke the `review-all` skill on the **full change** (`git diff <merge-base>` plus the working tree), with the requirements path and the Execution Plan criteria. From round 2, pass the previous findings.
 2. **Exit when:** zero findings of any severity, checks pass, confidence High.
@@ -143,7 +145,7 @@ One adversarial read after the loop is clean. Invoke `code-skeptic` (blind, with
 
 ### Verify
 
-Dispatch `forgebee:verification-enforcer` on the final tree with the acceptance criteria. It runs the full test, lint, and build commands and maps evidence to each criterion. This phase owns the evidence `delivery-agent` consumes.
+Dispatch `forgebee:verification-enforcer` on the final tree with the acceptance criteria. It runs the fast tier of the tests (the full suite when the project has no tiers), plus the lint and build commands and maps evidence to each criterion. This phase owns the evidence `delivery-agent` consumes.
 
 **Verifier brief:** the criteria, the steps, and the evidence to return. Withhold the implementer's claimed result and report. The implementer, or a fork of it, never grades its own build.
 

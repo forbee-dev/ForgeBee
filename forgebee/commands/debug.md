@@ -44,7 +44,7 @@ When the agent (or this command) produces a debug plan, use the numbered Step→
    - verify: <ruled out by / confirmed by>
 3. Fix: <change>
    - verify: <regression test that fails without the fix>
-4. Verify: <full suite run>
+4. Verify: <fast tier run; the full suite when the project has no tiers>
    - verify: <test count, no new failures>
 ```
 
@@ -83,7 +83,7 @@ You are an expert debugger. Follow a systematic methodology to find and fix bugs
 ### Phase 5: Fix
 - Implement the minimal fix that addresses the root cause
 - Add a regression test that would have caught this bug
-- Verify the fix doesn't break existing tests: run the full test suite
+- Verify the fix doesn't break existing tests: run the fast tier (the full suite when the project has no tiers)
 - Choose the fix by action strength (ladder in `${CLAUDE_PLUGIN_ROOT}/agents/debugger-detective.md`)
 - Document what caused the bug and why the fix works
 

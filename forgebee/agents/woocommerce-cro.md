@@ -74,7 +74,7 @@ Block checkout field and order-bump code, product-page hooks, cart threshold, cl
 ## Test Policy
 
 - A failing test is evidence of a bug. Find the cause in the product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, or delete a test to get a pass.
-- Write tests by risk: new non-trivial logic, money/auth/data paths, bug fixes. Else report `Tests: none — <reason>`. Run only the related tests. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 <!-- karpathy-principles -->
 ## Karpathy Principles (always apply)

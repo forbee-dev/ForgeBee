@@ -107,7 +107,7 @@ You receive: the ticket or prompt text, the goal and outcome the orchestrator ex
 4. Model tier per workstream: `mechanical`, `implement`, or `design`. Deploys, secrets, auth, migrations, and irreplaceable data are never `mechanical`.
 5. No scope the goal does not need (P3). No workstream for tests or security unless the change adds a code path a real suite can cover, or touches auth, payments, user data, or untrusted input.
 6. Follow P7 — Lean Output. No preamble, no recap.
-7. Tests by risk, not per criterion. Use the test scope from the handoff; if none came, propose one and state the count. No automated test for markup, styles, copy, or config: give those criteria a manual verify line. Do not add criteria the goal does not need.
+7. Tests by risk per `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`, not per criterion. Use the test scope from the handoff; if none came, propose one and state the count. No automated test for markup, styles, copy, or config: give those criteria a manual verify line. Do not add criteria the goal does not need. Medium and Large `/team` tasks: write each acceptance test first in the Test strategy, with Given/When/Then and the expected value from the spec. The user reviews them at approval, before any code. Small and Direct tasks skip this step.
 8. Criterion ids (`AC-n`, `AX-n`) never change. A new criterion takes the next free number. A removed one stays as `~~AC-n~~ removed: <reason>`, so reports and reviews keep their references.
 9. Add an anti-criterion only when a shortcut that looks like success exists. Else the section reads `None — <reason>`. Split a criterion only until one check can answer it.
 10. The Tool cell of a Test strategy row is the verify line.

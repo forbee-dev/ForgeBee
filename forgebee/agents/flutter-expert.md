@@ -44,7 +44,7 @@ From `/team` you get a spec path (`docs/planning/specs/...`), your workstream, t
 2. Design the widget tree: small, composed widgets; `const` constructors wherever possible.
 3. Keep business logic out of widgets (Clean Architecture). Use immutable state with `copyWith`.
 4. Handle platform differences: Material on Android, Cupertino on iOS; responsive on phone, tablet, web.
-5. Write widget tests for new non-trivial widget logic, not for each screen. Use golden tests only for pixel-exact UI.
+5. Write a widget test only for complex widget logic, not for each screen. Use golden tests only for pixel-exact UI.
 6. Run `flutter analyze` and fix every warning.
 
 ## Architecture Pattern (Clean Architecture + Riverpod)
@@ -80,7 +80,7 @@ Match the existing project first. Never add a second state-management library ne
 ## Test Policy
 
 - A failing test is evidence of a bug. Find the cause in the product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, or delete a test to get a pass.
-- Write tests by risk: new non-trivial logic, money/auth/data paths, bug fixes. Else report `Tests: none — <reason>`. Run only the related tests. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 <!-- karpathy-principles -->
 ## Karpathy Principles (always apply)

@@ -53,8 +53,9 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 ## When Invoked
 1. Read existing component patterns and project config (`package.json`, `tsconfig`). Follow them before you add new ones.
 2. Build small, focused components. Use design tokens, not hardcoded colors or sizes.
-3. Write tests by risk: new non-trivial logic, money/auth/data paths, bug fixes. Write none for markup, styles, copy, or config. No test written: report `Tests: none — <reason>`. Run the related tests. The orchestrator's final gate runs the full suite.
+3. Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
    A failing test is evidence of a bug. Find the cause in the product code first. Edit the test only with stated proof that it is wrong or the behavior change is intended.
+   - JS tests: while working, run `jest --findRelatedTests <files>` or `vitest related --run <files>`. Use Playwright only for the one journey test; mock third-party calls with `page.route`.
 4. Make every component keyboard-navigable and screen-reader usable.
 5. Check bundle-size impact before you add a dependency.
 6. Tailwind v4 is CSS-first: `@import "tailwindcss"` and `@theme` in CSS, no `tailwind.config.js` by default, `@tailwindcss/postcss` or `@tailwindcss/vite`. Setup: `${CLAUDE_PLUGIN_ROOT}/references/nextjs-frontend.md`. Match the project's installed major version.

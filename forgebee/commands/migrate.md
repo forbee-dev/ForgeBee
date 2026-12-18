@@ -88,7 +88,7 @@ Before proceeding, confirm NONE of these are true:
 
 ## Rules
 - Always create a rollback plan before starting
-- Run the full test suite after every change
+- Run the related tests after every change; run the fast tier at the end (the full suite when the project has no tiers)
 - Migrate on a branch, never directly on main
 - Keep migration commits atomic and well-described
 - If a step fails, stop and assess before continuing

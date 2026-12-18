@@ -75,11 +75,11 @@ No such unknown → skip the grill. Never ask what the code can answer.
 
 **Small tier:** you did the research in Step 2, so write the spec yourself to `docs/planning/specs/YYYY-MM-DD-<slug>.md`, with the `## Spec Template` sections from `${CLAUDE_PLUGIN_ROOT}/agents/spec-writer.md`. A spec agent would re-derive what you know.
 
-**Test scope (all tiers):** before the spec, state the tests by risk and their count: new logic with branches, a regression risk on live output, one E2E per real browser behavior. No test for markup, styles, copy, or config. Acceptance criteria that are not tests get a manual verify line.
+**Test scope (all tiers):** before the spec, state the tests by risk and their count, per `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`: one test per risky behavior, at most one E2E per user journey the change touches. No test for markup, styles, copy, config, or simple code. Criteria that are not tests get a manual verify line. Medium and Large: the spec's Test strategy lists the acceptance tests first.
 
 **Medium and above:** dispatch `forgebee:spec-writer` with: the ticket text, the goal and outcome, the claim verdicts with evidence, the chosen approach, the grill answers, and the test scope. It writes `docs/planning/specs/YYYY-MM-DD-<slug>.md`. A `NEEDS_CONTEXT` report means a claim changed the goal: take it to the user.
 
-Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, anti-criteria, open questions. **Wait for approval.** Approval needs `## Open questions` empty, or each open question accepted by the user as a named risk and moved to `## Risks`. Changes requested → update the spec, show it again.
+Show the user the spec summary: goal, outcome, **ticket claims rejected**, approach, workstreams, acceptance criteria, acceptance tests (Medium and Large), anti-criteria, open questions. **Wait for approval.** Approval needs `## Open questions` empty, or each open question accepted by the user as a named risk and moved to `## Risks`. Changes requested → update the spec, show it again.
 
 **Pre-build probe:** after approval, run the spec's `## Pre-build probe` commands yourself. A shape that differs from what the spec assumes → update the spec and show the change before Step 5.
 
@@ -88,9 +88,11 @@ Show the user the spec summary: goal, outcome, **ticket claims rejected**, appro
 Dispatch the spec's workstreams. Each agent gets: the spec path, its workstream, the files it owns, its acceptance criteria and all anti-criteria with verify lines, and `responseStyle: "orchestrator"`. Agents do not share your conversation; the spec carries the context.
 
 Test policy (every implementer handoff):
-- A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended.
-- Write tests by risk: new non-trivial logic, money/auth/data paths, bug fixes. Else report `Tests: none — <reason>`.
-- Run only the related tests. The final gate runs the full suite.
+- A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, retry, or delete a test to get a pass.
+- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`.
+- Mock only at process boundaries. Take the expected value from the spec, not from a run. Break the covered line once: the new test must fail.
+- Run only the related tests. Report the time new tests add. The final gate runs the fast tier. CI runs the slow tier.
+- Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 - **Agent names:** dispatch `forgebee:<name>`. A project agent or skill (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work; dispatch it by its bare name. If neither exists, stop and report. Never substitute a different agent.
 - **Leaf agents:** dispatch the stack leaf (`forgebee:wordpress-backend`, not `forgebee:backend-engineer`). A router loads two agent definitions and the per-dispatch model does not reach the inner agent.
@@ -126,9 +128,9 @@ When all workstreams report `DONE`:
 **Each round:**
 
 1. Invoke the `review-all` skill (`Skill({ skill: "review-all" })`) on the **full change**, with the spec path. From round 2, pass the previous round's findings. `review-all` runs the tests related to the change, plus the lint and build commands, checks every acceptance criterion, and reports findings, a verdict, and a confidence level.
-2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the full suite one time, unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then run blind acceptance when it applies, then go to Step 7.
+2. **Exit when:** zero findings of any severity, checks pass, and confidence is High. Then run the fast tier one time (the full suite when the project has no tiers), unless this round ran as "final gate". A failure is a `High` finding: fix it and run the suite again. Then run blind acceptance when it applies, then go to Step 7.
 3. **Else fix everything** — Critical, High, Medium, and Low. Batch the findings per owning agent: one dispatch per agent, the finding blocks verbatim (`file:line`, issue, fix), the spec path, and "fix these, change nothing else". Then start the next round.
-4. On round 3, pass "final gate" to `review-all`: it runs the full suite.
+4. On round 3, pass "final gate" to `review-all`: it runs the fast tier (the full suite when the project has no tiers).
 
 **Findings that are not code fixes:**
 - An agent reports a finding is a false positive → read the code yourself. Confirmed false → drop it and list it in the final report with the reason. Not confirmed → it stays open.

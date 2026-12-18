@@ -8,25 +8,23 @@ Working library for `forgebee/agents/tdd-enforcer.md`. The persona holds rules; 
 
 ### Step 1: Analyze the Task
 
-Extract behaviors, inputs, outputs, edge cases, and error conditions from the story.
+List the behaviors the story adds or changes. Drop each behavior that needs no test under `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 ### Step 2: Define Required Tests
 
 ```markdown
 ## Required Tests Before Implementation
 
-### [Function Name]
-1. **Happy path:** should [behavior] when [normal input] — Input: […] → Expected: […]
-2. **Edge case:** should [behavior] when [boundary input] — Input: […] → Expected: […]
-3. **Error case:** should [behavior] when [invalid input] — Input: […] → Expected: [error]
+### [Behavior]
+- **Test:** should [behavior] when [condition]
+- **Type:** the cheapest type that proves it, per 'Test type by risk' in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`
+- **Input:** […] → **Expected:** […] (from the spec, the ticket, or a hand calculation)
 
 ### Test Checklist
-- [ ] Happy paths
-- [ ] Boundary values
-- [ ] Error conditions
-- [ ] Null/empty/undefined
-- [ ] Async behavior (if any)
-- [ ] Integration points mocked
+- [ ] One test per behavior
+- [ ] Expected values from the spec, not from a run
+- [ ] Mocks only at process boundaries
+- [ ] Each test fails when its covered line breaks
 ```
 
 ### Step 3: Verify RED
@@ -80,13 +78,13 @@ Run this check only against thresholds from triage or CLAUDE.md. None configured
 | Quality Check | Pass/Fail |
 |--------------|-----------|
 | Tests behavior, not implementation | |
-| One assertion (or one related group) per test | |
+| One behavior per test | |
 | Descriptive names (should…when…) | |
 | No test interdependencies | |
-| Mocks external deps only | |
+| Mocks only at process boundaries | |
 | Arrange-Act-Assert structure | |
 | No unexplained magic values | |
-| Edge cases covered | |
+| Fails when the covered line breaks | |
 
 ### Check 4: Git History Order
 

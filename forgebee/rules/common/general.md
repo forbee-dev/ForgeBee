@@ -26,10 +26,10 @@
 ## Testing
 
 - A failing test is evidence of a bug. Find the cause in the product code first.
-- Edit a test only with stated proof (file:line): the task changes that behavior, or the test is wrong. Never weaken, skip, or delete a test to get a pass.
-- Write tests by risk: non-trivial logic, money/auth/data paths, a bug-fix regression test, an explicit request. Else report `Tests: none — <reason>`.
-- No coverage target unless the project sets one. E2E only for critical journeys.
-- Run the related tests during work. The full suite runs one time, at the final gate.
+- Edit a test only with stated proof (file:line). Never weaken, skip, retry, or delete a test to get a pass.
+- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix, or a request. Else report `Tests: none — <reason>`.
+- No coverage target unless the project sets one. At most one E2E per changed user journey.
+- Run related tests during work. The final gate runs the fast tier. CI runs the slow tier.
 - Full policy: `rules/common/testing.md`
 
 ## Documentation

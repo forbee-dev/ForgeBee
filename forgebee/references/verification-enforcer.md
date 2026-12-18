@@ -26,7 +26,7 @@ git status --porcelain
 
 ### Step 2: Collect Evidence by Type
 
-**Tests — full suite, not only new tests:**
+**Tests — the fast tier (the full suite when the project has no tiers), not only new tests:**
 ```bash
 npm test 2>&1 | tail -20; echo "Exit code: $?"
 ```

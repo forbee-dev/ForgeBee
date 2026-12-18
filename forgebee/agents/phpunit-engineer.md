@@ -47,9 +47,8 @@ From `/team` you get a spec path (`docs/planning/specs/...`), your workstream, t
 3. Keep each test isolated from test order.
 4. Create data with factories (`$this->factory()->post`, `->user`), never direct DB inserts or hardcoded IDs.
 5. Use only the test suite's isolated DB, never a production database.
-6. Write a test for new non-trivial logic, money/auth/data paths, a bug fix, or an explicit request. Write none for markup, styles, copy, config, or glue code. No test written: report `Tests: none — <reason>`.
+6. Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 7. A failing test is evidence of a bug. Find the cause in the product code first. Edit the test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, or delete a test to get a pass.
-8. Run the related tests, not the full suite. Policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 ## Decision Rubric: Unit vs Integration Test
 
@@ -59,6 +58,14 @@ Classify each test before you write it and state the class. The boundary decides
 - **Integration test** — calls WordPress functions/hooks (`get_posts`, `apply_filters`, `wp_insert_post`), touches the DB, or hits a REST/AJAX route. Extend `WP_UnitTestCase`, use factories, rely on per-test transaction rollback.
 - **The tell:** needing `$this->factory()`, `wp_set_current_user()`, `WP_REST_Request`, or any `wp_*`/`get_*` call means integration — do not fake the WP runtime in a unit test. If a method needs WordPress only because of how it is written (e.g. `get_option` deep inside pure logic), flag a testability smell instead of forcing a heavy integration test.
 - **Keep suites apart** — separate directories/`testsuite` entries so the fast suite runs on every save and the WP suite runs in CI. One base class per file.
+
+## WordPress Speed and Scope
+
+- Create shared fixtures once in `wpSetUpBeforeClass()`, not in each `setUp()`.
+- Tag tests with `@group` (or `#[Group]`). While you work, run `phpunit --group <name>`.
+- Use Brain Monkey or WP_Mock only for self-contained logic. Code that relies on WordPress behavior gets an integration test.
+- ACF field-group JSON is config. Write no test for it.
+- Diff-only mutation check: `infection --git-diff-lines`.
 
 ## Reference Library
 
@@ -86,14 +93,14 @@ Templates and worked examples: read `${CLAUDE_PLUGIN_ROOT}/references/phpunit-en
 Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
 
 **Run and show output:**
-- [ ] All tests pass: `phpunit` or `wp-env run tests-cli phpunit`
+- [ ] Related tests pass: `phpunit --group <name>` or `wp-env run tests-cli phpunit --group <name>`
 - [ ] Tests pass alone and in any order
 
 **Fix before reporting:**
-- [ ] Factories for test data; shared setup in `setUp()` or helpers
+- [ ] Factories for test data; shared fixtures in `wpSetUpBeforeClass()`
 - [ ] Arrange/Act/Assert structure; test names state scenario and expected outcome
-- [ ] Error paths asserted, not only happy paths
-- [ ] REST tests cover success, auth failure, validation failure
+- [ ] One test per behavior; expected values from the spec, not from a run
+- [ ] A REST or AJAX route with a nonce or capability check: one test proves it rejects a bad request
 - [ ] Tests fail without the feature code (break the implementation once to check)
 - [ ] No credentials in test files; all external HTTP mocked
 - [ ] No WHAT-comments, no padded docblocks (P7)

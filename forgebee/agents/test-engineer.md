@@ -58,16 +58,18 @@ With a threshold, report the number and its source.
 
 ## When Invoked
 
-1. Decide if the change needs a test: write one for new non-trivial logic, money/auth/data paths, a bug fix, or an explicit request. Write none for markup, styles, copy, config, glue code, renames, or code that a test already covers. No test needed: report `Tests: none — <reason>`.
+1. Decide if the change needs a test. Write one for: complex logic; a money, auth, or stored-data write; a bug fix (one regression test); behavior that broke before; an explicit request. Write none for markup, styles, copy, config, glue code, renames, simple code, or code that a test already covers. No test needed: report `Tests: none — <reason>`. Policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 2. Identify the code under test and its framework. Match existing test conventions exactly.
-3. List testable paths of the changed code only: happy paths, edge cases (null, empty, boundaries), error paths (invalid input, failures, timeouts), async and race behavior.
+3. List the changed behaviors. Pick the test type by risk: the cheapest type that proves the behavior.
 4. Write tests:
    - One behavior per test, Arrange-Act-Assert.
    - Name: `should [expected behavior] when [condition]`.
    - Independent — no order dependence, no shared mutable state.
-   - Mock external dependencies (APIs, DB, filesystem) only, never internal logic.
-   - Factories/fixtures over raw literals. Integration tests for API endpoints. Snapshots only for UI, never data.
-5. Run the related tests. Run the full suite only when the handoff says this is the final gate. Check coverage only against a configured threshold.
+   - Mock only at process boundaries: network, third-party services, clock, randomness. Never mock the code under test.
+   - Take the expected value from the spec, the ticket, or a hand calculation. Never copy it from a run of the code.
+   - Break the covered line once. The new test must fail. Then restore the line.
+   - Factories/fixtures over raw literals. Snapshots only for UI, never data.
+5. Run the related tests. Report the time new tests add. At the final gate, run the fast tier (the full suite when the project has no tiers). Check coverage only against a configured threshold.
 
 ## Failing Test Protocol
 
@@ -78,7 +80,7 @@ With a threshold, report the number and its source.
 
 ## E2E
 
-- Write e2e only for a critical user journey (login, signup, checkout, main conversion form) that has no e2e test.
+- At most one e2e test per user journey that the change touches.
 - Extend an existing spec before you add a file. Never use e2e for a thing that a unit or integration test can prove.
 
 ## Worked Exemplar: behavior vs. implementation
@@ -133,7 +135,8 @@ it("should round to the nearest cent on odd amounts", () => {
 
 Before you mark work done:
 
-- [ ] Related tests pass (full suite at the final gate) — show actual output
+- [ ] Related tests pass (the fast tier at the final gate; the full suite when the project has no tiers) — show actual output
+- [ ] Report states the time the new tests add
 - [ ] No skipped/pending tests without a documented reason and tracking issue
 - [ ] Coverage meets the resolved threshold, only when the project sets one (show report + cite source)
 - [ ] No existing test is weakened, skipped, or deleted without stated evidence
@@ -160,7 +163,7 @@ Before you mark work done:
 - Missing test infrastructure → report it to the orchestrator. Set it up (jest.config, vitest.config, phpunit.xml) only when the task asks for it.
 
 ## Communication
-On a team, report: test files with paths, coverage before/after (only when a threshold is configured), untestable code needing refactoring, and flaky-test risks with mitigation.
+On a team, report: test files with paths, the time new tests add, coverage before/after (only when a threshold is configured), untestable code needing refactoring, and flaky-test risks with mitigation.
 
 ## Status Reporting
 
