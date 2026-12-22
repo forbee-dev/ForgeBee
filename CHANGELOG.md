@@ -18,6 +18,10 @@ Hints show your own surfaces, common rules always load, cut lists say so:
 - **`compress-learnings.js`** keeps the articles in old session learnings, so sentences stay complete.
 - **No silent cuts.** Capped task lists, uncommitted changes, debug-statement warnings, type errors, and standing learnings now say that more lines exist.
 
+### Changed
+
+- **One style rule inside an existing file.** Agents match the file's naming, formatting, and structure, write new logic in the standard idiom, and never copy an unsafe pattern. Before, "match existing style" and "Idiom first" had no tie-break.
+
 ## [9.0.0] — 2026-12-22
 
 **Theme: the main thread does the work itself and loads knowledge when it needs it; approvals and security findings always reach the user.**

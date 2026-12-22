@@ -9,6 +9,7 @@ Test policy (every implementer handoff):
 
 Idiom first (every implementer handoff):
 - Write the stack's standard idiomatic form, then explain it in your report, not in code comments. Never simplify below the framework's standard to make code familiar.
+- Inside an existing file, match its naming, formatting, and structure. Write new logic in the standard idiom. Never copy a pattern that is unsafe or broken: name it in your report.
 - Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
 - Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
 - Give domain values their real type (date, money, id) where the language has one.

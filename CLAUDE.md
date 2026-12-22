@@ -24,7 +24,7 @@ These principles apply to every code-producing action, regardless of which agent
 
 > **Trust-boundary carve-out (P3 exception):** at *trust boundaries* — network calls, webhooks, payment processors, auth, user input, third-party APIs, file uploads — assume hostile, malformed, or duplicate input. Error handling, idempotency keys, retry logic, and timeouts at these surfaces are **never YAGNI**. Skipping them is a P3 violation, not a P3 application.
 
-**P4 — Orphan Rule:** Clean up only your own mess. Remove imports/variables/functions that YOUR changes made unused. Don't remove pre-existing dead code unless asked. Don't 'improve' adjacent code, comments, or formatting. Match existing style, even if you'd do it differently.
+**P4 — Orphan Rule:** Clean up only your own mess. Remove imports/variables/functions that YOUR changes made unused. Don't remove pre-existing dead code unless asked. Don't 'improve' adjacent code, comments, or formatting. Inside an existing file, match its naming, formatting, and structure, even if you'd do it differently. Write new logic in the stack's standard idiom. Never copy a pattern that is unsafe or broken: name it in your report.
 
 **P5 — Anti-Stop Rule (orchestrators only):** After dispatching a sub-agent, continue with orchestration work: plan the next dispatch, prepare the review. Do not announce that you wait. Do not implement, verify, or poll the agent's work while it runs — the harness notifies you when work completes.
 
