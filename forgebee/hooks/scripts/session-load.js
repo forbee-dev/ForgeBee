@@ -160,6 +160,8 @@ function main() {
 
     if (session.git && session.git.uncommittedChanges && Array.isArray(session.git.uncommittedChanges)) {
       changes = session.git.uncommittedChanges.slice(0, 10);
+      // session-save keeps 20 at most, so the real count is not known here.
+      if (session.git.uncommittedChanges.length > 10) changes.push('… more (git status shows all)');
     }
 
     if (session.git && session.git.recentCommits && Array.isArray(session.git.recentCommits)) {

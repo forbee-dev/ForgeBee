@@ -41,6 +41,15 @@ const STACK_PREFIXES = {
   llm: ['llm-'],
 };
 
+// 0 or 1 = the project's or the user's own `.claude` surface, 2 = any other root. Claude Code
+// runs the project's agent before the user's, but the user's skill or command before the project's.
+// An installed plugin can live under ~/.claude/plugins, so match the surface folder too.
+function rootRank(kind, file) {
+  const roots = kind === 'agent' ? [PROJECT_DIR, os.homedir()] : [os.homedir(), PROJECT_DIR];
+  const i = roots.findIndex(d => path.resolve(file || '').startsWith(path.resolve(d, '.claude', `${kind}s`) + path.sep));
+  return i === -1 ? 2 : i;
+}
+
 // ── Helper: Get file modification time ─────────────────────────────────
 function getFileAge(filePath) {
   try {
@@ -147,8 +156,12 @@ function buildRoutingManifest() {
   }
 
   // Commands live at <dir>/<name>.md and are the "run this task" surface
-  const commandsDir = common.findCommandsDir();
-  if (commandsDir && fs.existsSync(commandsDir)) {
+  const ownCommands = [PROJECT_DIR, os.homedir()].map(d => path.join(d, '.claude', 'commands'));
+  for (const commandsDir of new Set([common.findCommandsDir(), ...ownCommands])) {
+    if (!fs.existsSync(commandsDir)) {
+      continue;
+    }
+
     for (const entry of fs.readdirSync(commandsDir)) {
       if (!entry.endsWith('.md') || entry.startsWith('_')) {
         continue;
@@ -168,10 +181,11 @@ function buildRoutingManifest() {
     }
   }
 
-  // Same name can appear in plugin + project + global installs; keep the first.
+  // Keep one own entry and one plugin entry per name: a match on either text gives the hint.
   const seen = new Set();
-  return entries.filter(e => {
-    const key = `${e.kind}:${e.name}`;
+  const rank = e => rootRank(e.kind, e.file);
+  return entries.sort((a, b) => rank(a) - rank(b)).filter(e => {
+    const key = `${rank(e) < 2 ? 'own' : 'plugin'}:${e.kind}:${e.name}`;
     if (seen.has(key) || !e.description) {
       return false;
     }
@@ -371,7 +385,12 @@ async function main() {
   // the main thread can load it, and the agent preloads the same text.
   const manifest = getRoutingManifest();
   const skillsByFile = new Map(manifest.filter(e => e.kind === 'skill').map(e => [e.file, e]));
-  const guideOf = e =>
+  // An own surface with that name replaces the plugin one. An own skill wins over an own command.
+  const ownByName = new Map();
+  for (const kind of ['agent', 'command', 'skill']) {
+    manifest.filter(e => e.kind === kind && rootRank(kind, e.file) < 2).forEach(e => ownByName.set(e.name, e));
+  }
+  const guideOf = e => ownByName.get(e.name) ||
     (e.kind === 'agent' && skillsByFile.get(path.join(path.dirname(e.file), '..', 'skills', e.name, 'SKILL.md'))) || e;
 
   const ranked = manifest
@@ -397,13 +416,10 @@ async function main() {
   let MATCHED = '';
 
   // Plugin installs register every surface as `forgebee:<name>`. The project's and the
-  // user's own `.claude` surfaces keep their bare name. An installed plugin can live under
-  // ~/.claude/plugins, so match the surface folder, not `.claude` alone.
-  const ownRoots = [PROJECT_DIR, os.homedir()].map(d => path.resolve(d, '.claude'));
+  // user's own `.claude` surfaces keep their bare name.
   for (const { entry } of ranked) {
     const file = entry.file ? path.resolve(entry.file) : '';
-    const own = ownRoots.some(root => file.startsWith(path.join(root, `${entry.kind}s`) + path.sep));
-    const name = own ? entry.name : `forgebee:${entry.name}`;
+    const name = rootRank(entry.kind, file) < 2 ? entry.name : `forgebee:${entry.name}`;
     let how;
     if (entry.kind === 'agent') {
       const shown = file.startsWith(os.homedir() + path.sep) ? '~' + file.slice(os.homedir().length) : file;

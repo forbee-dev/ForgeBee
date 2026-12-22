@@ -170,17 +170,14 @@ async function main() {
       // Extract active section
       const activeMatch = content.match(/^## Active\n([\s\S]*?)(?=\n## |(?![\s\S]))/m);
       if (activeMatch) {
-        const activeLines = activeMatch[1].split('\n').slice(0, 30).join('\n');
+        const activeLines = common.capLines(activeMatch[1].split('\n'), 30).join('\n');
         console.log(activeLines);
       }
 
       // Extract waiting section
       const waitingMatch = content.match(/^## Waiting\n([\s\S]*?)(?=\n## |(?![\s\S]))/m);
       if (waitingMatch) {
-        const waitingLines = waitingMatch[1]
-          .split('\n')
-          .slice(0, 10)
-          .join('\n');
+        const waitingLines = common.capLines(waitingMatch[1].split('\n'), 10).join('\n');
         if (waitingLines.trim()) {
           console.log('');
           console.log(waitingLines);

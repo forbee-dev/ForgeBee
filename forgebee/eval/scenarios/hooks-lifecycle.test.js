@@ -63,6 +63,51 @@ try {
     assert.ok(r.stdout.includes('Second'), r.stdout);
   });
 
+  test('load-context-rules: general.md loads in every mode and stack, under the platform cap', () => {
+    const rulesFor = (mode, config) => {
+      const p = newProject();
+      fs.mkdirSync(path.join(p, '.claude', 'session-cache'), { recursive: true });
+      fs.writeFileSync(path.join(p, '.claude', 'session-cache', 'active-context'), mode);
+      if (config) fs.writeFileSync(path.join(p, config), '{}');
+      const r = spawnSync(process.execPath, [H('load-context-rules.js')], {
+        input: '{}', cwd: p, encoding: 'utf8', timeout: 20000,
+        env: { ...process.env, HOME, CLAUDE_PLUGIN_ROOT: ROOT, CLAUDE_PROJECT_DIR: p },
+      });
+      return JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+    };
+    for (const [mode, config, title] of [
+      ['dev', '', '# Context: Development Mode'],
+      ['review', '', '# Context: Review Mode'],
+      ['dev', 'composer.json', '# Context: Development Mode'],
+      ['review', 'tsconfig.json', '# Context: Review Mode'],
+    ]) {
+      const c = rulesFor(mode, config);
+      assert.ok(c.includes('# Common Rules') && c.includes('## Check the Request First'), `${mode} ${config}: ${c}`);
+      assert.ok(c.includes(title), `${mode} ${config}: context file missing`);
+      assert.ok(c.length < 10000, `${mode} ${config}: ${c.length} characters`);
+    }
+  });
+
+  test('a cut list says that lines are missing', () => {
+    const p = newProject();
+    const tasks = n => Array.from({ length: n }, (_, i) => `- [ ] Task ${i}`).join('\n');
+    const start = () => run(H('task-sync.js'), { hook_event_name: 'SessionStart' }, p).stdout;
+    fs.writeFileSync(path.join(p, 'TASKS.md'), `# T\n\n## Active\n${tasks(33)}\n\n## Waiting\n${tasks(3)}\n`);
+    assert.ok(start().includes('- [ ] Task 29\n… 3 more'), start());
+    fs.writeFileSync(path.join(p, 'TASKS.md'), `# T\n\n## Active\n${tasks(30)}\n\n## Done\n`);
+    assert.ok(!start().includes('… '), start());
+
+    const dir = path.join(p, '.claude', 'sessions');
+    fs.mkdirSync(dir, { recursive: true });
+    const load = count => {
+      const uncommittedChanges = Array.from({ length: count }, (_, i) => ` M file${i}.js`);
+      fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify({ git: { uncommittedChanges } }));
+      return run(H('session-load.js'), {}, p).stdout;
+    };
+    assert.ok(load(11).includes('… more (git status shows all)'));
+    assert.ok(!load(10).includes('… more'));
+  });
+
   test('task-sync: Stop twice adds one Session work line', () => {
     const p = newProject();
     git(p, 'init', '-q');

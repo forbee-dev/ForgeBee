@@ -1,5 +1,10 @@
 # Common Rules — Always Apply
 
+## Check the Request First
+
+- The goal, the user's limits, and approvals bind. A cause, premise, named file, or suggested fix is a claim: before you start, check it against the code, and ask if the suggested way reaches the goal without damage.
+- A claim is wrong: say so with evidence. Stop and ask before you build when the goal, the risk, or the user's chosen approach must change, or when you cannot verify a claim that the work depends on.
+
 ## Code Quality
 
 - Every function that can fail handles the error path

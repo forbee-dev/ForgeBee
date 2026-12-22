@@ -132,6 +132,40 @@ try {
     assert.ok(ctx.includes('use the **forgebee:wordpress-backend** skill'), ctx);
     assert.strictEqual(names(ctx).filter(n => n === 'forgebee:wordpress-backend').length, 1, ctx);
   });
+  test('an own surface with a ForgeBee name replaces the plugin one in the hint', () => {
+    const project = path.join(SCRATCH, 'same-name');
+    const home = path.join(SCRATCH, '.claude');
+    const put = (root, rel, name, description) => {
+      const file = path.join(root, rel);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${description}\n---\n`);
+      return file;
+    };
+    const own = path.join(project, '.claude');
+    const userFiles = [];
+    try {
+      put(own, 'agents/supabase-specialist.md', 'supabase-specialist', 'Project database rules.');
+      userFiles.push(put(home, 'agents/supabase-specialist.md', 'supabase-specialist', 'User database rules.'));
+      const agent = route('set up RLS policies in supabase', 'sn1', project);
+      assert.ok(agent.includes('**supabase-specialist** agent: read ~/same-name/.claude/agents/supabase-specialist.md') && agent.includes('Project database rules.'), agent);
+      assert.ok(!agent.includes('forgebee:supabase-specialist') && !agent.includes('User database rules.'), agent);
+
+      // Claude Code runs the user's skill, not the project's, when both have one name.
+      put(own, 'skills/wordpress-backend/SKILL.md', 'wordpress-backend', 'Project plugin rules.');
+      userFiles.push(put(home, 'skills/wordpress-backend/SKILL.md', 'wordpress-backend', 'User plugin rules.'));
+      fs.rmSync(path.join(own, 'session-cache'), { recursive: true, force: true });
+      const skill = route('build a WordPress plugin REST endpoint', 'sn2', project);
+      assert.ok(skill.includes('use the **wordpress-backend** skill — User plugin rules.'), skill);
+      assert.ok(!skill.includes('forgebee:wordpress-backend') && !skill.includes('Project plugin rules.'), skill);
+
+      put(own, 'commands/security.md', 'security', 'Project security audit of OWASP risks.');
+      fs.rmSync(path.join(own, 'session-cache'), { recursive: true, force: true });
+      const command = route('run an OWASP security audit', 'sn3', project);
+      assert.ok(command.includes('run **/security** — Project security audit') && !command.includes('**/forgebee:security**'), command);
+    } finally {
+      userFiles.forEach(f => fs.rmSync(f));
+    }
+  });
   // Labeled rows: the strict rule plus curated triggers (user decision, 2026-12-18).
   test('curated triggers route alone (rows h1-h3)', () => {
     for (const [row, prompt, want] of [

@@ -154,6 +154,12 @@ try {
     assert.ok(!c.includes('Cache key shape'), c);
     assert.ok(c.includes('2 code learnings in docs/learnings/ — recalled per prompt'), c);
 
+    for (let i = 1; i <= 6; i++) {
+      fs.writeFileSync(path.join(dir, `2026-10-1${i}-rule.md`),
+        `---\ntitle: Rule ${i}\nauthor: t\ndate: 2026-10-1${i}\nstanding: true\n---\n\n## Decided\n- Do ${i}.\n`);
+    }
+    assert.ok(digest(ctx).includes('- … 2 more standing'), digest(ctx));
+
     fs.mkdirSync(path.join(ctx.proj, '.trail', 'learnings'), { recursive: true });
     assert.strictEqual(digest(ctx), '', 'Trail guard did not hide code learnings');
   });

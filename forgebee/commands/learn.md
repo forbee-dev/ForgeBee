@@ -96,7 +96,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/compress-learning
 
 Compression rules:
 - Preserve EXACTLY: code blocks, file paths, line refs, ISO dates, URLs, commit hashes, error messages
-- Compress prose: drop articles, filler words, pleasantries — fragments OK
+- Compress prose: drop filler words and pleasantries; keep articles
 - Refuse on entries containing `.env`, credentials, `.ssh/`, `.aws/`, private keys, secrets, passwords (sensitive-path defense)
 
 Override age threshold: `node compress-learnings.js --days 30` or set `FORGEBEE_LEARN_AGE_DAYS=30`.

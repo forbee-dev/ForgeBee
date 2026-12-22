@@ -6,6 +6,18 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+Hints show your own surfaces, common rules always load, cut lists say so:
+
+- **Routing hint, same name.** When the project or the user has an agent, skill, or command with the name of a ForgeBee one, the hint shows their own surface. Their own commands are now read too.
+- **Common rules always load.** `general.md` loads first at session start, in every mode and stack. It now holds a short "Check the Request First" rule, so `forgebee:direct` sessions get it too.
+- **`project-router`** names the commands that set `responseStyle`: `/workflow`, `/team`, and `/growth`, not `/plan`.
+- **`compress-learnings.js`** keeps the articles in old session learnings, so sentences stay complete.
+- **No silent cuts.** Capped task lists, uncommitted changes, debug-statement warnings, type errors, and standing learnings now say that more lines exist.
+
 ## [9.0.0] — 2026-12-22
 
 **Theme: the main thread does the work itself and loads knowledge when it needs it; approvals and security findings always reach the user.**
