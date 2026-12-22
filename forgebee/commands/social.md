@@ -1,6 +1,6 @@
 ---
 name: social
-description: Social media strategy — content calendars, platform playbooks, engagement tactics, and growth campaigns
+description: Use when planning social media strategy, content calendars, platform playbooks, engagement tactics, or growth campaigns.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: elicit
-description: Stress-test the most recent plan, design, or architecture artifact using a named reasoning method (Pre-mortem, Red Team, Inversion, Stakeholder Round Table, etc.)
+description: Use when stress-testing the latest plan, design, or architecture artifact with a named reasoning method like Pre-mortem, Red Team, Inversion, or Stakeholder Round Table.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task, Skill
 ---
 

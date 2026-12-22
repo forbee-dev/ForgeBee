@@ -1,6 +1,6 @@
 ---
 name: strategy-judge
-description: Use when /growth strategy debate needs adjudication — rules on each item after reading blind Advocate and Skeptic cases. Approve, block, or flag.
+description: Use when /growth dispatches the strategy debate ruling to judge each item after the blind Advocate and Skeptic cases.
 context: fork
 version: 1.0.0
 ---

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * symlink-writers.test.js — the older writers and deleters (session-save, checkpoint, self-improve,
- * task-sync, project-triage, suggest-compact, skill-activator, orchestrator-mode, the project folder
+ * task-sync, project-triage, skill-activator, the project folder
  * setup, compress-learnings, learning-cli, instinct auto-activation) must not delete, write, or
  * change a file outside the project through a planted symlink.
  * Every symlink points inside the same temporary root. HOME is a temp folder.
@@ -213,16 +213,6 @@ test('project-triage: a symlinked session-cache or triage file gets no write', (
   untouched(c2, () => hook(c2, 'project-triage.js', {}));
 });
 
-test('suggest-compact: a symlinked session-cache or counter file gets no write', () => {
-  const c = fresh();
-  plant(path.join(c.claude, 'session-cache'), c.victim);
-  untouched(c, () => hook(c, 'suggest-compact.js', { session_id: 's1', tool_name: 'Bash' }));
-  const c2 = fresh();
-  put(path.join(c2.victim, 'keep'), 'keep');
-  plant(path.join(c2.claude, 'session-cache', 'tool-call-count-s1'), path.join(c2.victim, 'keep'));
-  untouched(c2, () => hook(c2, 'suggest-compact.js', { session_id: 's1', tool_name: 'Bash' }));
-});
-
 test('skill-activator: a symlinked session-cache or routing manifest gets no write', () => {
   const env = { CLAUDE_PLUGIN_ROOT: PLUGIN };
   const input = { session_id: 's1', prompt: 'write a migration for the users table', hook_event_name: 'UserPromptSubmit' };
@@ -231,22 +221,8 @@ test('skill-activator: a symlinked session-cache or routing manifest gets no wri
   untouched(c, () => hook(c, 'skill-activator.js', input, env));
   const c2 = fresh();
   put(path.join(c2.victim, 'keep.json'), 'keep', 2);
-  plant(path.join(c2.claude, 'session-cache', 'routing-manifest.json'), path.join(c2.victim, 'keep.json'));
+  plant(path.join(c2.claude, 'session-cache', 'routing-manifest-v2.json'), path.join(c2.victim, 'keep.json'));
   untouched(c2, () => hook(c2, 'skill-activator.js', input, env));
-});
-
-test('orchestrator-mode: a symlinked session-cache loses no file, a symlinked budget file gets no write', () => {
-  const base = { session_id: 's1', agent_type: 'forgebee:orchestrator' };
-  const c = fresh();
-  put(path.join(c.victim, 'orchestrator-direct-s1'), '1');
-  plant(path.join(c.claude, 'session-cache'), c.victim);
-  untouched(c, () => hook(c, 'orchestrator-mode.js', { ...base, hook_event_name: 'UserPromptSubmit', prompt: 'x' }));
-  const c2 = fresh();
-  put(path.join(c2.victim, 'keep'), '0');
-  plant(path.join(c2.claude, 'session-cache', 'orchestrator-direct-s1'), path.join(c2.victim, 'keep'));
-  untouched(c2, () => hook(c2, 'orchestrator-mode.js', {
-    ...base, hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: 'src/a.js', old_string: 'a', new_string: 'b' },
-  }));
 });
 
 // ── continuous-learning scripts ──

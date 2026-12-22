@@ -1,6 +1,6 @@
 ---
 name: review
-description: Expert code reviewer — structural, security, performance, and correctness analysis
+description: Use when you need an expert code review of structure, security, performance, and correctness, with file and line fixes.
 allowed-tools: Read, Glob, Grep, Bash, Skill
 ---
 
@@ -62,7 +62,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds 
    - Type safety issues
    - Off-by-one errors
 
-6. **Test coverage**: Check if tests exist for the changed code. Flag untested paths.
+6. **Test coverage**: Check for a test per the 'When to write a test' list in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`. Rate per `review-tests`.
 
 ## Output Format
 

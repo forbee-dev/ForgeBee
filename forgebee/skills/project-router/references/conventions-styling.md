@@ -72,9 +72,9 @@ assets/scss/               # or styles/scss/ or src/styles/
   $color-primary: #1a73e8;
   $color-text: #333;
   $font-body: 'Inter', -apple-system, sans-serif;
-  $spacing-unit: 8px;
-  $breakpoint-md: 768px;
-  $breakpoint-lg: 1024px;
+  $spacing-unit: 0.5rem;
+  $breakpoint-md: 48em;
+  $breakpoint-lg: 64em;
   ```
 - **Use mixins for repeated patterns:**
   ```scss
@@ -88,12 +88,16 @@ assets/scss/               # or styles/scss/ or src/styles/
 
   // Usage
   .container {
-    padding: 16px;
+    padding: 1rem;
     @include respond-to(md) {
-      padding: 32px;
+      padding: 2rem;
     }
   }
   ```
+- **Web CSS rules (all stacks):**
+  - Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders and `max-width`. Leave the root font size at the browser default (or `100%`). Write media queries in `em`.
+  - Keep component styles in the component, or in the framework's scoped styling. Global files hold tokens, resets, and base element styles only.
+  - Theme a UI library through its theming API first (tokens, variables, theme config). Override a class only when the API has no setting: scope it to the component and add a WHY comment.
 - **Avoid `@extend`** — it creates unexpected selector chains. Use mixins instead.
 - **Use `//` comments** (SCSS-style) — they're stripped from compiled output
 - **One component per file** — `_card.scss` contains only `.card` and its children

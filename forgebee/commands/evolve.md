@@ -1,6 +1,6 @@
 ---
 name: evolve
-description: Analyze instincts and cluster them into skills, commands, or agents
+description: Use when clustering learned instincts into new skills, commands, or agents.
 allowed-tools: Read, Write, Bash
 ---
 

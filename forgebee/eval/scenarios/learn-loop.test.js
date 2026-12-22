@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * learn-auto.test.js — the automatic learning loop: learn-auto.js (Stop ask),
- * `instinct-cli.js add` / `review --reject`, and learn-digest.js (SessionStart),
+ * learn-loop.test.js — the learning loop: `instinct-cli.js add` / `review --reject`, and learn-digest.js
+ * (SessionStart),
  * including its standing code learnings. Recall lives in learn-recall.test.js.
  *
  * Every case gets its own HOME and project dir, so the real
@@ -15,13 +15,12 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const LEARN_AUTO = path.join(ROOT, 'hooks', 'scripts', 'learn-auto.js');
 const DIGEST = path.join(ROOT, 'hooks', 'scripts', 'learn-digest.js');
 const CLI = path.join(ROOT, 'skills', 'continuous-learning', 'scripts', 'instinct-cli.js');
 const OBSERVE = path.join(ROOT, 'skills', 'continuous-learning', 'scripts', 'observe.js');
 const SELF_IMPROVE = path.join(ROOT, 'hooks', 'scripts', 'self-improve.js');
 
-const SCRATCH = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fb-learn-auto-')));
+const SCRATCH = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fb-learn-loop-')));
 let seq = 0;
 
 function fresh() {
@@ -47,23 +46,6 @@ function add(ctx, args, body = '## Action\nRun the tests first.\n\n## Evidence\n
   return run(ctx, [CLI, 'add', ...args], body);
 }
 
-const userText = t => ({ type: 'user', message: { role: 'user', content: t } });
-const userBlocks = t => ({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: t }] } });
-const toolResult = () => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: 'ok' }] } });
-const toolUses = (n, command = 'ls') => ({
-  type: 'assistant',
-  message: { content: Array.from({ length: n }, (_, i) => ({ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command } })) },
-});
-
-function transcript(ctx, entries) {
-  const file = path.join(ctx.dir, 'transcript.jsonl');
-  fs.writeFileSync(file, entries.map(e => JSON.stringify(e)).join('\n') + '\n{not json\n');
-  return file;
-}
-
-const flagFile = (ctx, sid) => path.join(ctx.proj, '.claude', 'session-cache', 'learn-auto', `${sid}.flag`);
-const busyTurn = () => [userText('fix it'), toolUses(2), toolResult(), toolUses(1)];
-
 function digest(ctx) {
   const r = run(ctx, [DIGEST], { cwd: ctx.proj, hook_event_name: 'SessionStart' });
   assert.strictEqual(r.status, 0, r.stderr);
@@ -87,96 +69,6 @@ function test(name, fn) {
 }
 
 try {
-  test('learn-auto: 3 tool calls in the last turn blocks once, writes flag', () => {
-    const ctx = fresh();
-    const stdin = { session_id: 's1', transcript_path: transcript(ctx, busyTurn()) };
-    const r = run(ctx, [LEARN_AUTO], stdin);
-    assert.strictEqual(r.status, 0, r.stderr);
-    const out = JSON.parse(r.stdout);
-    assert.strictEqual(out.decision, 'block');
-    assert.ok(out.reason.includes('instinct-cli.js" add'), out.reason);
-    assert.ok(out.reason.includes('learning-cli.js" add'), out.reason);
-    assert.ok(out.reason.length < 1800, `reason is ${out.reason.length} chars`);
-    assert.ok(fs.existsSync(flagFile(ctx, 's1')), 'flag not written');
-
-    const again = run(ctx, [LEARN_AUTO], stdin);
-    assert.strictEqual(again.status, 0);
-    assert.strictEqual(again.stdout, '', 'second Stop in the same session asked again');
-  });
-
-  test('learn-auto: stop_hook_active is silent and writes no flag', () => {
-    const ctx = fresh();
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's2', stop_hook_active: true, transcript_path: transcript(ctx, busyTurn()) });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-    assert.ok(!fs.existsSync(flagFile(ctx, 's2')));
-  });
-
-  test('learn-auto: a typed message resets the count (2 calls in last turn)', () => {
-    const ctx = fresh();
-    const file = transcript(ctx, [userText('a'), toolUses(5), userBlocks('b'), toolUses(2)]);
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's3', transcript_path: file });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-  });
-
-  test('learn-auto: a saved instinct in the session suppresses the ask and writes flag', () => {
-    const ctx = fresh();
-    const file = transcript(ctx, [
-      userText('a'), toolUses(1, `node "${CLI}" add --id x --trigger "when y" --confidence 0.5 --domain general`),
-      userText('b'), toolUses(4),
-    ]);
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's4', transcript_path: file });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-    assert.ok(fs.existsSync(flagFile(ctx, 's4')));
-  });
-
-  test('learn-auto: a saved code learning in the session suppresses the ask', () => {
-    const ctx = fresh();
-    const lcli = path.join(ROOT, 'skills', 'continuous-learning', 'scripts', 'learning-cli.js');
-    const file = transcript(ctx, [userText('a'), toolUses(1, `node "${lcli}" add --title "x"`), userText('b'), toolUses(4)]);
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's4b', transcript_path: file });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-    assert.ok(fs.existsSync(flagFile(ctx, 's4b')));
-  });
-
-  test('learn-auto: .trail/learnings present is silent', () => {
-    const ctx = fresh();
-    fs.mkdirSync(path.join(ctx.proj, '.trail', 'learnings'), { recursive: true });
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's4c', transcript_path: transcript(ctx, busyTurn()) });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-  });
-
-  test('learn-auto: missing, non-string, or directory transcript_path exits 0 silently', () => {
-    const ctx = fresh();
-    for (const tp of [undefined, 42, path.join(ctx.dir, 'nope.jsonl'), ctx.dir]) {
-      const r = run(ctx, [LEARN_AUTO], { session_id: 's5', transcript_path: tp });
-      assert.strictEqual(r.status, 0);
-      assert.strictEqual(r.stdout, '', `stdout for ${tp}`);
-    }
-  });
-
-  test('learn-auto: session_id cannot escape the flag dir', () => {
-    const ctx = fresh();
-    const r = run(ctx, [LEARN_AUTO], { session_id: '../../evil', transcript_path: transcript(ctx, busyTurn()) });
-    assert.strictEqual(r.status, 0);
-    assert.ok(r.stdout.includes('"block"'));
-    assert.ok(fs.existsSync(flagFile(ctx, '.._.._evil')), 'sanitized flag missing');
-    assert.ok(!fs.existsSync(path.join(ctx.proj, '.claude', 'evil.flag')));
-  });
-
-  test('learn-auto: disabled file silences the ask', () => {
-    const ctx = fresh();
-    fs.mkdirSync(ctx.learning, { recursive: true });
-    fs.writeFileSync(path.join(ctx.learning, 'disabled'), '');
-    const r = run(ctx, [LEARN_AUTO], { session_id: 's6', transcript_path: transcript(ctx, busyTurn()) });
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-  });
-
   test('add: 0.7 saves active, 0.5 saves pending', () => {
     const ctx = fresh();
     let r = add(ctx, ['--id', 'tests-first', '--trigger', 'when editing src', '--confidence', '0.7', '--domain', 'testing']);
@@ -372,30 +264,19 @@ try {
   });
 
   // macOS puts /tmp and many user folders behind a symlink: a check up to `/` refused every such project.
-  test('learn-auto and learn-digest: a project under a symlinked parent folder gets its flag and digest marker', () => {
+  test('learn-digest: a project under a symlinked parent folder gets its digest marker', () => {
     const ctx = fresh();
     fs.mkdirSync(path.join(ctx.dir, 'parent'));
     fs.renameSync(ctx.proj, path.join(ctx.dir, 'parent', 'proj'));
     fs.symlinkSync(path.join(ctx.dir, 'parent'), path.join(ctx.dir, 'link'));
     const proj = path.join(ctx.dir, 'link', 'proj');
     const linked = { ...ctx, proj, env: { ...ctx.env, CLAUDE_PROJECT_DIR: proj } };
-    const r = run(linked, [LEARN_AUTO], { session_id: 'sl', transcript_path: transcript(linked, busyTurn()) });
-    assert.strictEqual(JSON.parse(r.stdout || '{}').decision, 'block', r.stdout);
-    assert.ok(fs.existsSync(flagFile(linked, 'sl')), 'flag not written');
     digest(linked);
     assert.ok(fs.existsSync(path.join(proj, '.claude', 'learnings', '.last-digest')), 'digest marker not written');
-  });
-
-  test('learn-auto: the ask names the Check lines and the loaded-rule sentence', () => {
-    const ctx = fresh();
-    const r = run(ctx, [LEARN_AUTO], { session_id: 'sc', transcript_path: transcript(ctx, busyTurn()) });
-    const reason = JSON.parse(r.stdout).reason;
-    assert.ok(reason.includes('Covered: no'), reason);
-    assert.ok(reason.includes('A lapse on a rule already loaded needs no new instinct.'), reason);
   });
 } finally {
   fs.rmSync(SCRATCH, { recursive: true, force: true });
 }
 
-console.log(`learn-auto: ${passed} passed, ${failed} failed`);
+console.log(`learn-loop: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

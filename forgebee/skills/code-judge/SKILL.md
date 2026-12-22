@@ -1,6 +1,6 @@
 ---
 name: code-judge
-description: Use when the /workflow Skeptic Pass needs adjudication — verifies each Skeptic claim against the code and rules on it. Approve, block, or flag.
+description: Use when /workflow dispatches the Skeptic Pass adjudication to verify each Skeptic claim against the code and rule approve, block, or flag.
 context: fork
 version: 1.0.0
 ---

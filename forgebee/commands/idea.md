@@ -1,6 +1,6 @@
 ---
 name: idea
-description: Idea-to-product agent with adversarial debate — validate an idea, stress-test it through Advocate/Skeptic/Judge debate, define MVP scope, plan tech stack, and create implementation roadmap
+description: Use when validating a product idea through an adversarial Advocate, Skeptic, and Judge debate, then defining the MVP scope, tech stack, and implementation roadmap.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, Task, Skill
 ---
 

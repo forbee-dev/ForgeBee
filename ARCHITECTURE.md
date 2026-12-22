@@ -10,10 +10,8 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 - **`forgebee/INDEX.md`** is **auto-generated** by `scripts/build-index.js` from the
   frontmatter of every surface. It is loaded on `SessionStart` so the model routes
   intent in one read instead of scanning every block. Never hand-edit it; regenerate.
-- **`.claude/`** is a **gitignored, regenerable local mirror** of agents/commands
-  that Claude Code auto-loads. `scripts/sync-local-install.js` rebuilds it from
-  `forgebee/` (overwrites + prunes — safe because it's disposable). Do not treat
-  edits there as canonical.
+- **`.claude/`** is gitignored local state (settings, sessions, logs, caches). It holds
+  no copy of the plugin, which comes from the installed plugin.
 - **`forgebee.plugin`** is a build artifact and is gitignored — generate at release
   time, never commit.
 
@@ -21,16 +19,22 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 | Surface | Location | Loaded |
 |---------|----------|--------|
-| Main-thread agent | `forgebee/settings.json` → `agents/orchestrator.md` | runs the main conversation every turn; `orchestrator-mode.js` adds the rules each prompt and blocks main-thread edits except tiny ones and orchestration files. Opt out: `agents/direct.md` |
+| Main-thread agent | `forgebee/settings.json` → `agents/orchestrator.md` | runs the main conversation every turn; `orchestrator-mode.js` adds the rules each prompt. It blocks nothing. Opt out of the rules: `agents/direct.md` |
 | Agents (46) | `forgebee/agents/*.md` | dispatched via `Agent` (formerly `Task`) as `forgebee:<name>` |
-| References | `forgebee/references/*.md` | read by agents on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
-| Skills (34) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator` |
+| References | `forgebee/references/*.md` | read by agents and skills on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
+| Skills (39) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator`; preloaded by an agent that names them in `skills:` |
 | Commands (39) | `forgebee/commands/*.md` | `/name` slash invocation |
 | Shared contracts | `forgebee/skills/_review-finding-contract.md`, `_debate-protocol.md` | imported by review/debate skills |
 
+**Build guides.** `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and
+`phpunit-engineer` exist as a skill and as an agent. The skill holds the stack rules. The agent
+preloads it (`skills:`) and holds only the subagent rules: spec handoff, test policy, escalation,
+and status. The main thread loads the skill with the Skill tool. All other stacks keep their
+rules in the agent file.
+
 ## Hooks (Claude Code only)
 
-`forgebee/hooks/hooks.json` wires 30 Node lifecycle hooks (`forgebee/hooks/scripts/`,
+`forgebee/hooks/hooks.json` wires 28 Node lifecycle hooks (`forgebee/hooks/scripts/`,
 plus `skills/continuous-learning/scripts/observe.js`) to Claude Code events (SessionStart,
 UserPromptSubmit, PreToolUse, PostToolUse, PreCompact, Stop, SubagentStop, PermissionDenied,
 Notification).
@@ -86,9 +90,8 @@ the README.
   alias vs model id that ran) and `yield` (findings per review skill and trigger).
 - **Continuous learning** — `observe.js` (PreToolUse/PostToolUse) records tool-use
   observations; `self-improve.js` (Stop) flags repeated patterns as pending instincts;
-  `learn-auto.js` (Stop) asks Claude once per session to save instincts with
-  `instinct-cli.js add`; `learn-digest.js` (SessionStart) auto-activates ≥0.7 and
-  injects active instincts. `learn-recall.js` (UserPromptSubmit) injects matching code
+  `learn-digest.js` (SessionStart) auto-activates ≥0.7 and
+  injects active instincts, skipping dormant and paused ones. `learn-recall.js` (UserPromptSubmit) injects matching code
   learnings from `docs/learnings/`. `/learn` and `/evolve` are the manual entry points. Scoring/scope/conflict rules live in
   `forgebee/skills/continuous-learning/references/scope-and-confidence.md`.
 - **Correction capture** — `correction-capture.js` (UserPromptSubmit) runs no model call. `_signals.js` matches a correction, frustration, or re-ask in the words the user typed. It skips subagent prompts, machine text, and pasted blocks. It appends `.claude/learnings/corrections.jsonl` (kind, signals, words, up to three recent tools, turn) and the outcome of the previous turn to `.claude/learnings/turn-outcomes.jsonl` (`corrected`, `re-asked`, or `accepted`). Files rotate at 1 MB to `.1`. The session cache holds unsalted SHA-256 hashes of the last prompt's words, not the words. A dictionary reverses them, so they are not secret. The cache drops its files after 3 days.
@@ -102,15 +105,14 @@ the README.
 | Script | Role | In `npm run check`? |
 |--------|------|:---:|
 | `build-index.js` | Generates INDEX.md from frontmatter (`--check` validates sync; also surfaces injection-scan rejections) | ✅ |
-| `check-references.js` | Validates persona ↔ reference pairs | ✅ |
+| `check-references.js` | Validates persona ↔ reference pairs, reference links in skills, and the skill names in an agent's `skills:` field | ✅ |
 | `check-agent-contract.js` | Enforces the load-bearing agent contract (hardening + Status protocol) | ✅ |
 | `check-hooks.js` | Every `command` in `hooks.json` points to an existing script; every non-`_` hook script is registered | ✅ |
 | `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys; skill Gotchas entries carry a date and source | ✅ |
-| `check-shared-blocks.js` | Agents carry `prompt-defense-baseline` and `karpathy-principles` byte for byte from `forgebee/templates/` | ✅ |
+| `check-shared-blocks.js` | Agents and skills carry `prompt-defense-baseline`, `karpathy-principles`, `web-css-rules`, and `check-the-request` byte for byte from `forgebee/templates/`; each dispatchable agent must carry `check-the-request` | ✅ |
 | `check-drift.js` | Advisory phrase and reference drift in agents, skills, commands. `--strict` fails only on High (a broken `${CLAUDE_PLUGIN_ROOT}` path or `forgebee:` name) | ✅ (`--strict`) |
 | `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |
-| `sync-local-install.js` | Rebuilds the `.claude/` mirror from `forgebee/` | ❌ |
 
 ## Testing
 
@@ -131,7 +133,7 @@ the README.
 
 One source, four manifests: `.claude-plugin/marketplace.json` (+ `forgebee/.claude-plugin/plugin.json`),
 `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`,
-plus `openclaw/install-openclaw.js` (converts agents/commands to OpenClaw skills)
+plus `openclaw/install-openclaw.js` (converts agents/commands to OpenClaw skills; a build guide is added to the text of its agent)
 and `opencode/install-opencode.js` (converts skills, agents, commands to OpenCode format).
 All version-bearing files are listed in `.version-bump.json` and kept in sync by
 `bump-version.sh`. Surface **counts** in manifest/README prose are maintained by hand.

@@ -1,6 +1,6 @@
 ---
 name: audit-self
-description: Self-audit ForgeBee — scorecard regressions (default), `bitter-lesson [path]` rule-weight review, or `trim <path>` to shrink one file with no lost directive. Outputs timestamped findings.
+description: Use when auditing ForgeBee itself for scorecard regressions, a bitter-lesson rule-weight review, or trimming one file with no lost directive; writes timestamped findings.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 

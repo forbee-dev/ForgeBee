@@ -1,6 +1,6 @@
 ---
 name: review-wordpress
-description: Use when reviewing WordPress plugin or theme code for WP coding standards (WPCS), security (nonces, sanitization, escaping), hook naming, text domains, or plugin architecture.
+description: Use when reviewing WordPress plugin or theme code for WP coding standards (WPCS), nonces, sanitization, escaping, WordPress hook naming, text domains, or plugin architecture.
 context: fork
 version: 1.0.0
 ---

@@ -1,6 +1,6 @@
 ---
 name: review-database
-description: Use when reviewing SQL migrations, queries, RLS/policy changes, schema modifications, or ORM access patterns for safety, performance, or correctness.
+description: Use when reviewing SQL migrations, queries, RLS policies, schema modifications, or ORM access patterns for safety, performance, and correctness.
 context: fork
 version: 1.0.0
 ---

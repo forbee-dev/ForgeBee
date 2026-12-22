@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Use when reviewing tests for coverage gaps, brittle mocks, test tampering, needless tests, or untested code paths — runs after new code or before merging.
+description: Use when reviewing tests for coverage gaps, brittle mocks, test tampering, needless tests, or untested code paths, after new code or before merging.
 context: fork
 version: 1.0.0
 ---
@@ -20,17 +20,16 @@ Find untested code paths and weak tests in the diff (contract **Scope**) or the 
 
 ## Method
 
-1. **Map each new or changed branch in the diff to the test that exercises it.** No test, and the branch needs one (new non-trivial logic, money/auth/data path, bug fix) → coverage gap. Markup, styles, copy, config, and glue code need no test.
-2. **Mutation check, in your head:** for each mapped branch, would the test fail if the condition were inverted, the branch deleted, or the return value changed? If not, the test asserts nothing about it.
+1. **Map each changed behavior in the diff to the test that proves it.** No test, and the behavior needs one per `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md` (complex logic, money or auth logic (including an access check), a stored-data write, bug fix, behavior that broke before, request) → coverage gap. Markup, styles, copy, config, glue code, and simple code need no test.
+2. **Mutation check, in your head:** for each mapped behavior, would the test fail if the condition were inverted, the branch deleted, or the return value changed? If not, the test asserts nothing about it.
 3. **A bug fix needs a regression test** that fails on the old code. None → `High`.
 4. No suite in the repo → say so once; do not list every function as untested.
 
 ## Checks
 
-### Coverage Gaps (High priority)
-- New or changed logic in the diff that needs a test and has none.
-- Route handlers: success, 400, 401/403, 404, 500 cases.
-- Edge cases: null, empty, boundary values, concurrency.
+### Coverage Gaps
+- **High:** a bug fix with no regression test; money or auth logic (including an access check) or a stored-data write with no test.
+- **Medium:** any other missing test that the trigger list in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md` asks for.
 
 ### Test Tampering (High)
 - The diff weakens an assertion, adds a skip or `only`, raises a timeout, adds a retry, or deletes a test.
@@ -40,7 +39,10 @@ Find untested code paths and weak tests in the diff (contract **Scope**) or the 
 ### Needless Test (Medium)
 - A new test for markup, styles, copy, config, or glue code.
 - A test that asserts mocks, or duplicates existing coverage.
-- An e2e test for a thing a unit test can prove, or for a non-critical journey.
+- An e2e test for a thing a unit test can prove.
+- Tests split by function or by branch, not by behavior.
+- A second E2E test for one journey, or an E2E test for a journey the change does not touch.
+- A slow test in the fast tier.
 
 ### Test Quality
 - Test passes with the feature code deleted (asserts a mock, not behavior).
@@ -48,6 +50,8 @@ Find untested code paths and weak tests in the diff (contract **Scope**) or the 
 - Non-determinism: real time, real network, `sleep`.
 - Names that do not describe behavior ("works").
 - Assertions on implementation details instead of behavior.
+- Expected value copied from a run of the code, not taken from the spec, the ticket, or a hand calculation.
+- A new test that stays green when the line it covers breaks.
 
 ### Mocking
 - External services mocked in unit tests; mock shape matches the real API.
@@ -84,7 +88,7 @@ End with critical untested paths and next tests to add in one line each, then th
 ## Never
 
 - Never approve tests that pass without the feature code.
-- Never ignore missing null, empty, or error-path coverage in logic that needs a test.
+- Never ignore a missing regression test for a bug fix.
 - Never approve a test change that hides a product bug.
 - Never approve tests with hardcoded timing/sleep dependencies.
 

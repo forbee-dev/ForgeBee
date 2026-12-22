@@ -71,16 +71,6 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/orchestrator-mode.js",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "Edit|Write|Bash|Task|Agent|Skill",
         "hooks": [
           {
@@ -126,16 +116,6 @@
           {
             "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/secret-scan.js",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/suggest-compact.js",
             "timeout": 5
           }
         ]
@@ -222,11 +202,6 @@
           {
             "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/done-gate.js",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/learn-auto.js",
             "timeout": 10
           }
         ]

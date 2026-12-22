@@ -187,7 +187,7 @@ test('no edit → pass', () => {
   assertPass(dir, subStop(dir, [typed('task'), ...ran2('Read', { file_path: 'a.js' })]));
 });
 
-test('terse-report puts Status: first → still a DONE claim', () => {
+test('a report that puts Status: first → still a DONE claim', () => {
   const dir = tmp();
   const row = assertWouldBlock(dir, subStop(dir, [typed('task'), ...edit('src/app.js')], 'Status: DONE\n\n## Changes\n- src/app.js: fix'));
   assert.strictEqual(row.detail.claim, 'status:DONE');

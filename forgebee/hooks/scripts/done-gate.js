@@ -81,7 +81,7 @@ function extOf(file) {
   return base.startsWith('.') ? base.slice(1) : '';
 }
 
-// Agents end with the status line; terse-report puts it first. Lines inside a code fence never count.
+// Agents end with the status line; some reports put it first. Lines inside a code fence never count.
 function statusOf(text) {
   const lines = [];
   let fence = null;

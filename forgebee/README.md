@@ -10,7 +10,7 @@ forgebee/
 ├── settings.json                # Plugin default: main thread runs as forgebee:orchestrator
 ├── hooks/
 │   ├── hooks.json               # Hook event wiring
-│   └── scripts/                 # 30 wired lifecycle hooks (+ _common.js shared helper)
+│   └── scripts/                 # 28 wired lifecycle hooks (+ _common.js shared helper)
 ├── agents/
 │   ├── *.md                     # 46 specialist agent personas + orchestrator, direct (main-thread)
 ├── references/                  # Reference material extracted from agents (outside agents/ so it is not loaded as agents)
@@ -29,16 +29,16 @@ forgebee/
 │   ├── investigate/             # Forensic case files (Confirmed/Deduced/Hypothesized)
 │   ├── project-router/          # Stack detection + routing
 │   ├── requirements-{advocate,skeptic,judge}/ # Requirements debate triad (context: fork)
-│   ├── review-*/                # 11 focused review skills (context: fork)
+│   ├── review-*/                # 14 focused review skills (context: fork)
 │   ├── review-all/              # Inline pre-push quality gate
 │   ├── strategy-{advocate,skeptic,judge}/  # Strategy debate triad (context: fork)
 │   ├── surface-ambiguity/       # Catch silent picks mid-task
-│   └── terse-report/            # Sub-agent token compression for orchestrators
-├── templates/                   # Decision log, addendum, failure-capture, investigation case file, prompt-defense baseline
+│   └── wordpress-{backend,frontend}/, wp-design-system/, phpunit-engineer/ # WordPress build guides, preloaded by the agents with the same name
+├── templates/                   # Decision log, addendum, case files, implementer handoff, shared agent blocks, PM starter files
 └── eval/                        # Eval scenarios
 ```
 
-## Key Features (v8.2.1)
+## Key Features (v9.0.0)
 
 ### Behavioral discipline (Karpathy principles)
 - **P1 Trace test** — every changed line traces to the user's request; no drive-by edits
@@ -57,7 +57,6 @@ forgebee/
 
 ### Token efficiency
 - **Routing index** (`INDEX.md`) — Claude reads 1 file once per session vs. scanning every agent/skill/command frontmatter block
-- **Terse-report mode** — sub-agent reports compress ~65% via `responseStyle: "orchestrator"` contract
 - **Learnings compression** — `/learn` and the daily session-start digest age entries >14 days, archive originals
 - **Bloat-trimmed agents** — 6 worst offenders moved to `references/` (1,733 lines extracted)
 
@@ -69,16 +68,16 @@ forgebee/
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
-- **34 skills** — 14 inline + 20 context:fork
-- **30 lifecycle hooks** across 9 events
-- **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
+- **39 skills** — 17 inline + 22 context:fork
+- **28 lifecycle hooks** across 9 events
+- **8 templates** — decision log, addendum, failure-capture, investigation case file, implementer handoff, prompt-defense baseline, Karpathy principles, web CSS rules
 
 ### Other capabilities
-- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, delegates real work, keeps tiny edits inline; opt out with `claude --agent forgebee:direct`
+- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, edits directly by default, loads the matching build guide for stack work, and dispatches specialists when that is better; turn the rules off with `claude --agent forgebee:direct`
 - **Multi-platform** — works with Claude Code, Codex, Cursor, Gemini, OpenClaw, OpenCode (separate manifests or installers)
 - **Ticket-to-code `/team`** — goal and outcome first, ticket claims checked against the code, `spec-writer` spec, review loop
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs
-- **Continuous learning** — Stop hook asks Claude to save instincts; SessionStart digest applies them and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
+- **Continuous learning** — user corrections are captured as candidates; the orchestrator rules ask for a code learning after decision, dead-end, or trap work, and `/team` and `/workflow` ask in their Report step; the SessionStart digest loads live instincts (dormant after 90 days without confirmation, with a 90-day grace from the upgrade; non-general ones paused only when a newer version of the same model family appears, with a bulk re-confirm) and auto-activates ≥0.7; `/learn` and `/evolve` stay manual
 - **`/audit-self`** — re-runs the quality scorecard, surfaces regressions since last audit
 - **`/elicit`** — 22 named reasoning methods (Pre-mortem, Red Team, Inversion, Stakeholder Round Table) applied to artifacts
 - **Growth OS** — 9-phase marketing pipeline with strategy debate and CRO

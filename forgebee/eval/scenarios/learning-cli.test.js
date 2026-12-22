@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * learning-cli.test.js — regressions for compress-learnings, instinct-cli import,
- * detect-project registry and sync-local-install --prune.
+ * detect-project registry.
  * Every case runs in a temp HOME / project dir under os.tmpdir().
  */
 
@@ -103,24 +103,6 @@ test('detect-project: corrupt projects.json is kept aside', () => {
   node(ctx, [path.join(SCRIPTS, 'detect-project.js')]);
   const names = fs.readdirSync(learn);
   assert.ok(names.some(n => n.startsWith('projects.json.corrupt-')), names.join(','));
-});
-
-test('sync-local-install: stale files kept unless --prune', () => {
-  const ctx = fresh();
-  const root = path.join(ctx.dir, 'repo');
-  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, '..', 'scripts', 'sync-local-install.js'), path.join(root, 'scripts', 'sync-local-install.js'));
-  for (const d of ['agents', 'commands']) {
-    fs.mkdirSync(path.join(root, 'forgebee', d), { recursive: true });
-    fs.mkdirSync(path.join(root, '.claude', d), { recursive: true });
-  }
-  const custom = path.join(root, '.claude', 'agents', 'mine.md');
-  fs.writeFileSync(custom, 'custom');
-  const script = path.join(root, 'scripts', 'sync-local-install.js');
-  node(ctx, [script], root);
-  assert.ok(fs.existsSync(custom), 'custom agent survives default run');
-  node(ctx, [script, '--prune'], root);
-  assert.ok(!fs.existsSync(custom), '--prune deletes it');
 });
 
 let failed = 0;

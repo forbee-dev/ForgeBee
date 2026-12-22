@@ -1,6 +1,6 @@
 # phpunit-engineer — Reference Material
 
-Working library for `forgebee/agents/phpunit-engineer.md`. The persona holds rules; this file holds patterns.
+Working library for the `phpunit-engineer` skill. The skill holds rules; this file holds patterns.
 
 ---
 

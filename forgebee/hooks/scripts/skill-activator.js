@@ -3,12 +3,12 @@
  * skill-activator.js — Analyze user prompts and recommend relevant skills/agents
  * Runs on UserPromptSubmit event
  * Outputs hookSpecificOutput.additionalContext with routing recommendations
- * v2: Added intent detection — intercepts build/implement intent to suggest /plan or /workflow
  * v3: Agents are now scanned alongside skills, matches are scored and capped, and the
  *     payload uses hookSpecificOutput (top-level additionalContext was discarded).
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const common = require('./_common.js');
 
@@ -16,7 +16,8 @@ common.hookGuard('skill-activator');
 
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
-const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest.json');
+// "-v2": entries carry `file`; a cache from an older version does not.
+const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest-v2.json');
 const TRIAGE_CACHE = path.join(PROJECT_DIR, '.claude/session-cache/project-triage.json');
 const CACHE_TTL = 300; // 5 minutes
 const MAX_RECOMMENDATIONS = 3;
@@ -78,7 +79,8 @@ function extractFrontmatter(content) {
 
 // ── Helper: Extract triggers from content ──────────────────────────────
 function extractTriggers(content) {
-  const match = content.match(/MANDATORY TRIGGERS:\s*(.+)/i);
+  // Surfaces declare triggers in an HTML comment, so the line is metadata, not prompt text.
+  const match = content.match(/MANDATORY TRIGGERS:\s*(.+?)\s*(?:-->|$)/im);
   if (!match) {
     return '';
   }
@@ -112,6 +114,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'skill',
         name: entry,
+        file: skillPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -136,6 +139,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'agent',
         name: frontmatter.name || entry.replace(/\.md$/, ''),
+        file: agentPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -157,6 +161,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'command',
         name: frontmatter.name || entry.replace(/\.md$/, ''),
+        file: commandPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -237,7 +242,8 @@ function getSignificantWords(description) {
 function getAcronyms(description) {
   // Tolerate a plural "s" — "APIs", "CPTs", "CVEs" are written that way and a
   // strict all-caps match skips them entirely rather than yielding the stem.
-  const found = description.match(/\b[A-Z][A-Z0-9]+(?=s\b|\b)/g) || [];
+  // A token before ".md" (CLAUDE.md, README.md) is a file name, not an acronym.
+  const found = description.match(/\b[A-Z][A-Z0-9]+(?=s\b|\b)(?!\.[a-z])/g) || [];
   return [...new Set(found.map(a => a.toLowerCase()))];
 }
 
@@ -260,23 +266,37 @@ function scoreEntry(entry, prompt, promptWords, stacks) {
   // Explicit triggers are an exact-intent signal — treat as decisive.
   // Match against the raw prompt, not the token set: a trigger is often a
   // phrase ("design system"), which no single-token lookup can ever hit.
+  // Whole words only: "dart" must not match "dartboard".
   for (const trigger of (entry.triggers || '').split(',')) {
     const clean = trigger.trim().toLowerCase();
-    if (clean && prompt.includes(clean)) {
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (clean && new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`).test(prompt)) {
       score += 6;
       strong = true;
       break;
     }
   }
 
-  // A name token in the prompt ("wordpress", "security", "seo") is a strong hint.
+  // A name token alone is weak: "system" or "status" in any prompt matched design-system
+  // and instinct-status. It is strong only as a full multi-token name, or beside a
+  // description word that is not one of the surface's own name tokens.
   // Generic tokens score but are not strong: "contents of a file" is not content
   // marketing, and a Claude Code hook is not a social-media hook.
-  for (const token of getNameTokens(entry.name)) {
+  const nameTokens = getNameTokens(entry.name);
+  const nameSet = new Set(nameTokens);
+  let nonGenericHit = false;
+  for (const token of nameTokens) {
     if (promptWords.has(token)) {
       score += 3;
-      if (!GENERIC_NAME_TOKENS.has(token)) strong = true;
+      if (!GENERIC_NAME_TOKENS.has(token)) nonGenericHit = true;
     }
+  }
+  if (
+    nonGenericHit &&
+    nameTokens.length >= 2 &&
+    nameTokens.every(t => promptWords.has(t))
+  ) {
+    strong = true;
   }
 
   // An acronym match is far more specific than a common word — weigh it higher.
@@ -291,6 +311,7 @@ function scoreEntry(entry, prompt, promptWords, stacks) {
   for (const word of getSignificantWords(entry.description)) {
     if (promptWords.has(word)) {
       score += 1;
+      if (nonGenericHit && !nameSet.has(word)) strong = true;
     }
   }
 
@@ -321,40 +342,7 @@ async function main() {
     process.exit(0);
   }
 
-  // ── Intent Detection — intercept build/implement requests ─────────────
   const PROMPT_LOWER = PROMPT.toLowerCase();
-  let INTENT_CONTEXT = '';
-
-  // Detect implementation intent (build, implement, create feature, add feature, etc.)
-  // Skip if the user is already using a command (starts with /)
-  if (!PROMPT.startsWith('/')) {
-    // Strong implementation signals — /team is the default, /workflow only for design-heavy work
-    const BUILD_PATTERNS =
-      /build a |build the |implement |create a new |add a new feature|develop a |ship a |code a |make a new |architect a |set up a new |scaffold /i;
-    if (BUILD_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Implementation intent detected.** Pick the flow before you write code:\n- \`/forgebee:team\` — default: goal → verified spec → build → review loop\n- \`/forgebee:workflow\` — only when the work needs an ADR or changes auth, payments, or the data model\n- \`/forgebee:plan\` — plan only, no code\n`;
-    }
-
-    // Debug/fix signals — suggest /debug
-    const DEBUG_PATTERNS =
-      /fix this bug|debug |broken |not working|crashes when|error when|fails to |throwing an error|can.t figure out why/i;
-    if (!INTENT_CONTEXT && DEBUG_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Debug intent detected.** Consider using \`/forgebee:debug\` for systematic debugging (reproduce → isolate → diagnose → fix) instead of ad-hoc investigation.\n`;
-    }
-
-    // Refactor signals — suggest /refactor
-    const REFACTOR_PATTERNS =
-      /refactor |clean up |restructure |reorganize |simplify |extract |decouple |split this /i;
-    if (!INTENT_CONTEXT && REFACTOR_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Refactor intent detected.** Consider using \`/forgebee:refactor\` for safe refactoring with test verification and behavior preservation checks.\n`;
-    }
-
-    // TDD signals — suggest tdd-enforcer
-    const TDD_PATTERNS = /test.first|test.driven|tdd|write tests before|red.green.refactor/i;
-    if (TDD_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT += `**TDD mode available.** The \`forgebee:tdd-enforcer\` agent can enforce RED-GREEN-REFACTOR discipline throughout implementation.\n`;
-    }
-  }
 
   // ── Read project triage (drives both stack routing and the header) ────
   let triage = null;
@@ -379,10 +367,18 @@ async function main() {
   const KIND_RANK = { command: 0, agent: 1, skill: 2 };
   const emitted = new Set();
 
-  const ranked = getRoutingManifest()
+  // An agent and a skill with one name in one root share one guide. Show the skill:
+  // the main thread can load it, and the agent preloads the same text.
+  const manifest = getRoutingManifest();
+  const skillsByFile = new Map(manifest.filter(e => e.kind === 'skill').map(e => [e.file, e]));
+  const guideOf = e =>
+    (e.kind === 'agent' && skillsByFile.get(path.join(path.dirname(e.file), '..', 'skills', e.name, 'SKILL.md'))) || e;
+
+  const ranked = manifest
     .filter(entry => !(entry.kind === 'agent' && MAIN_THREAD_AGENTS.has(entry.name)))
     .map(entry => ({ entry, ...scoreEntry(entry, PROMPT_LOWER, promptWords, STACKS) }))
     .filter(r => r.strong && r.score >= MIN_SCORE)
+    .map(r => ({ ...r, entry: guideOf(r.entry) }))
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -400,16 +396,22 @@ async function main() {
 
   let MATCHED = '';
 
-  // Plugin installs register every surface as `forgebee:<name>`; a bare name only
-  // resolves inside this repo's local mirror.
+  // Plugin installs register every surface as `forgebee:<name>`. The project's and the
+  // user's own `.claude` surfaces keep their bare name. An installed plugin can live under
+  // ~/.claude/plugins, so match the surface folder, not `.claude` alone.
+  const ownRoots = [PROJECT_DIR, os.homedir()].map(d => path.resolve(d, '.claude'));
   for (const { entry } of ranked) {
+    const file = entry.file ? path.resolve(entry.file) : '';
+    const own = ownRoots.some(root => file.startsWith(path.join(root, `${entry.kind}s`) + path.sep));
+    const name = own ? entry.name : `forgebee:${entry.name}`;
     let how;
     if (entry.kind === 'agent') {
-      how = `dispatch the **forgebee:${entry.name}** agent`;
+      const shown = file.startsWith(os.homedir() + path.sep) ? '~' + file.slice(os.homedir().length) : file;
+      how = `**${name}** agent: read ${shown || 'its file'} and do the work, or dispatch it`;
     } else if (entry.kind === 'command') {
-      how = `run **/forgebee:${entry.name}**`;
+      how = `run **/${name}**`;
     } else {
-      how = `use the **forgebee:${entry.name}** skill`;
+      how = `use the **${name}** skill`;
     }
     MATCHED += `- ${how} — ${entry.description}\n`;
   }
@@ -420,8 +422,13 @@ async function main() {
   let CONTINUED = '';
   if (MATCHED) {
     try { common.writeNoFollow(lastFile, MATCHED); } catch (e) { common.hookFailed('skill-activator', e); }
-  } else if (!PROMPT.startsWith('/') && PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
-    CONTINUED = common.readNoFollow(lastFile, 'skill-activator') || '';
+  } else if (!PROMPT.startsWith('/')) {
+    if (PROMPT.trim().split(/\s+/).length <= FOLLOW_UP_MAX_WORDS) {
+      CONTINUED = common.readNoFollow(lastFile, 'skill-activator') || '';
+    } else {
+      // A longer prompt with no match is a new topic; drop the stale routing.
+      try { common.removeNoFollow(lastFile); } catch (e) { common.hookFailed('skill-activator', e); }
+    }
   }
 
   // ── Inject project triage context ─────────────────────────────────────
@@ -492,14 +499,10 @@ async function main() {
     CONTEXT += TRIAGE_CONTEXT;
   }
 
-  if (INTENT_CONTEXT) {
-    CONTEXT += INTENT_CONTEXT;
-  }
-
   if (MATCHED) {
-    CONTEXT += `📌 Routing candidates (state your route before you start work):\n${MATCHED}`;
+    CONTEXT += `📌 Routing candidates (use one only when it fits the task):\n${MATCHED}`;
   } else if (CONTINUED) {
-    CONTEXT += `📌 Follow-up — earlier routing for this task still applies:\n${CONTINUED}`;
+    CONTEXT += `📌 Follow-up — earlier candidates for this task (use one only when it fits):\n${CONTINUED}`;
   }
 
   if (CONTEXT) {

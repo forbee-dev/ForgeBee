@@ -8,7 +8,7 @@ surface so the framework stays consistent and the gates stay green. See
 ## The golden rule
 
 `forgebee/` is the **single source of truth**. `forgebee/INDEX.md` is **auto-generated**
-— never hand-edit it. `.claude/` is a **regenerable local mirror** (gitignored). After
+— never hand-edit it. `.claude/` is **local state** (gitignored). After
 any surface change, run `node scripts/build-index.js` and `npm run check`.
 
 ## Adding a surface
@@ -26,12 +26,19 @@ Every agent MUST carry the **load-bearing contract** (enforced by
 2. **`## Status Reporting`** section listing `DONE` / `DONE_WITH_CONCERNS` / `BLOCKED`
    / `NEEDS_CONTEXT`, with the `Status:` line as the **last non-empty line** of output
    (orchestrators parse this with an EOF anchor).
+3. **Check the Request First** (the `<!-- check-the-request -->` block), after the
+   preamble and the role lines. The agent treats causes, premises, and suggested
+   solutions as claims to verify.
 
 Strongly recommended, by agent type: `## Use When` (trigger conditions) and/or
 `## When Invoked` (operating steps), `## Expertise`, `## Principles`, the
 `<!-- karpathy-principles -->` block (code-producing agents), a `## Self-Review`
 checklist, `## Never`, a `## Failure Modes` table, `## Escalation`, `## Communication`.
 Copy the closest existing agent (e.g. `backend-engineer.md`) as a template.
+
+When the stack rules live in a skill with the same name, the agent lists it in `skills:` and
+keeps only the subagent rules. One line in the body gives the path of the `SKILL.md`, because
+tools other than Claude Code may not support the field. See `wordpress-backend.md`.
 
 ### A skill (`forgebee/skills/<name>/SKILL.md`)
 
@@ -44,6 +51,12 @@ format (severity block + 0-100 score + machine-parseable footer) so `review-all`
 and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
+
+A build guide (`wordpress-backend`, `wordpress-frontend`, `wp-design-system`,
+`phpunit-engineer`) is written for whoever does the work, the main thread or a specialist. It
+holds the stack rules: targets, standards, checklists, and when to stop and ask. It holds no
+status lines, no spec handoff, and no text about who calls it. Those stay in the agent. Do not
+put a rule in both files.
 
 The `/audit-self` scorecard checks a skill for `## Ideal State` (what a correct run leaves
 behind) and `## Anti-criteria` (what must stay unchanged). Existing skills do not carry them yet.
@@ -109,10 +122,12 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 
 ### Shared blocks
 
-Agents copy two blocks from `forgebee/templates/` byte for byte, from the first `## `
-heading to the end: `prompt-defense-baseline.md` and `karpathy-principles.md`. Edit the
-template, then copy the change into each agent. `scripts/check-shared-blocks.js` fails on
-drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
+Agents and skills copy four blocks from `forgebee/templates/` byte for byte, from the first `## `
+heading to the end: `prompt-defense-baseline.md`, `karpathy-principles.md`, and
+`web-css-rules.md` (only the agents and skills for CSS work), and `check-the-request.md`
+(each agent except `orchestrator` and `direct`). Edit the
+template, then copy the change into each file. `scripts/check-shared-blocks.js` fails on
+drift and on an agent without `check-the-request`. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
 block and are exempt.
 
 ### Script exit codes
@@ -144,10 +159,15 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 
 ## Output modes
 
-- **Orchestrator mode** (terse): when dispatched by `/workflow` or `/team`, agents
-  emit telegraphic reports per `terse-report` (handoff carries
-  `responseStyle: "orchestrator"`). The `Status:` line is required in every mode.
-- **Direct mode** (verbose): when a user invokes a command directly.
+Every report uses short, complete sentences. Code, citations, paths, and error text stay exact.
+
+- **Orchestrator mode:** `/workflow`, `/team`, and `/growth` set
+  `responseStyle: "orchestrator"` in the handoff. The reader is the orchestrator:
+  give the result, the evidence for each check, then the open concerns.
+- **Direct mode:** the field is absent or has another value. The reader is the user.
+
+In both modes, an agent report ends with the `Status:` line. A `review-*` skill report ends
+with the `SCORE:` footer instead.
 
 ## Before you open a PR
 

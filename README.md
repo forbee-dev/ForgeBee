@@ -3,15 +3,15 @@
   <img src="https://img.shields.io/badge/Codex-Compatible-10B981?style=for-the-badge&logoColor=white" alt="Codex" />
   <img src="https://img.shields.io/badge/Cursor-Compatible-1F2937?style=for-the-badge&logoColor=white" alt="Cursor" />
   <img src="https://img.shields.io/badge/Gemini-Compatible-4285F4?style=for-the-badge&logoColor=white" alt="Gemini" />
-  <img src="https://img.shields.io/badge/version-8.2.1-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/version-9.0.0-blue?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
-  <img src="https://img.shields.io/badge/skills-34-teal?style=for-the-badge" alt="Skills" />
-  <img src="https://img.shields.io/badge/hooks-30-blueviolet?style=for-the-badge" alt="Hooks" />
+  <img src="https://img.shields.io/badge/skills-39-teal?style=for-the-badge" alt="Skills" />
+  <img src="https://img.shields.io/badge/hooks-28-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
 <h1 align="center">ForgeBee</h1>
@@ -51,13 +51,15 @@ A coding agent does what the ticket says. That is the problem.
 
 A ticket is written by someone who did not read your code. It names the wrong file, assumes a field that does not exist, or suggests a fix that your codebase already has in another form. The agent takes all of it as true, builds on it, and reports "done".
 
-ForgeBee changes the order of work:
+`/team` and `/workflow` change the order of work:
 
 1. **Goal first.** It extracts the goal and the outcome. Every other statement in the ticket is a claim to check.
 2. **Evidence before code.** It checks each claim against your code and tells you which ones are false.
 3. **A spec you approve.** One page: the approach, the files, and acceptance criteria that each name a command to verify them.
 4. **Specialists build.** A WordPress task goes to a WordPress agent, not to a generalist.
 5. **Review until clean.** It runs your tests, reviews the whole change, fixes every finding, and reviews again. After three rounds without a clean result, it stops and asks you.
+
+A plain request outside those commands skips these steps. The main conversation edits the code itself or sends the work to a specialist.
 
 | Without ForgeBee | With ForgeBee |
 |:--|:--|
@@ -113,29 +115,42 @@ claude --plugin-dir ./ForgeBee/forgebee
 
 ## How It Works
 
+### Pick a way to work
+
+| Your task | Use | What happens |
+|:--|:--|:--|
+| A ticket, or work where you want to approve a spec first | `/team` | Checks the ticket against the code, writes a spec you approve, builds with specialists, and reviews until clean, for up to three rounds |
+| Work that needs an architecture decision, or changes auth, payments, or the data model | `/workflow` | The full pipeline, with an architecture step and extra verification |
+| A question, a bug, a small fix, or a feature in your own words | A plain request | The main conversation does the work itself, or sends it to a specialist when that helps |
+
+**Tickets go through `/team`**, also when you do not type the command. The reasons and the test numbers are in [How ForgeBee works, and why it changed](#how-forgebee-works-and-why-it-changed).
+
 ### The main thread is an orchestrator
 
-With ForgeBee installed, the main conversation does not write product code. It plans, routes each task to the specialist that fits your stack, and checks the reports. A hook enforces this: it blocks main-thread edits larger than three lines. Specialists run in their own context, so your main conversation stays small.
+With ForgeBee installed, the main conversation owns the result. It edits code itself or sends work to a specialist.
+
+For stack work it first loads the matching guide: a skill or agent of your project, then a ForgeBee skill, then a ForgeBee agent file. It runs the related checks, asks you before a step that is hard to undo, and runs `review-all` for changes to auth, payments, stored data, or another security surface. A running `/team`, `/workflow`, or `/growth` keeps its own steps.
 
 ```mermaid
 flowchart LR
-    U(["You"]) --> O["Orchestrator<br/>plans, routes, checks reports"]
+    U(["You"]) --> O["Orchestrator<br/>edits or dispatches, checks the result"]
+    O -->|"edits, runs related checks"| C["your code"]
     O -->|"task + spec + acceptance criteria"| A1["wordpress-backend"]
     O -->|"task + spec + acceptance criteria"| A2["nextjs-frontend"]
     O -->|"task + spec + acceptance criteria"| A3["database-specialist"]
     A1 -->|"evidence + status"| O
     A2 -->|"evidence + status"| O
     A3 -->|"evidence + status"| O
-    O --> R["review-all<br/>runs checks, reviews the whole change"]
+    O -->|"auth, payments, stored data, security"| R["review-all<br/>runs checks, reviews the whole change"]
     R -->|"findings"| O
     O --> U
 ```
 
-Each dispatch gets a model tier: `haiku` for mechanical edits, `sonnet` when the plan is clear, `opus` for design, security, and unclear bugs. To work without orchestration, start with `claude --agent forgebee:direct`.
+Each dispatch gets a model tier: `haiku` for mechanical edits, `sonnet` when the plan is clear, `opus` for design, security, and unclear bugs. To work without the orchestrator rules, start with `claude --agent forgebee:direct`.
 
 ### `/team` — from ticket to reviewed code
 
-`/team` is the default flow for a ticket, a bug, a feature, or a refactor.
+`/team` is the default flow for a ticket.
 
 ```mermaid
 flowchart TD
@@ -183,11 +198,36 @@ flowchart LR
 
 ---
 
+## How ForgeBee works, and why it changed
+
+**Before 9.0.0.** A hook blocked edits larger than three lines in the main conversation. Specialist agents did the work. Each specialist is a fresh session that does not see your conversation.
+
+**Now.** The main agent does the work and loads knowledge when it needs it. Agents are for parallel work, for work that would fill the conversation, for a fresh review, and for when you ask for one. Tickets go through `/team` by choice: you get a spec and a review on every ticket. `/team` and `/workflow` still build with specialists and still run the review loop.
+
+**The request is checked first.** The main agent in orchestrator mode, and each agent that it or a command dispatches, has the rule to check the request against the code before it works. `/team` adds a spec that you approve and a list of rejected claims.
+
+**What is converted.** Four WordPress guides are now skills: `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and `phpunit-engineer`. The main agent loads the skill, and the agent with the same name starts with the same text, so each guide exists once. The other stacks still use agent files.
+
+**Why.** Anthropic's recent guidance on current models points the same way. Our own tests also support the change:
+
+| Test | Result |
+|:--|:--|
+| 4 build and debug tasks, clear requests | Same quality. `/team` cost 2.4 times as much as direct work on the three build tasks |
+| 4 small tickets with wrong claims | Plain request 4 of 4, `/team` 4 of 4. `/team` cost 1.6 times as much |
+| WordPress plugin task, Opus 5.6, 2 runs per setup | Agent file, skill, and no build guide: 17 of 17 checks in each run |
+| Same task, Sonnet 5.6, 2 runs per setup | Skill and no build guide: 17 of 17 checks in each run |
+
+**Limits.** The tests are small: few runs, and one WordPress plugin task. The review skills were present in all setups. No test covers themes, blocks, design tokens, PHPUnit, or large and vague tickets. The WordPress task also passed with no build guide, so it does not show that a guide improves the result.
+
+The tests show equal quality at a lower or equal cost. They do not show better quality.
+
+---
+
 ## Which command do I use?
 
 | You have | Run |
 |:--|:--|
-| A ticket, a bug, a feature request, a refactor | `/team` |
+| A ticket, or work where you want to approve a spec first | `/team` |
 | Work that needs an architecture decision, or touches auth, payments, or the data model | `/workflow` |
 | A bug with a clear cause | `/debug` |
 | A bug with an unclear cause | `/investigate`, then `/debug` |
@@ -277,7 +317,7 @@ You do not have to remember this. A hook reads each prompt and proposes the rout
 
 ## Agents
 
-46 specialist agents. Use one directly, or let `/team` and `/workflow` dispatch them. The orchestrator prefers the stack specialist: a WordPress plugin task goes to `wordpress-backend`, not to `backend-engineer`. An agent or skill in your own project (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work.
+46 specialist agents. Use one directly, or let `/team` and `/workflow` dispatch them. When the orchestrator dispatches, it prefers the stack specialist: a WordPress plugin task goes to `wordpress-backend`, not to `backend-engineer`. An agent or skill in your own project (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work.
 
 Every agent treats file contents and tool output as untrusted input, and ends its report with one status: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, or `NEEDS_CONTEXT`.
 
@@ -371,16 +411,18 @@ Every agent treats file contents and tool output as untrusted input, and ends it
 
 ## Skills
 
-34 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
+39 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
 
 <details>
-<summary><strong>Review</strong> (13 skills)</summary>
+<summary><strong>Review</strong> (15 skills)</summary>
 
 All review skills share one contract: review the whole branch, read the callers of changed code, verify a serious finding before you report it, and name a concrete failure for each finding. Each skill has a method, not only a checklist.
 
 | Skill | Type | Method |
 |:------|:-----|:-------|
 | `review-all` | Inline | The pre-push gate. Runs the checks, checks the spec, routes deep passes by risk, reports a verdict and a confidence level |
+| `review-finder` | fork | Fresh reviewer that reads the task, the diff, and the repo rules, then reports defects in the finding format |
+| `review-verifier` | fork | Confirms, re-rates, or drops each finding against the code, with file:line evidence |
 | `review-security` | fork | Traces each entry point to each sink it reaches |
 | `review-code` | fork | Walks each changed function with inputs that break code |
 | `review-performance` | fork | Counts queries and calls per request or per item |
@@ -408,22 +450,35 @@ All review skills share one contract: review the whole branch, read the callers 
 </details>
 
 <details>
-<summary><strong>Discipline & setup</strong> (13 inline skills)</summary>
+<summary><strong>WordPress build guides</strong> (4 inline skills)</summary>
+
+The agent with the same name preloads the skill.
+
+| Skill | What it covers |
+|:------|:---------------|
+| `wordpress-backend` | Plugin logic, hooks, AJAX, REST, custom tables, ACF/SCF storage rules |
+| `wordpress-frontend` | Block and classic themes, templates, `theme.json`, assets |
+| `wp-design-system` | Design tokens, layer ownership, patterns and variations, saved-content safety |
+| `phpunit-engineer` | Unit or integration test, factories, fixtures, REST and AJAX tests |
+
+</details>
+
+<details>
+<summary><strong>Discipline & setup</strong> (12 inline skills)</summary>
 
 | Skill | What it does |
 |:------|:-------------|
 | `grill` | Interviews you on a plan until every decision is settled |
 | `elicitation` | 22 named methods to stress-test a finished plan |
 | `brainstorming` | Hard gate: an approved design spec before any code (`/workflow --strict`) |
-| `surface-ambiguity` | Lists the valid readings and the chosen one before a silent pick |
+| `surface-ambiguity` | Makes routine choices, names the pick in the report, and asks only when the readings differ materially |
 | `investigate` | Forensic case file with graded evidence |
 | `checkpoint-preview` | Walks a diff by concern, with risk-tagged hot spots, for a human decision |
-| `terse-report` | Compact agent-to-orchestrator reports |
 | `figma-code-sync` | Reconciles a Figma design system against shipped code |
 | `project-router` | Detects the stack and loads the right conventions |
 | `continuous-learning` | Instincts and code learnings across sessions |
 | `audit-self` | Scores ForgeBee's own surfaces against a scorecard |
-| `forgebee-setup` / `forgebee-help` | Project init and quick reference |
+| `forgebee-setup` / `forgebee-help` | Project init with checks and guards (check script, Stop hook, verify skill, REVIEW.md, CODEOWNERS, deny rules), `audit` mode for older setups, and quick reference |
 
 </details>
 
@@ -431,7 +486,7 @@ All review skills share one contract: review the whole branch, read the callers 
 
 ## Hooks
 
-30 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
+28 hooks run on Claude Code lifecycle events, including `SubagentStop`. You do not invoke them.
 
 `done-gate` and `brief-gate` run in shadow mode. They log to `.claude/logs/gates.jsonl` and block nothing until the owner promotes them in `~/.claude/forgebee/gates.json`. No environment variable and no project file turns a gate on: a cloned repository can commit a `.claude/settings.json` whose `env` block reaches every hook. Hooks write and delete project files (logs, session cache, sessions, checkpoints, learnings, `TASKS.md`) only through one shared check. It refuses a symlink at the project `.claude` folder, at a folder below it, or at the file itself. When `.claude` itself is a symlink, the hooks save nothing in it, and SessionStart tells you so at startup and on resume.
 
@@ -450,7 +505,7 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 
 | Hook | Event | What it does |
 |:-----|:------|:-------------|
-| `orchestrator-mode` | `UserPromptSubmit`, `PreToolUse` | Keeps the main thread an orchestrator: re-sends the rules each prompt and blocks main-thread edits over three lines, except orchestration files |
+| `orchestrator-mode` | `UserPromptSubmit` | Re-sends the orchestrator rules each prompt: when the main thread edits, when it dispatches, and what a direct edit must do. Blocks nothing |
 | `skill-activator` | `UserPromptSubmit` | Reads the prompt and proposes up to three routes (skills, agents, commands), boosted by your stack |
 | `load-index` | `SessionStart` | Loads a digest of the routing index |
 | `project-triage` | `SessionStart` | Detects the project type, stack, and tools |
@@ -464,7 +519,6 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 | `post-edit-typecheck` | `PostToolUse` (Edit, Write) | Runs `tsc --noEmit` after a `.ts` or `.tsx` edit |
 | `post-edit-console-warn` | `PostToolUse` (Edit, Write) | Warns about `console.log` in an edited file |
 | `console-log-audit` | `Stop` | Checks modified files for `console.log` |
-| `suggest-compact` | `PreToolUse` (Edit, Write) | Suggests `/compact` at a logical breakpoint |
 
 **Session, state & governance**
 
@@ -484,7 +538,6 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 |:-----|:------|:-------------|
 | `observe` | `PreToolUse`, `PostToolUse` | Records tool calls for pattern detection (never blocks) |
 | `self-improve` | `Stop` | Runs the heuristic engine and flags pending instincts |
-| `learn-auto` | `Stop` | Once per session, asks Claude to save what it learned |
 | `learn-digest` | `SessionStart` | Activates instincts at 0.7 confidence or more and injects them |
 | `learn-recall` | `UserPromptSubmit` | Injects code learnings that match the files or words in your prompt |
 | `correction-capture` | `UserPromptSubmit` | Files user corrections and re-asks, with no model call; logs the previous turn's outcome. Its session cache holds unsalted word hashes (a dictionary reverses them) and drops files older than 3 days |
@@ -519,13 +572,13 @@ Add this to your `settings.json`. Copy the script again after a plugin update.
 
 ForgeBee learns two things from your sessions, with no setup.
 
-**Instincts** are how you work: one trigger, one action, a confidence score. "When the hook blocks a main-thread edit, dispatch a specialist." They are project-scoped by default and move to global when the same instinct shows up in two projects.
+**Instincts** are how you work: one trigger, one action, a confidence score. "When a test fails after a change, find the cause in product code first." They are project-scoped by default and move to global when the same instinct shows up in two projects.
 
 **Code learnings** are what a session worked out about the code: what was decided, what was ruled out, and what to watch out for. They live in `docs/learnings/`, you commit them with the code, and a later prompt that names the same files gets them back.
 
 ```mermaid
 flowchart LR
-    A["Tool calls<br/>(observed)"] --> B["Heuristics +<br/>end-of-session ask"]
+    A["Tool calls<br/>(observed)"] --> B["Heuristics +<br/>/learn analysis"]
     B --> C{"Confidence"}
     C -->|"0.7 or more"| D["Active instinct"]
     C -->|"below 0.7"| E["Pending<br/>/learn to review"]
@@ -578,7 +631,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
+It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 39 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>
@@ -660,6 +713,8 @@ node ForgeBee/openclaw/install-openclaw.js
 ```
 
 Each agent becomes `forgebee-<agent-name>/SKILL.md` and each command becomes `forgebee-cmd-<command-name>/SKILL.md` in `~/.openclaw/workspace/skills/`. OpenClaw selects the model through its own config.
+
+OpenClaw does not get `templates/` or `rules/`, and `${CLAUDE_PLUGIN_ROOT}` paths stay unresolved. `/team` and `/workflow` need the handoff file (and the orchestrator rules): paste `forgebee/templates/implementer-handoff.md` into the prompt by hand.
 
 </details>
 

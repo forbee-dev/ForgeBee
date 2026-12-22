@@ -1,6 +1,6 @@
 ---
 name: instinct-export
-description: Export instincts to a shareable file
+description: Use when exporting learned instincts to a shareable file.
 allowed-tools: Read, Bash
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: review-prompt
-description: Use when reviewing code that builds LLM features — prompt construction, tool definitions, model-output handling, RAG context, agent loops. Treats model output as a trust boundary.
+description: Use when reviewing code that builds LLM features such as prompt construction, tool definitions, model-output handling, RAG context, or agent loops; treats model output as a trust boundary.
 context: fork
 version: 1.0.0
 ---
@@ -53,4 +53,4 @@ On a clean diff, say so and emit the footer with `verdict: pass` and zero counts
 
 ## Communication
 
-When dispatched with `responseStyle: "orchestrator"`, report in `terse-report` style: findings (severity + `File:Line` + fix), then the `SCORE:` footer last. Name the single highest-risk trust boundary in one line.
+When dispatched with `responseStyle: "orchestrator"`, report the findings first (severity + `File:Line` + fix), then the `SCORE:` footer last. Name the single highest-risk trust boundary in one line.

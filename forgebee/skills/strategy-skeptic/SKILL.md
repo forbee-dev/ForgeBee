@@ -1,6 +1,6 @@
 ---
 name: strategy-skeptic
-description: Use when /growth reaches the strategy debate phase — argues AGAINST marketing strategy, finds weak positioning, audience gaps, flawed assumptions.
+description: Use when /growth dispatches the strategy debate to argue against marketing strategy, finding weak positioning, audience gaps, and flawed assumptions.
 context: fork
 version: 1.0.0
 ---

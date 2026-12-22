@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Use when handed a crash log, stack trace, or "this used to work" report — produces a forensic case file with evidence grading before code changes. Complements debugger-detective.
+description: Use when handed a crash log, stack trace, or a this-used-to-work report, to build a forensic case file with graded evidence before any code changes; complements debugger-detective.
 version: 1.1.0
 ---
 

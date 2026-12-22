@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Query the governance audit trail — permission decisions, debate rulings, verification results, agent dispatches, and escalations.
+description: Use when querying the governance audit trail for permission decisions, debate rulings, verification results, agent dispatches, or escalations.
 allowed-tools: Read, Bash, Glob, Grep
 ---
 

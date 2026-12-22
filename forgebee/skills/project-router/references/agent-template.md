@@ -33,6 +33,7 @@ Before diving into implementation, check project triage:
 
 3. When delegating, pass: full task description + relevant triage fields.
 4. When the subagent returns, synthesize and report back.
+5. If a subagent ends with `BLOCKED` or `NEEDS_CONTEXT`, end your own report with the same status and pass on its finding or question in full. As a subagent, you have no user either: do not retry it, and do not decide in the user's place. Re-dispatch only when your handoff or the code answers a `NEEDS_CONTEXT`. When your handoff quotes a user confirmation, a user answer, or an approved spec line, quote it to the subagent.
 
 **If the task is generic** — handle directly without delegating.
 

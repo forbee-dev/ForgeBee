@@ -1,6 +1,6 @@
 ---
 name: requirements-skeptic
-description: Use when /workflow reaches the requirements debate phase — argues AGAINST planning artifacts, finds gaps, risks, missing edge cases, flawed assumptions.
+description: Use when /workflow dispatches the requirements debate to argue against planning artifacts, finding gaps, risks, missing edge cases, and flawed assumptions.
 context: fork
 version: 1.0.0
 ---

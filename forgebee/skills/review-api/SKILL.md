@@ -1,6 +1,6 @@
 ---
 name: review-api
-description: Use when reviewing route handlers, REST/GraphQL endpoints, or API contracts — covers design, input validation, error shapes, auth, rate limiting, and REST consistency.
+description: Use when reviewing route handlers, REST or GraphQL endpoints, or API contracts for design, input validation, error shapes, auth, rate limiting, and REST consistency.
 context: fork
 version: 1.0.0
 ---

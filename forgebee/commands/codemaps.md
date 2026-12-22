@@ -1,6 +1,6 @@
 ---
 name: codemaps
-description: Generate or refresh token-lean architecture documentation optimized for AI context consumption
+description: Use when generating or refreshing token-lean architecture docs that give AI context about a codebase.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a release — pre-flight gate, version bump across all manifests, changelog, tag, and PR. Wraps bump-version.sh; never reimplements version logic.
+description: Use when cutting a release with a pre-flight gate, version bump across manifests, changelog, tag, and PR; wraps bump-version.sh.
 allowed-tools: Read, Glob, Grep, Bash, Task, Skill, Edit
 ---
 

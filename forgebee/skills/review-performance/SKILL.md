@@ -1,6 +1,6 @@
 ---
 name: review-performance
-description: Use when investigating slowness or reviewing code for N+1 queries, memory leaks, expensive loops, missing caching, bundle bloat, or render bottlenecks.
+description: Use when reviewing code for slowness, N+1 queries, memory leaks, expensive loops, missing caching, bundle bloat, or render bottlenecks.
 context: fork
 version: 1.0.0
 ---

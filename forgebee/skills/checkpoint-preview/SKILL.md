@@ -1,6 +1,6 @@
 ---
 name: checkpoint-preview
-description: Use after autonomous /workflow execution to walk the diff by concern (not by file) with risk-tagged hot spots — bridges agent autonomy to human judgment before delivery.
+description: Use when autonomous /workflow execution ends, to walk the diff by concern (not by file) with risk-tagged hot spots before delivery.
 version: 1.0.0
 ---
 

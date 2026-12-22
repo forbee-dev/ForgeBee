@@ -1,6 +1,6 @@
 ---
 name: figma-code-sync
-description: Use when reconciling a Figma design-system file against shipped code — "check Figma against code", "the Figma is wrong", "sync the design system", or onboarding a new component. Code-first.
+description: Use when reconciling a Figma design-system file against shipped code, syncing tokens, fixing a wrong Figma, or onboarding a new component; code-first.
 version: 1.0.0
 ---
 
@@ -68,7 +68,7 @@ Recurring drift classes. The exception column matters most: a rule applied blind
 | 9 | **Glyph substituted for a real icon.** | Check the project's icon registry for the true name. |
 | 10 | **Solid fill where the source declares a gradient.** | Figma paints fills bottom-up: `[base, overlay]`. |
 | 11 | **Wrong container clips.** ⚠️ Invisible to a property diff. | Check which selector carries `overflow`. A negative-offset child (badge, ribbon, bleed) means: verify ancestor clipping, and model clearance margins. Flex margins do not collapse; gap plus child margin **sum**. |
-| 12 | **Framework preset vs same-named utility class** (two layers define `text-xl`). | Find which layer owns the element before resolving a class name. For WordPress (`theme.json` vs SCSS), see `wp-design-system`. |
+| 12 | **Framework preset vs same-named utility class** (two layers define `text-xl`). | Find which layer owns the element before resolving a class name. For WordPress (`theme.json` vs SCSS), see the `wp-design-system` skill. |
 
 ## Verification
 

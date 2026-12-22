@@ -1,6 +1,6 @@
 ---
 name: continuous-learning
-description: Use when reviewing learned patterns from recent sessions, processing pending observations, or evolving repeated behaviors into reusable skills, commands, or agents.
+description: Use when reviewing learned patterns, processing pending observations, or evolving repeated behaviors into reusable skills, commands, or agents.
 version: 1.2.0
 ---
 
@@ -87,18 +87,25 @@ Below threshold (1-2 observations, or one event type), leave it in the pool. Fil
 
 The loop runs without `/learn`. Set `auto_learn.enabled: false` in `config.json` to stop it.
 
-1. **Stop ask.** `learn-auto.js` blocks one Stop per session when the turn made 3+ tool calls and saved nothing. Claude then reviews the session against the thresholds above.
+1. **Report ask.** No Stop hook requests learnings. The orchestrator rules ask for one code learning after decision, dead-end, or trap work. `/team` and `/workflow` ask in their Report step. Instinct patterns come from `/learn` and the heuristic hooks.
 2. **Save.** Claude runs `instinct-cli.js add` once per pattern, with the body on stdin (`## Action`, `## Evidence`, `## Check`).
 3. **Auto-activate.** `add` saves an instinct at 0.7 or higher as `active`, else as `pending`. At session start, `learn-digest.js` also activates heuristic candidates at 0.7 or higher.
 4. **Apply.** The session-start digest injects all active instincts. It lists new activations with the veto command `review --reject <id> --reason "<text>"`.
 5. **Evolve.** Once per 24 h, with 3+ active instincts, the digest lists evolve candidates.
+
+## Freshness
+
+- **Dormant.** An instinct not confirmed for `auto_learn.expiry_days` (default 90) stops loading. It stays on disk. `/learn` revives it.
+- **Upgrade grace.** An instinct with no `last_confirmed` counts as confirmed at the later of its `created` date and `freshness_epoch`. `model-state.json` stores the epoch once, at the first run after the upgrade. So these instincts go dormant 90 days after the epoch, not at once.
+- **Newer version.** The model id gives a family and a version (`claude-<family>-5-6` is version 5.6). A non-`general` instinct pauses only when the current version is newer than every version of the same family seen at or before its confirmed date. Version parts compare as numbers, a missing minor is 0, and a trailing date does not count. A change of family or a return to an older version pauses nothing. An id with no family or version never pauses. `review --confirm --all-paused` confirms every paused instinct at once.
+- **General.** The `general` domain keeps loading after a model change.
 
 ## Code learnings
 
 Instincts store how the user works. Code learnings store what a session worked out about the code, so the next session does not explore it again.
 
 - **Store.** `<project>/docs/learnings/YYYY-MM-DD-<slug>.md`. Frontmatter: `title`, `author`, `date`, optional `standing: true`, and `touches:` (repo-relative paths). The body uses `## Decided`, `## Tried and ruled out`, and `## Watch out`.
-- **Capture.** The Stop ask also asks for one code learning when the turn found a decision, a dead end, or a trap. Claude runs `learning-cli.js add --title "..." [--touches a,b] [--standing]` with the body on stdin. Without `--touches`, the CLI uses paths named in the body plus files changed in the working tree.
+- **Capture.** `/team` and `/workflow` ask for one code learning in their Report step when the work found a decision, a dead end, or a trap. Claude runs `learning-cli.js add --title "..." [--touches a,b] [--standing]` with the body on stdin. Without `--touches`, the CLI uses paths named in the body plus files changed in the working tree.
 - **Recall.** `learn-recall.js` (UserPromptSubmit) injects up to 3 learnings that share a file or words with the prompt. Files this session edited also count. Each learning is injected once per session.
 - **Standing.** Use `--standing` when the user corrects how something is done in this repo. The session-start digest lists standing learnings.
 - **Commit.** Commit `docs/learnings/` with the change it explains.

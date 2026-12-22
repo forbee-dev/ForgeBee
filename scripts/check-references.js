@@ -6,12 +6,13 @@
  *
  * Checks:
  *   1. Every `forgebee/references/<name>.md` has a matching persona.
- *   2. Every persona with a `## Reference Library` block points to a real file.
+ *   2. Every persona or skill with a `## Reference Library` block points to a real file.
  *   3. References that exist are not silently empty (>=20 lines).
  *   4. Reference file's first heading matches its filename.
  *   5. Agent/skill markdown files have balanced code fences (even ``` count).
  *   6. SKILL.md files that point to a ${CLAUDE_PLUGIN_ROOT}/skills/_<shared>.md include reference a real file.
- *   7. Agent/skill/command/reference markdown uses ${CLAUDE_PLUGIN_ROOT}/, not repo-relative forgebee/ paths.
+ *   7. Every skill in a persona's `skills:` field exists.
+ *   8. Agent/skill/command/reference markdown uses ${CLAUDE_PLUGIN_ROOT}/, not repo-relative forgebee/ paths.
  *
  * Usage:
  *   node scripts/check-references.js          → exit 1 if any problems
@@ -56,25 +57,38 @@ function main() {
     }
   }
 
-  // Checks 2-4
-  for (const agentFile of agents) {
-    const content = fs.readFileSync(path.join(AGENTS_DIR, agentFile), 'utf8');
+  const skillDirs = fs.existsSync(SKILLS_DIR)
+    ? fs.readdirSync(SKILLS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+    : [];
+  const skillFiles = skillDirs.map(d => `skills/${d}/SKILL.md`).filter(f => fs.existsSync(path.join(ROOT, 'forgebee', f)));
+
+  // Checks 2-5, 7
+  for (const file of [...agents.map(f => `agents/${f}`), ...skillFiles]) {
+    const content = fs.readFileSync(path.join(ROOT, 'forgebee', file), 'utf8');
 
     // Check 5: fence parity — an odd number of ``` lines means an unclosed code
     // fence (this catches the growth-agent unclosed-fence bug).
     const fenceCount = content.split('\n').filter(l => l.startsWith('```')).length;
     if (fenceCount % 2 !== 0) {
-      problems.push({ type: 'fence-parity', file: `forgebee/agents/${agentFile}`, msg: `Odd number of code fences (${fenceCount}) — unclosed \`\`\` block` });
+      problems.push({ type: 'fence-parity', file: `forgebee/${file}`, msg: `Odd number of code fences (${fenceCount}) — unclosed \`\`\` block` });
+    }
+
+    // Claude Code ignores an unknown name in `skills:`, so the agent would run without its guide.
+    const preloads = (content.match(/^---\n[\s\S]*?^skills:\n((?: +- .+\n)+)/m) || [])[1] || '';
+    for (const [, name] of preloads.matchAll(/- (.+)/g)) {
+      if (!skillFiles.includes(`skills/${name.trim()}/SKILL.md`)) {
+        problems.push({ type: 'missing-skill', file: `forgebee/${file}`, msg: `skills: names "${name.trim()}" — no such skill` });
+      }
     }
 
     if (!content.includes('## Reference Library')) continue;
     const referenced = personaReferencesName(content);
     if (!referenced) {
-      problems.push({ type: 'persona-points-nowhere', file: `forgebee/agents/${agentFile}`, msg: 'Has Reference Library section but no link' });
+      problems.push({ type: 'persona-points-nowhere', file: `forgebee/${file}`, msg: 'Has Reference Library section but no link' });
       continue;
     }
     if (!refSet.has(referenced)) {
-      problems.push({ type: 'missing-reference', file: `forgebee/agents/${agentFile}`, msg: `Points to forgebee/references/${referenced} — file does not exist` });
+      problems.push({ type: 'missing-reference', file: `forgebee/${file}`, msg: `Points to forgebee/references/${referenced} — file does not exist` });
       continue;
     }
     const refContent = fs.readFileSync(path.join(REFS_DIR, referenced), 'utf8');
@@ -95,9 +109,6 @@ function main() {
   // Check 6: skill shared-include integrity — SKILL.md files that point to a
   // forgebee/skills/_<name>.md shared include (e.g. _debate-protocol.md,
   // _review-finding-contract.md) must reference a file that exists.
-  const skillDirs = fs.existsSync(SKILLS_DIR)
-    ? fs.readdirSync(SKILLS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
-    : [];
   for (const dir of skillDirs) {
     const skillPath = path.join(SKILLS_DIR, dir, 'SKILL.md');
     if (!fs.existsSync(skillPath)) continue;
@@ -111,7 +122,7 @@ function main() {
     }
   }
 
-  // Check 7: runtime paths into the plugin must use ${CLAUDE_PLUGIN_ROOT}. A repo-relative
+  // Check 8: runtime paths into the plugin must use ${CLAUDE_PLUGIN_ROOT}. A repo-relative
   // `forgebee/...` path resolves only inside this repo, never in a user's project.
   // audit-self is exempt: it audits this repo's working copy on purpose.
   const RELATIVE_RUNTIME_PATH = /(?<![\w./}-])forgebee\/(?:skills\/[\w-]+(?:\/[\w.-]+)*\.md|references\/[\w-]+\.md|templates\/[\w.-]+|commands\/[\w-]+\.md|INDEX\.md)/g;

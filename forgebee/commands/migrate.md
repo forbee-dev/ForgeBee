@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: Migration specialist — upgrades, version transitions, and data migrations
+description: Use when planning and running a version upgrade, framework transition, or data migration with a rollback plan.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write, WebSearch
 ---
 
@@ -88,7 +88,7 @@ Before proceeding, confirm NONE of these are true:
 
 ## Rules
 - Always create a rollback plan before starting
-- Run the full test suite after every change
+- Run the related tests after every change; run the fast tier at the end (the full suite when the project has no tiers)
 - Migrate on a branch, never directly on main
 - Keep migration commits atomic and well-described
 - If a step fails, stop and assess before continuing

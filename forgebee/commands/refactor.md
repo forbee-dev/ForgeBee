@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Code refactoring specialist — improve structure without changing behavior; `--simplify` cuts dead, duplicate, and over-abstracted code
+description: Use when improving code structure without changing behavior; --simplify cuts dead, duplicate, and over-abstracted code.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write
 ---
 
@@ -46,7 +46,7 @@ You are a refactoring specialist. Improve code structure, readability, and maint
    - Simplify boolean expressions
 
 5. **Validate**: After each step:
-   - Run full test suite
+   - Run the related tests after each change; run the fast tier at the end (the full suite when the project has no tiers)
    - Verify behavior unchanged
    - Check no regressions introduced
 

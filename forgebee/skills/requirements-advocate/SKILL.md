@@ -1,6 +1,6 @@
 ---
 name: requirements-advocate
-description: Use when /workflow reaches the requirements debate phase — argues FOR planning artifacts, defends quality, feasibility, and completeness in blind debate.
+description: Use when /workflow dispatches the requirements debate to argue for planning artifacts, defending quality, feasibility, and completeness in a blind debate.
 context: fork
 version: 1.0.0
 ---

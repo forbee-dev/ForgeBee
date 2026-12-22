@@ -1,6 +1,6 @@
 ---
 name: review-code-style
-description: Use when checking adherence to project conventions — import order, naming, TypeScript patterns, React idioms, file organization, over-commenting. Not formatting (use a linter).
+description: Use when reviewing adherence to project conventions such as import order, naming, TypeScript patterns, React idioms, file organization, and over-commenting; not formatting (use a linter).
 context: fork
 version: 1.1.0
 ---

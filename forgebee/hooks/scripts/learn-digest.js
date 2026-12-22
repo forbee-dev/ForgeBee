@@ -158,13 +158,21 @@ function main() {
   const cwd = typeof input.cwd === 'string' && fs.existsSync(input.cwd) ? input.cwd : undefined;
   const project = detectProject(cwd);
 
+  // Record the model first: confirmations stamp it, and freshness compares against it.
+  try {
+    cli.recordModel(input.model);
+  } catch (e) {
+    hookFailed('learn-digest', e);
+  }
+
   let activated = [];
   try {
     if (cfg.enabled !== false) activated = cli.autoActivate(project, projectDir, cfg.auto_activate_confidence).activated;
   } catch (e) {
     hookFailed('learn-digest', e);
   }
-  const active = cli.loadActiveInstincts(project)
+  const fresh = cli.splitByFreshness(cli.loadActiveInstincts(project), cli.readModelState(), cfg);
+  const active = fresh.live
     .sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
   const pending = cli.pendingSummary(project, projectDir);
 
@@ -186,10 +194,14 @@ function main() {
     ? `${pending.total} pending (${pending.high} ≥0.5) — node "${CLI}" review`
     : '';
 
+  const recheckLine = fresh.paused.length + fresh.dormant.length
+    ? `Re-check in /learn: ${fresh.paused.length} paused after a newer model version, ${fresh.dormant.length} dormant (not confirmed in ${cfg.expiry_days} days, counted from the upgrade at the earliest)`
+    : '';
+
   const code = codeLearningLines(projectDir, cfg);
   const codeBlock = () => [...code.standing, code.count].filter(Boolean).join('\n');
   const replay = correctionReplay(projectDir);
-  const others = () => [head, codeBlock(), pendingLine, evolve, replay].filter(Boolean).join('\n\n');
+  const others = () => [head, codeBlock(), pendingLine, recheckLine, evolve, replay].filter(Boolean).join('\n\n');
   while (code.standing.length && others().length > MAX_CHARS - LIST_HEADER.length - 6) code.standing.pop();
 
   // The instinct list gets whatever the other sections leave, up to LIST_BUDGET.
@@ -215,7 +227,7 @@ function main() {
     if (lines.length) list = `${LIST_HEADER}\n${lines.join('\n')}`;
   }
 
-  const context = [head, list, codeBlock(), pendingLine, evolve, replay].filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
+  const context = [head, list, codeBlock(), pendingLine, recheckLine, evolve, replay].filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
   if (!context) return;
   // A resumed session already holds an unchanged digest in its history.
   const sessionId = String(input.session_id || 'default').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 128);

@@ -1,4 +1,4 @@
 ---
 name: direct
-description: Opt-out main-thread agent. Run `claude --agent forgebee:direct`, or set "agent" to "forgebee:direct" in your settings, to turn off orchestrator mode. Never dispatch it as a subagent.
+description: Use when you opt out of orchestrator mode by running claude --agent forgebee:direct or setting agent in your settings; main-thread agent, never dispatch it as a subagent.
 ---

@@ -1,6 +1,6 @@
 # wordpress-backend — Reference Material
 
-Snippets extracted from `forgebee/agents/wordpress-backend.md`. The persona holds the rules. This file holds working code. All samples use the P7 docblock minimum.
+Snippets for the `wordpress-backend` skill. The skill holds the rules. This file holds working code. All samples use the P7 docblock minimum.
 
 ---
 

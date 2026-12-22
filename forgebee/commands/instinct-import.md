@@ -1,6 +1,6 @@
 ---
 name: instinct-import
-description: Import instincts from a file
+description: Use when importing learned instincts from a file.
 allowed-tools: Read, Write, Bash
 ---
 

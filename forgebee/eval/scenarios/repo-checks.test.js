@@ -138,11 +138,16 @@ test('check-frontmatter: missing agents dir -> 2', () => {
 
 const TEMPLATE = (marker, body) => `# ${marker}\n\n> intro\n\n## Block\n\n${body}\n`;
 
-function blockTree(agentBody) {
+const CHECK_BLOCK = '\n<!-- check-the-request -->\n## Block\n\nRule C.\n';
+
+function blockTree(agentBody, skillBody = 'No marker here.\n', checkBlock = CHECK_BLOCK) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-blocks-'));
   write(root, 'forgebee/templates/prompt-defense-baseline.md', TEMPLATE('p', 'Line one.\nLine two.'));
   write(root, 'forgebee/templates/karpathy-principles.md', TEMPLATE('k', 'Rule A.'));
-  write(root, 'forgebee/agents/a.md', agent('name: a', agentBody));
+  write(root, 'forgebee/templates/web-css-rules.md', TEMPLATE('w', 'Rule W.'));
+  write(root, 'forgebee/templates/check-the-request.md', TEMPLATE('c', 'Rule C.'));
+  write(root, 'forgebee/agents/a.md', agent('name: a', agentBody + checkBlock));
+  write(root, 'forgebee/skills/s/SKILL.md', agent('name: s', skillBody));
   return root;
 }
 
@@ -156,8 +161,21 @@ test('check-shared-blocks: drifted block -> 1', () => {
   assert.strictEqual(run('check-shared-blocks.js', blockTree(MATCHING.replace('Line two.', 'Line 2.'))), 1);
 });
 
+test('check-shared-blocks: a skill block counts too: matching -> 0, drifted -> 1', () => {
+  const css = '<!-- web-css-rules -->\n## Block\n\nRule W.\n';
+  assert.strictEqual(run('check-shared-blocks.js', blockTree(MATCHING, css)), 0);
+  assert.strictEqual(run('check-shared-blocks.js', blockTree(MATCHING, css.replace('Rule W.', 'Rule X.'))), 1);
+});
+
 test('check-shared-blocks: agent without marker -> 0', () => {
   assert.strictEqual(run('check-shared-blocks.js', blockTree('No marker here.\n')), 0);
+});
+
+test('check-shared-blocks: agent without the check-the-request block -> 1; main-thread agent -> 0', () => {
+  const root = blockTree(MATCHING, undefined, '');
+  assert.strictEqual(run('check-shared-blocks.js', root), 1);
+  fs.renameSync(path.join(root, 'forgebee/agents/a.md'), path.join(root, 'forgebee/agents/direct.md'));
+  assert.strictEqual(run('check-shared-blocks.js', root), 0);
 });
 
 test('check-shared-blocks: missing template -> 2', () => {

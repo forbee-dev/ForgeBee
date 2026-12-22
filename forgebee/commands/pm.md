@@ -1,6 +1,6 @@
 ---
 name: pm
-description: Project management dashboard — auto-reads state.yaml and regenerates markdown views. Shows feature status, story progress, decision history, and blockers. Fully automated — syncs TASKS.md, regenerates dashboards, and surfaces what needs attention.
+description: Use when you need project status, a TASKS.md sync, regenerated markdown dashboards, feature status, story progress, decision history, or blockers from state.yaml.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 ---
 
@@ -36,7 +36,7 @@ Every time /pm is called, you do ALL of the following automatically — no user 
 4. Write updated TASKS.md
 
 ### Step 3: Regenerate Dashboards
-Dispatch `forgebee:dashboard-generator` (Agent tool). It owns the templates and writes `docs/pm/index.md`, `docs/pm/features/*.md`, and `docs/pm/decisions.md` from state.yaml. Do not write these files yourself. Use its file list in the report.
+Dispatch `forgebee:dashboard-generator` (Agent tool). It owns the templates and writes `docs/pm/index.md`, `docs/pm/features/*.md`, and `docs/pm/decisions.md` from state.yaml. Do not write these files yourself. Use its file list in the report. If it ends with `BLOCKED` or `NEEDS_CONTEXT`, show its reason to the user and stop.
 
 ### Step 4: Surface What Needs Attention
 
