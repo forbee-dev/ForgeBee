@@ -51,9 +51,9 @@ Always load `references/conventions-styling.md` when triage detects any styling 
 
 ### Step 3: Present Triage Summary
 
-**Output mode (per `terse-report`):** if the caller set `responseStyle: "orchestrator"` (`/workflow`, `/team`, `/plan`), emit the terse JSON and no prose. Otherwise emit the Markdown summary.
+**Output mode:** if the caller set `responseStyle: "orchestrator"` (`/workflow`, `/team`, `/plan`), emit the JSON and no prose. Otherwise emit the Markdown summary.
 
-**Terse JSON (orchestrator mode):**
+**JSON (orchestrator mode):**
 
 ```json
 {

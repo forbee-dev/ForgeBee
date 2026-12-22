@@ -17,7 +17,7 @@
 - **What I believe is happening:** <one sentence>
 - **What evidence would confirm:** <measurable check>
 - **What evidence would refute:** <measurable check>
-- **Reversible?** Yes | No (if no: ask the user before acting)
+- **Reversible?** Yes | No (if no: get the user's approval before acting; as a subagent, stop and report `BLOCKED`)
 
 ## Action
 

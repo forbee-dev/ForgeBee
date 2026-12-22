@@ -173,7 +173,7 @@ The page ranks #[X] and has fallen behind on [areas]. This refresh adds [N] sect
 Write the refreshed version? Any sections to prioritize?
 ```
 
-Never promise a ranking or traffic gain. Do not write before the user approves.
+Never promise a ranking or traffic gain. Do not write before the user approves. As a subagent, stop here and report `BLOCKED` with the plan.
 
 ### Phase 6 rewrite
 

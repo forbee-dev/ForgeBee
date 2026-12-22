@@ -1,52 +1,32 @@
 ---
 name: surface-ambiguity
-description: Use when about to make a non-trivial choice with multiple valid interpretations, to list the options and the chosen one with rationale and catch silent picks.
-version: 1.0.0
+description: Use when a request has more than one valid interpretation, to make routine choices, state the pick in the report, and ask only when the readings lead to materially different work.
+version: 1.1.0
 ---
 
 # Surface Ambiguity
 
 ## Objective
 
-Prevent silent picks. Before a non-trivial choice with 2+ valid interpretations, list the options and pick one with a one-line reason.
+Keep the work moving and hide no choice. Make routine judgment calls yourself, state each pick in one line of your report, and ask only when different readings would lead to materially different work.
 
-This targets a Karpathy-diagnosed LLM failure: making assumptions on the user's behalf and running with them. It sits between `brainstorming` (upfront, formal) and the requirements debate (post-plan, formal), and catches mid-stream picks, for example reading "export users" and silently choosing JSON, all users, file on disk.
+## How to decide
 
-## When this fires
-
-- A request has more than one reasonable read (format, scope, fallback, library, location).
-- A sub-task leads to implementation details not in the original ask.
-- Naming, defaults, error semantics, or boundary conditions are about to be picked silently.
-
-## Output shape (mandatory)
-
-```markdown
-**Interpretations considered:**
-1. Option A — [one-line description]
-2. Option B — [one-line description]
-3. (optional) Option C — [one-line description]
-
-**Chosen:** Option B
-**Why:** [one-line rationale tying choice to the user's request]
-**Reversible?** Yes / No
-
-If No: surface to user and get approval BEFORE proceeding.
-```
+- **The task, the code, or the docs answer it:** follow them. There is nothing to report.
+- **Routine choice** (format, default, naming scheme, library already in use): pick the reading that fits the request and the code best, and continue. Report it in one line: `Picked <X> over <Y>: <reason>.`
+- **Materially different work** (the user would get a different result, or most of the work would be redone): ask one question with the options, your recommendation first. As a subagent, stop and report `NEEDS_CONTEXT` with that question.
+- **Hard to undo** (data loss, a migration, a published contract): get the user's approval before you proceed, even when one reading looks clear. As a subagent, stop and report `BLOCKED`.
 
 ## Examples
 
-| Situation | Silent pick (bad) | Surface (good) |
-|---|---|---|
-| "Add user export" | JSON | JSON / CSV / both, pick one |
-| "Handle the error" | Swallow | swallow / log / throw / retry, pick one |
-| "Use a queue" | Redis | Redis / Postgres / SQS, pick one |
-| "Make it configurable" | 5 knobs | Which configs and why each is needed |
-| "Match the existing pattern" | Any one pattern | 2-3 observed patterns, pick the closest |
+| Request | Do |
+|---|---|
+| "Add user export", and the app already exports CSV | Use CSV. Report the pick |
+| "Add user export", for one customer or for all tenants | Ask: the access rules differ |
+| "Clean up old orders", archive or delete | Get approval first: a delete cannot be undone |
 
 ## Never
 
-- Never pick silently when 2+ valid reads exist.
-- Never list interpretations after picking.
-- Never list 4+ options. Split the question instead.
-- Never use this for trivial choices (variable names, brace style).
-- Never use the output shape as a delay. Pick fast and continue.
+- Never leave a non-trivial pick out of the report.
+- Never ask about something you can look up.
+- Never report trivial choices (variable names, brace style).

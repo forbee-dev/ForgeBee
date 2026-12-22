@@ -3,7 +3,6 @@
  * skill-activator.js — Analyze user prompts and recommend relevant skills/agents
  * Runs on UserPromptSubmit event
  * Outputs hookSpecificOutput.additionalContext with routing recommendations
- * v2: Added intent detection — intercepts build/implement intent to suggest /plan or /workflow
  * v3: Agents are now scanned alongside skills, matches are scored and capped, and the
  *     payload uses hookSpecificOutput (top-level additionalContext was discarded).
  */
@@ -338,40 +337,7 @@ async function main() {
     process.exit(0);
   }
 
-  // ── Intent Detection — intercept build/implement requests ─────────────
   const PROMPT_LOWER = PROMPT.toLowerCase();
-  let INTENT_CONTEXT = '';
-
-  // Detect implementation intent (build, implement, create feature, add feature, etc.)
-  // Skip if the user is already using a command (starts with /)
-  if (!PROMPT.startsWith('/')) {
-    // Strong implementation signals — /team is the default, /workflow only for design-heavy work
-    const BUILD_PATTERNS =
-      /build a |build the |implement |create a new |add a new feature|develop a |ship a |code a |make a new |architect a |set up a new |scaffold /i;
-    if (BUILD_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Implementation intent detected.** Pick the flow before you write code:\n- \`/forgebee:team\` — default: goal → verified spec → build → review loop\n- \`/forgebee:workflow\` — only when the work needs an ADR or changes auth, payments, or the data model\n- \`/forgebee:plan\` — plan only, no code\n`;
-    }
-
-    // Debug/fix signals — suggest /debug
-    const DEBUG_PATTERNS =
-      /fix this bug|debug |broken |not working|crashes when|error when|fails to |throwing an error|can.t figure out why/i;
-    if (!INTENT_CONTEXT && DEBUG_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Debug intent detected.** Consider using \`/forgebee:debug\` for systematic debugging (reproduce → isolate → diagnose → fix) instead of ad-hoc investigation.\n`;
-    }
-
-    // Refactor signals — suggest /refactor
-    const REFACTOR_PATTERNS =
-      /refactor |clean up |restructure |reorganize |simplify |extract |decouple |split this /i;
-    if (!INTENT_CONTEXT && REFACTOR_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT = `**Refactor intent detected.** Consider using \`/forgebee:refactor\` for safe refactoring with test verification and behavior preservation checks.\n`;
-    }
-
-    // TDD signals — suggest tdd-enforcer
-    const TDD_PATTERNS = /test.first|test.driven|tdd|write tests before|red.green.refactor/i;
-    if (TDD_PATTERNS.test(PROMPT_LOWER)) {
-      INTENT_CONTEXT += `**TDD mode available.** The \`forgebee:tdd-enforcer\` agent can enforce RED-GREEN-REFACTOR discipline throughout implementation.\n`;
-    }
-  }
 
   // ── Read project triage (drives both stack routing and the header) ────
   let triage = null;
@@ -513,12 +479,8 @@ async function main() {
     CONTEXT += TRIAGE_CONTEXT;
   }
 
-  if (INTENT_CONTEXT) {
-    CONTEXT += INTENT_CONTEXT;
-  }
-
   if (MATCHED) {
-    CONTEXT += `📌 Routing candidates (state your route before you start work):\n${MATCHED}`;
+    CONTEXT += `📌 Routing candidates (use one only when it fits the task):\n${MATCHED}`;
   } else if (CONTINUED) {
     CONTEXT += `📌 Follow-up — earlier routing for this task still applies:\n${CONTINUED}`;
   }

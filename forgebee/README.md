@@ -32,8 +32,7 @@ forgebee/
 │   ├── review-*/                # 11 focused review skills (context: fork)
 │   ├── review-all/              # Inline pre-push quality gate
 │   ├── strategy-{advocate,skeptic,judge}/  # Strategy debate triad (context: fork)
-│   ├── surface-ambiguity/       # Catch silent picks mid-task
-│   └── terse-report/            # Sub-agent token compression for orchestrators
+│   └── surface-ambiguity/       # Catch silent picks mid-task
 ├── templates/                   # Decision log, addendum, failure-capture, investigation case file, prompt-defense baseline
 └── eval/                        # Eval scenarios
 ```
@@ -57,7 +56,6 @@ forgebee/
 
 ### Token efficiency
 - **Routing index** (`INDEX.md`) — Claude reads 1 file once per session vs. scanning every agent/skill/command frontmatter block
-- **Terse-report mode** — sub-agent reports compress ~65% via `responseStyle: "orchestrator"` contract
 - **Learnings compression** — `/learn` and the daily session-start digest age entries >14 days, archive originals
 - **Bloat-trimmed agents** — 6 worst offenders moved to `references/` (1,733 lines extracted)
 
@@ -69,7 +67,7 @@ forgebee/
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
-- **36 skills** — 14 inline + 22 context:fork
+- **35 skills** — 13 inline + 22 context:fork
 - **28 lifecycle hooks** across 9 events
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 

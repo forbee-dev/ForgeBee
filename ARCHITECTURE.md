@@ -22,7 +22,7 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 | Main-thread agent | `forgebee/settings.json` → `agents/orchestrator.md` | runs the main conversation every turn; `orchestrator-mode.js` adds the rules each prompt and blocks main-thread edits except tiny ones and orchestration files. Opt out: `agents/direct.md` |
 | Agents (46) | `forgebee/agents/*.md` | dispatched via `Agent` (formerly `Task`) as `forgebee:<name>` |
 | References | `forgebee/references/*.md` | read by agents on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
-| Skills (36) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator` |
+| Skills (35) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator` |
 | Commands (39) | `forgebee/commands/*.md` | `/name` slash invocation |
 | Shared contracts | `forgebee/skills/_review-finding-contract.md`, `_debate-protocol.md` | imported by review/debate skills |
 

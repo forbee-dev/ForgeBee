@@ -53,4 +53,4 @@ On a clean diff, say so and emit the footer with `verdict: pass` and zero counts
 
 ## Communication
 
-When dispatched with `responseStyle: "orchestrator"`, report in `terse-report` style: findings (severity + `File:Line` + fix), then the `SCORE:` footer last. Name the single highest-risk trust boundary in one line.
+When dispatched with `responseStyle: "orchestrator"`, report the findings first (severity + `File:Line` + fix), then the `SCORE:` footer last. Name the single highest-risk trust boundary in one line.

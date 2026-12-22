@@ -59,11 +59,17 @@ try {
   test('follow-up does not leak across sessions', () => {
     assert.ok(!route('yes, do it', 'other').includes('Follow-up'));
   });
-  test('build intent names /team as the default and /workflow for ADR work, prefixed', () => {
-    const ctx = route('implement the export button from this ticket', 'b1');
-    assert.ok(/`\/forgebee:team` — default/.test(ctx), ctx);
-    assert.ok(/`\/forgebee:workflow` — only when .*ADR/.test(ctx), ctx);
-    assert.ok(!/`\/(?!forgebee:)[\w-]+`/.test(ctx), ctx);
+  test('build, debug, refactor, and TDD prompts get no intent banner', () => {
+    for (const [session, prompt] of [
+      ['b1', 'implement the export button from this ticket'],
+      ['b2', 'debug why the checkout total is wrong'],
+      ['b3', 'refactor the payments module'],
+    ]) {
+      assert.strictEqual(route(prompt, session), '', prompt);
+    }
+    const tdd = route('write tests before you add the tax rule, tdd', 'b4');
+    assert.ok(names(tdd).includes('forgebee:tdd-enforcer'), tdd);
+    assert.ok(!tdd.includes('TDD mode available') && !tdd.includes('state your route'), tdd);
   });
   test('main-thread agents are never suggested', () => {
     const n = names(route('orchestrator direct mode for the orchestrator'));
@@ -103,13 +109,11 @@ try {
   test('lowercase red does not route to tdd-enforcer (g6)', () => {
     assert.ok(!names(route('the tests are red after my change', 'g6')).includes('forgebee:tdd-enforcer'), 'g6');
   });
-  test('positive controls still route (rows g1-g4)', () => {
+  test('positive controls still route (rows g1-g3)', () => {
     assert.ok(names(route('set up RLS policies in supabase', 'g3a')).includes('forgebee:supabase-specialist'), 'g1');
     const sec = names(route('run a security review before I push', 'g3b'));
     assert.ok(['review-security', 'security-auditor', 'wordpress-security', 'security'].some(x => sec.includes(`forgebee:${x}`)), `g2 ${sec.join()}`);
     assert.ok(names(route('build a WordPress plugin REST endpoint', 'g3c')).includes('forgebee:wordpress-backend'), 'g3');
-    const dbg = route('debug why the checkout total is wrong', 'g3d');
-    assert.ok(dbg.includes('Debug intent detected') || names(dbg).includes('forgebee:debugger-detective'), 'g4');
   });
   // Labeled rows: the strict rule plus curated triggers (user decision, 2026-12-18).
   test('curated triggers route alone (rows h1-h3)', () => {

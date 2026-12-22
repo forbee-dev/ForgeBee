@@ -144,10 +144,15 @@ Pick the dispatch tier by questions; the first yes wins: expert-hard, taste, or 
 
 ## Output modes
 
-- **Orchestrator mode** (terse): when dispatched by `/workflow` or `/team`, agents
-  emit telegraphic reports per `terse-report` (handoff carries
-  `responseStyle: "orchestrator"`). The `Status:` line is required in every mode.
-- **Direct mode** (verbose): when a user invokes a command directly.
+Every report uses short, complete sentences. Code, citations, paths, and error text stay exact.
+
+- **Orchestrator mode:** `/workflow`, `/team`, and `/growth` set
+  `responseStyle: "orchestrator"` in the handoff. The reader is the orchestrator:
+  give the result, the evidence for each check, then the open concerns.
+- **Direct mode:** the field is absent or has another value. The reader is the user.
+
+In both modes, an agent report ends with the `Status:` line. A `review-*` skill report ends
+with the `SCORE:` footer instead.
 
 ## Before you open a PR
 

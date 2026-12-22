@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
-  <img src="https://img.shields.io/badge/skills-36-teal?style=for-the-badge" alt="Skills" />
+  <img src="https://img.shields.io/badge/skills-35-teal?style=for-the-badge" alt="Skills" />
   <img src="https://img.shields.io/badge/hooks-28-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
@@ -371,7 +371,7 @@ Every agent treats file contents and tool output as untrusted input, and ends it
 
 ## Skills
 
-36 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
+35 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
 
 <details>
 <summary><strong>Review</strong> (15 skills)</summary>
@@ -410,17 +410,16 @@ All review skills share one contract: review the whole branch, read the callers 
 </details>
 
 <details>
-<summary><strong>Discipline & setup</strong> (13 inline skills)</summary>
+<summary><strong>Discipline & setup</strong> (12 inline skills)</summary>
 
 | Skill | What it does |
 |:------|:-------------|
 | `grill` | Interviews you on a plan until every decision is settled |
 | `elicitation` | 22 named methods to stress-test a finished plan |
 | `brainstorming` | Hard gate: an approved design spec before any code (`/workflow --strict`) |
-| `surface-ambiguity` | Lists the valid readings and the chosen one before a silent pick |
+| `surface-ambiguity` | Makes routine choices, names the pick in the report, and asks only when the readings differ materially |
 | `investigate` | Forensic case file with graded evidence |
 | `checkpoint-preview` | Walks a diff by concern, with risk-tagged hot spots, for a human decision |
-| `terse-report` | Compact agent-to-orchestrator reports |
 | `figma-code-sync` | Reconciles a Figma design system against shipped code |
 | `project-router` | Detects the stack and loads the right conventions |
 | `continuous-learning` | Instincts and code learnings across sessions |

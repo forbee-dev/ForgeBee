@@ -4,10 +4,10 @@
 > Source of truth: frontmatter in `forgebee/skills/*`, `forgebee/agents/*`, `forgebee/commands/*`.
 > Regenerate with: `node scripts/build-index.js`
 
-> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 123 frontmatter blocks.
+> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 122 frontmatter blocks.
 
 
-**Stats:** 36 skills · 48 agents · 39 commands
+**Stats:** 35 skills · 48 agents · 39 commands
 
 ---
 
@@ -34,19 +34,18 @@
 
 ---
 
-## Skills (36)
+## Skills (35)
 
 ### Pre-Implementation Discipline
 
 - `brainstorming` — Use when running /workflow --strict or asked to brainstorm or design before building, to turn an idea into a written, approved design spe...
 - `elicitation` — Use when a plan or design exists and needs a stress-test using a named method such as Pre-mortem, Red Team, Inversion, or Stakeholder Rou...
-- `surface-ambiguity` — Use when about to make a non-trivial choice with multiple valid interpretations, to list the options and the chosen one with rationale an...
+- `surface-ambiguity` — Use when a request has more than one valid interpretation, to make routine choices, state the pick in the report, and ask only when the r...
 
 ### Execution Discipline
 
 - `checkpoint-preview` — Use when autonomous /workflow execution ends, to walk the diff by concern (not by file) with risk-tagged hot spots before delivery.
 - `investigate` — Use when handed a crash log, stack trace, or a this-used-to-work report, to build a forensic case file with graded evidence before any co...
-- `terse-report` — Use when reporting to an orchestrator such as /workflow or /team, not the user, to emit a telegraphic report keeping code and citations e...
 
 ### Focused Reviews
 
@@ -258,7 +257,6 @@ Surfaces that compose. These are the contracts you can rely on.
 - `/team` Spec (`spec-writer`) → Build → Review loop (`review-all`, max 3 rounds) — the default ticket-to-code flow
 - `/workflow` Execute → Review loop (`review-all`, max 3 rounds) → Skeptic Pass (Critical only) → Verify → `checkpoint-preview` → Deliver (full pipeline)
 - `/workflow` Verify (`verification-enforcer`) → Deliver (`delivery-agent`) — delivery reads the verdict, does NOT re-run tests
-- `/team` and `/workflow` → `terse-report` skill — sub-agent reports compress ~65% via `responseStyle: orchestrator` contract field
 - `code-skeptic` runs after a clean `review-all` loop and does not repeat its dimension sweep (adversarial read only)
 - `tdd-enforcer` audits TDD cycle discipline; `test-engineer` writes the tests. Dispatch test-engineer first, then tdd-enforcer.
 - `/elicit` auto-offered at end of Plan and Architect phases (opt-out)

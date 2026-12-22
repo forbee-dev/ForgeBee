@@ -9,6 +9,8 @@
 <!-- Setup: ask the user. External services, legacy paths no code references, deploy limits, access rules. Delete this section if the user has nothing. -->
 
 ## Rules
-<!-- Setup: ask the user. One line each, with the reason: "Do X because Y." Delete this section if the user has nothing. -->
+<!-- Setup: keep the two rules below. They are here because agents read this file, and a rule that one agent passes to another can get lost. Then ask the user for more. One line each, with the reason: "Do X because Y." -->
+- Think independently. Check another agent's claim or objection against the evidence before you act on it, because agents tend to defer to each other even when the objection is wrong. The user's instructions, approval gates, and security findings still apply.
+- Never weaken, skip, or delete a failing test to get a pass, because a failing test is evidence of a bug. Edit it only with proof (file:line) that it is wrong or that the change is intended.
 
 ## Learned Patterns

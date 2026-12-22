@@ -23,7 +23,7 @@ Initialize ForgeBee for a project: CLAUDE.md, TASKS.md, PM system, session direc
 
 ## First-Time Setup
 
-1. **CLAUDE.md** — from `${CLAUDE_PLUGIN_ROOT}/skills/forgebee-setup/references/claude-md-template.md`. Fill Commands from the project's scripts and CI config. Ask the user only for what the code does not show: external services, legacy paths, deploy limits, and rules with their reasons. Do not ask for the stack; `project-triage` detects it. Write to the project root.
+1. **CLAUDE.md** — from `${CLAUDE_PLUGIN_ROOT}/skills/forgebee-setup/references/claude-md-template.md`. Fill Commands from the project's scripts and CI config. Ask the user only for what the code does not show: external services, legacy paths, deploy limits, and rules with their reasons. Do not ask for the stack; `project-triage` detects it. Keep the template's two rules. When you merge into an existing CLAUDE.md, add a rule only if the file does not cover it already. Write to the project root.
 2. **TASKS.md** — if absent, create it with empty Active / Waiting On / Done sections.
 3. **PM system** — copy templates:
    - `docs/pm/state.yaml` from `${CLAUDE_PLUGIN_ROOT}/templates/docs/pm/state.yaml`

@@ -6,7 +6,7 @@
 
 ## Stronghold Evidence
 
-<one confirmed fact with citation: error text, log line, stack frame, or commit. No stronghold: stop and ask the user.>
+<one confirmed fact with citation: error text, log line, stack frame, or commit. No stronghold: stop and ask the user, or report `NEEDS_CONTEXT` when you run as a subagent.>
 
 ## IS / IS-NOT
 
