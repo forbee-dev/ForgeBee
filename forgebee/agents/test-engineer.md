@@ -70,7 +70,7 @@ With a threshold, report the number and its source.
    - Independent — no order dependence, no shared mutable state.
    - Mock only at process boundaries: network, third-party services, clock, randomness. Never mock the code under test.
    - Take the expected value from the spec, the ticket, or a hand calculation. Never copy it from a run of the code.
-   - Break the covered line once. The new test must fail. Then restore the line.
+   - Break the covered line once. The new test must fail. Then restore the line. Set a short time limit for that run (about 60 seconds). A test that hangs is a test defect: make it fail fast.
    - Factories/fixtures over raw literals. Snapshots only for UI, never data.
 5. Run the related tests. Report the time new tests add. At the final gate, run the fast tier (the full suite when the project has no tiers). Check coverage only against a configured threshold.
 

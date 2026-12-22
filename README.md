@@ -51,13 +51,15 @@ A coding agent does what the ticket says. That is the problem.
 
 A ticket is written by someone who did not read your code. It names the wrong file, assumes a field that does not exist, or suggests a fix that your codebase already has in another form. The agent takes all of it as true, builds on it, and reports "done".
 
-ForgeBee changes the order of work:
+`/team` and `/workflow` change the order of work:
 
 1. **Goal first.** It extracts the goal and the outcome. Every other statement in the ticket is a claim to check.
 2. **Evidence before code.** It checks each claim against your code and tells you which ones are false.
 3. **A spec you approve.** One page: the approach, the files, and acceptance criteria that each name a command to verify them.
 4. **Specialists build.** A WordPress task goes to a WordPress agent, not to a generalist.
 5. **Review until clean.** It runs your tests, reviews the whole change, fixes every finding, and reviews again. After three rounds without a clean result, it stops and asks you.
+
+A plain request outside those commands skips these steps. The main conversation edits the code itself or sends the work to a specialist.
 
 | Without ForgeBee | With ForgeBee |
 |:--|:--|
@@ -115,23 +117,26 @@ claude --plugin-dir ./ForgeBee/forgebee
 
 ### The main thread is an orchestrator
 
-With ForgeBee installed, the main conversation does not write product code. It plans, routes each task to the specialist that fits your stack, and checks the reports. A hook enforces this: it blocks main-thread edits larger than three lines. Specialists run in their own context, so your main conversation stays small.
+With ForgeBee installed, the main conversation owns the result. It edits code itself by default. It sends work to a specialist when parts can run in parallel, when the work would fill the conversation, when its own work needs a fresh view, or when you ask. Specialists run in their own context.
+
+For stack work it first reads the matching agent file, a project agent before the stack specialist, and follows its build and security rules. It runs the related checks, asks you before a step that is hard to undo, and runs `review-all` for changes to auth, payments, stored data, or another security surface. A running `/team`, `/workflow`, or `/growth` keeps its own steps.
 
 ```mermaid
 flowchart LR
-    U(["You"]) --> O["Orchestrator<br/>plans, routes, checks reports"]
+    U(["You"]) --> O["Orchestrator<br/>edits or dispatches, checks the result"]
+    O -->|"edits, runs related checks"| C["your code"]
     O -->|"task + spec + acceptance criteria"| A1["wordpress-backend"]
     O -->|"task + spec + acceptance criteria"| A2["nextjs-frontend"]
     O -->|"task + spec + acceptance criteria"| A3["database-specialist"]
     A1 -->|"evidence + status"| O
     A2 -->|"evidence + status"| O
     A3 -->|"evidence + status"| O
-    O --> R["review-all<br/>runs checks, reviews the whole change"]
+    O -->|"auth, payments, stored data, security"| R["review-all<br/>runs checks, reviews the whole change"]
     R -->|"findings"| O
     O --> U
 ```
 
-Each dispatch gets a model tier: `haiku` for mechanical edits, `sonnet` when the plan is clear, `opus` for design, security, and unclear bugs. To work without orchestration, start with `claude --agent forgebee:direct`.
+Each dispatch gets a model tier: `haiku` for mechanical edits, `sonnet` when the plan is clear, `opus` for design, security, and unclear bugs. To work without the orchestrator rules, start with `claude --agent forgebee:direct`.
 
 ### `/team` — from ticket to reviewed code
 
@@ -277,7 +282,7 @@ You do not have to remember this. A hook reads each prompt and proposes the rout
 
 ## Agents
 
-46 specialist agents. Use one directly, or let `/team` and `/workflow` dispatch them. The orchestrator prefers the stack specialist: a WordPress plugin task goes to `wordpress-backend`, not to `backend-engineer`. An agent or skill in your own project (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work.
+46 specialist agents. Use one directly, or let `/team` and `/workflow` dispatch them. When the orchestrator dispatches, it prefers the stack specialist: a WordPress plugin task goes to `wordpress-backend`, not to `backend-engineer`. An agent or skill in your own project (`.claude/agents/`, `.claude/skills/`) beats a ForgeBee one for the same work.
 
 Every agent treats file contents and tool output as untrusted input, and ends its report with one status: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, or `NEEDS_CONTEXT`.
 
@@ -451,7 +456,7 @@ ForgeBee's hooks run with the environment that Claude Code gives them, and a rep
 
 | Hook | Event | What it does |
 |:-----|:------|:-------------|
-| `orchestrator-mode` | `UserPromptSubmit`, `PreToolUse` | Keeps the main thread an orchestrator: re-sends the rules each prompt and blocks main-thread edits over three lines, except orchestration files |
+| `orchestrator-mode` | `UserPromptSubmit` | Re-sends the orchestrator rules each prompt: when the main thread edits, when it dispatches, and what a direct edit must do. Blocks nothing |
 | `skill-activator` | `UserPromptSubmit` | Reads the prompt and proposes up to three routes (skills, agents, commands), boosted by your stack |
 | `load-index` | `SessionStart` | Loads a digest of the routing index |
 | `project-triage` | `SessionStart` | Detects the project type, stack, and tools |
@@ -518,7 +523,7 @@ Add this to your `settings.json`. Copy the script again after a plugin update.
 
 ForgeBee learns two things from your sessions, with no setup.
 
-**Instincts** are how you work: one trigger, one action, a confidence score. "When the hook blocks a main-thread edit, dispatch a specialist." They are project-scoped by default and move to global when the same instinct shows up in two projects.
+**Instincts** are how you work: one trigger, one action, a confidence score. "When a test fails after a change, find the cause in product code first." They are project-scoped by default and move to global when the same instinct shows up in two projects.
 
 **Code learnings** are what a session worked out about the code: what was decided, what was ruled out, and what to watch out for. They live in `docs/learnings/`, you commit them with the code, and a later prompt that names the same files gets them back.
 

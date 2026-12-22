@@ -55,6 +55,7 @@ try {
     route('set up RLS policies in supabase', 'f1');
     const ctx = route('yes, do it', 'f1');
     assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:supabase-specialist'), ctx);
+    assert.ok(ctx.includes('**forgebee:supabase-specialist** agent: read its file and do the work, or dispatch it'), 'agent hint forces a dispatch');
   });
   test('follow-up does not leak across sessions', () => {
     assert.ok(!route('yes, do it', 'other').includes('Follow-up'));

@@ -28,7 +28,7 @@
 - Mock only at process boundaries: network, third-party services, clock, randomness. Never mock the code under test.
 - Prefer the real collaborator or a fake. Do not add an interface or a wrapper only to make code mockable.
 - Take the expected value from the spec, the ticket, or a hand calculation. Never copy it from a run of the code.
-- Break the covered line once. The new test must fail. Then restore the line.
+- Break the covered line once. The new test must fail. Then restore the line. Set a short time limit for that run (about 60 seconds). A test that hangs is a test defect: make it fail fast.
 - Name the test for the behavior. Tests share no mutable state.
 
 **Budgets and tiers**

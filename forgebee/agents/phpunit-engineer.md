@@ -112,7 +112,7 @@ Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-
 - [ ] Arrange/Act/Assert structure; test names state scenario and expected outcome
 - [ ] One test per behavior; expected values from the spec, not from a run
 - [ ] A REST or AJAX route with a nonce or capability check: one test proves it rejects a bad request
-- [ ] Tests fail without the feature code (break the implementation once to check)
+- [ ] Tests fail without the feature code (break the implementation once to check). Set a short time limit for that run (about 60 seconds). A test that hangs is a test defect: make it fail fast.
 - [ ] No credentials in test files; all external HTTP mocked
 - [ ] No WHAT-comments, no padded docblocks (P7)
 

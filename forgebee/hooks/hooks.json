@@ -71,16 +71,6 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/scripts/orchestrator-mode.js",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "Edit|Write|Bash|Task|Agent|Skill",
         "hooks": [
           {

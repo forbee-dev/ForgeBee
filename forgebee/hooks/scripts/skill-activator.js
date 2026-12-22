@@ -387,7 +387,7 @@ async function main() {
   for (const { entry } of ranked) {
     let how;
     if (entry.kind === 'agent') {
-      how = `dispatch the **forgebee:${entry.name}** agent`;
+      how = `**forgebee:${entry.name}** agent: read its file and do the work, or dispatch it`;
     } else if (entry.kind === 'command') {
       how = `run **/forgebee:${entry.name}**`;
     } else {
@@ -482,7 +482,7 @@ async function main() {
   if (MATCHED) {
     CONTEXT += `📌 Routing candidates (use one only when it fits the task):\n${MATCHED}`;
   } else if (CONTINUED) {
-    CONTEXT += `📌 Follow-up — earlier routing for this task still applies:\n${CONTINUED}`;
+    CONTEXT += `📌 Follow-up — earlier candidates for this task (use one only when it fits):\n${CONTINUED}`;
   }
 
   if (CONTEXT) {

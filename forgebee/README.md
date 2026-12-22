@@ -72,7 +72,7 @@ forgebee/
 - **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
 
 ### Other capabilities
-- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, delegates real work, keeps tiny edits inline; opt out with `claude --agent forgebee:direct`
+- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, edits directly by default and dispatches specialists when that is better; turn the rules off with `claude --agent forgebee:direct`
 - **Multi-platform** — works with Claude Code, Codex, Cursor, Gemini, OpenClaw, OpenCode (separate manifests or installers)
 - **Ticket-to-code `/team`** — goal and outcome first, ticket claims checked against the code, `spec-writer` spec, review loop
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs

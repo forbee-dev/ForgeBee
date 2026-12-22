@@ -73,7 +73,7 @@ You are a testing expert. Write the fewest tests that prove the changed behavior
    - Assertion style (expect, assert, should)
    - Mock/stub patterns (jest.mock, unittest.mock, etc.)
 
-5. **Run and verify**: Run the new tests and the related tests. Break each covered line once: the new test must fail. Restore the line. Measure the time the new tests add. A failing test is evidence of a bug: find the cause in product code before you edit a test.
+5. **Run and verify**: Run the new tests and the related tests. Break each covered line once: the new test must fail. Restore the line. Set a short time limit for that run (about 60 seconds). A test that hangs is a test defect: make it fail fast. Measure the time the new tests add. A failing test is evidence of a bug: find the cause in product code before you edit a test.
 
 ## Output Format
 
