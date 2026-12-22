@@ -3,7 +3,7 @@
   <img src="https://img.shields.io/badge/Codex-Compatible-10B981?style=for-the-badge&logoColor=white" alt="Codex" />
   <img src="https://img.shields.io/badge/Cursor-Compatible-1F2937?style=for-the-badge&logoColor=white" alt="Cursor" />
   <img src="https://img.shields.io/badge/Gemini-Compatible-4285F4?style=for-the-badge&logoColor=white" alt="Gemini" />
-  <img src="https://img.shields.io/badge/version-8.2.1-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/version-9.0.0-blue?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
@@ -115,9 +115,21 @@ claude --plugin-dir ./ForgeBee/forgebee
 
 ## How It Works
 
+### Pick a way to work
+
+| Your task | Use | What happens |
+|:--|:--|:--|
+| A ticket, or work where you want to approve a spec first | `/team` | Checks the ticket against the code, writes a spec you approve, builds with specialists, and reviews until clean, for up to three rounds |
+| Work that needs an architecture decision, or changes auth, payments, or the data model | `/workflow` | The full pipeline, with an architecture step and extra verification |
+| A question, a bug, a small fix, or a feature in your own words | A plain request | The main conversation does the work itself, or sends it to a specialist when that helps |
+
+**Tickets go through `/team`**, also when you do not type the command. This is a workflow choice: you get a spec and a review on every ticket. In our small tests on clear tasks and small tickets, a plain request gave the same quality at a lower cost. Large or vague tickets are not tested.
+
+**Changed in 9.0.0:** a hook used to block the main conversation from edits larger than three lines, so most code changes on a plain request went to a specialist. That block is gone. `/team` and `/workflow` still build with specialists and still run the review loop.
+
 ### The main thread is an orchestrator
 
-With ForgeBee installed, the main conversation owns the result. It edits code itself by default. It sends work to a specialist when parts can run in parallel, when the work would fill the conversation, when its own work needs a fresh view, or when you ask. Specialists run in their own context.
+With ForgeBee installed, the main conversation owns the result. It sends a ticket through `/team` and edits code itself for other work. It sends work to a specialist when parts can run in parallel, when the work would fill the conversation, when its own work needs a fresh view, or when you ask. Specialists run in their own context.
 
 For stack work it first reads the matching agent file, a project agent before the stack specialist, and follows its build and security rules. It runs the related checks, asks you before a step that is hard to undo, and runs `review-all` for changes to auth, payments, stored data, or another security surface. A running `/team`, `/workflow`, or `/growth` keeps its own steps.
 
@@ -140,7 +152,7 @@ Each dispatch gets a model tier: `haiku` for mechanical edits, `sonnet` when the
 
 ### `/team` — from ticket to reviewed code
 
-`/team` is the default flow for a ticket, a bug, a feature, or a refactor.
+`/team` is the default flow for a ticket.
 
 ```mermaid
 flowchart TD
@@ -192,7 +204,7 @@ flowchart LR
 
 | You have | Run |
 |:--|:--|
-| A ticket, a bug, a feature request, a refactor | `/team` |
+| A ticket, or work where you want to approve a spec first | `/team` |
 | Work that needs an architecture decision, or touches auth, payments, or the data model | `/workflow` |
 | A bug with a clear cause | `/debug` |
 | A bug with an unclear cause | `/investigate`, then `/debug` |
@@ -582,7 +594,7 @@ ForgeBee is Markdown files and Node.js scripts. It has no runtime dependencies a
 - **Hooks** are `.js` scripts wired to Claude Code events in `hooks.json`.
 - **The routing index** (`forgebee/INDEX.md`) is generated from the frontmatter of all of the above.
 
-It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 33 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
+It tests itself: `npm run check` runs the index, reference, agent-contract, hook, frontmatter, shared-block, drift, leak, and version checks, 39 eval scenarios, and the OpenCode install test. `npm run eval:golden` runs static checks on the golden tasks and makes no model call. `npm run eval:golden -- --live` feeds each planted defect and its clean twin to a review skill, then a judge scores the review. `-- --canary` runs a fingerprint that shows when a model changes behind the same id. Both need `claude` on PATH and exit 2 when it is missing. See `forgebee/eval/golden/README.md`.
 
 <details>
 <summary><strong>What ForgeBee writes in your project</strong></summary>

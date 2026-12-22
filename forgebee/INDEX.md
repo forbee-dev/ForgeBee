@@ -16,8 +16,9 @@
 
 | User Intent | Route |
 |---|---|
-| Build from a ticket, bug, or feature request | `/team` (default: goal → verified spec → build → review loop) |
+| Build from a ticket (key, link, or pasted text) | `/team` (default: goal → verified spec → build → review loop) |
 | Work that needs an ADR, or touches auth/payments/data model | `/workflow` (full pipeline) |
+| A bug, feature, or small change in your own words | Work directly; `/team` when you want a spec to approve first |
 | Build a feature with design-first | `/workflow --strict` (triggers `brainstorming` hard-gate) |
 | Pre-push thorough review | `/review-all` |
 | Focused single-dimension review | `/review` (or specific: `/security`, `/perf`, etc.) |

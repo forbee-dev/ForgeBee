@@ -29,15 +29,15 @@ forgebee/
 │   ├── investigate/             # Forensic case files (Confirmed/Deduced/Hypothesized)
 │   ├── project-router/          # Stack detection + routing
 │   ├── requirements-{advocate,skeptic,judge}/ # Requirements debate triad (context: fork)
-│   ├── review-*/                # 11 focused review skills (context: fork)
+│   ├── review-*/                # 14 focused review skills (context: fork)
 │   ├── review-all/              # Inline pre-push quality gate
 │   ├── strategy-{advocate,skeptic,judge}/  # Strategy debate triad (context: fork)
 │   └── surface-ambiguity/       # Catch silent picks mid-task
-├── templates/                   # Decision log, addendum, failure-capture, investigation case file, prompt-defense baseline
+├── templates/                   # Decision log, addendum, case files, implementer handoff, shared agent blocks, PM starter files
 └── eval/                        # Eval scenarios
 ```
 
-## Key Features (v8.2.1)
+## Key Features (v9.0.0)
 
 ### Behavioral discipline (Karpathy principles)
 - **P1 Trace test** — every changed line traces to the user's request; no drive-by edits
@@ -69,7 +69,7 @@ forgebee/
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
 - **35 skills** — 13 inline + 22 context:fork
 - **28 lifecycle hooks** across 9 events
-- **6 templates** — decision log, addendum, failure-capture, investigation case file, prompt-defense baseline, brainstorming/spec
+- **8 templates** — decision log, addendum, failure-capture, investigation case file, implementer handoff, prompt-defense baseline, Karpathy principles, web CSS rules
 
 ### Other capabilities
 - **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, edits directly by default and dispatches specialists when that is better; turn the rules off with `claude --agent forgebee:direct`

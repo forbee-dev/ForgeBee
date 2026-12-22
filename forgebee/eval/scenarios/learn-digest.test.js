@@ -471,6 +471,17 @@ test('session-save records the model of the last assistant entry, not an Agent t
   assert.ok(Number.isFinite(Date.parse(state.freshness_epoch)), state.freshness_epoch);
 });
 
+test('session-save records no model when learning is disabled', () => {
+  const ctx = fresh();
+  const transcript = path.join(ctx.dir, 'transcript.jsonl');
+  fs.writeFileSync(transcript, JSON.stringify({ type: 'assistant', message: { model: 'claude-opus-5-5', content: [] } }) + '\n');
+  fs.mkdirSync(path.join(ctx.home, '.claude', 'forgebee-learning'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.home, '.claude', 'forgebee-learning', 'disabled'), '');
+  const r = run(ctx, SESSION_SAVE, [], { session_id: 's1', transcript_path: transcript });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(!fs.existsSync(stateFile(ctx)), 'model state written');
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try {

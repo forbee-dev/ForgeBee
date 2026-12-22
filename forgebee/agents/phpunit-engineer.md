@@ -101,7 +101,7 @@ Templates and worked examples: read `${CLAUDE_PLUGIN_ROOT}/references/phpunit-en
 
 ## Self-Review (before marking done)
 
-Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. In `/team` and `/workflow`, `review-all` runs the full review after you.
 
 **Run and show output:**
 - [ ] Related tests pass: `phpunit --group <name>` or `wp-env run tests-cli phpunit --group <name>`

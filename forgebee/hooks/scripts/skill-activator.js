@@ -8,6 +8,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const common = require('./_common.js');
 
@@ -112,6 +113,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'skill',
         name: entry,
+        file: skillPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -136,6 +138,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'agent',
         name: frontmatter.name || entry.replace(/\.md$/, ''),
+        file: agentPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -157,6 +160,7 @@ function buildRoutingManifest() {
       entries.push({
         kind: 'command',
         name: frontmatter.name || entry.replace(/\.md$/, ''),
+        file: commandPath,
         description: frontmatter.description || '',
         triggers: extractTriggers(content),
       });
@@ -383,15 +387,22 @@ async function main() {
 
   let MATCHED = '';
 
-  // Plugin installs register every surface as `forgebee:<name>`.
+  // Plugin installs register every surface as `forgebee:<name>`. The project's and the
+  // user's own `.claude` surfaces keep their bare name. An installed plugin can live under
+  // ~/.claude/plugins, so match the surface folder, not `.claude` alone.
+  const ownRoots = [PROJECT_DIR, os.homedir()].map(d => path.resolve(d, '.claude'));
   for (const { entry } of ranked) {
+    const file = entry.file ? path.resolve(entry.file) : '';
+    const own = ownRoots.some(root => file.startsWith(path.join(root, `${entry.kind}s`) + path.sep));
+    const name = own ? entry.name : `forgebee:${entry.name}`;
     let how;
     if (entry.kind === 'agent') {
-      how = `**forgebee:${entry.name}** agent: read its file and do the work, or dispatch it`;
+      const shown = file.startsWith(os.homedir() + path.sep) ? '~' + file.slice(os.homedir().length) : file;
+      how = `**${name}** agent: read ${shown || 'its file'} and do the work, or dispatch it`;
     } else if (entry.kind === 'command') {
-      how = `run **/forgebee:${entry.name}**`;
+      how = `run **/${name}**`;
     } else {
-      how = `use the **forgebee:${entry.name}** skill`;
+      how = `use the **${name}** skill`;
     }
     MATCHED += `- ${how} — ${entry.description}\n`;
   }

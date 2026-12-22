@@ -8,7 +8,7 @@ surface so the framework stays consistent and the gates stay green. See
 ## The golden rule
 
 `forgebee/` is the **single source of truth**. `forgebee/INDEX.md` is **auto-generated**
-— never hand-edit it. `.claude/` is a **regenerable local mirror** (gitignored). After
+— never hand-edit it. `.claude/` is **local state** (gitignored). After
 any surface change, run `node scripts/build-index.js` and `npm run check`.
 
 ## Adding a surface
@@ -109,8 +109,9 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 
 ### Shared blocks
 
-Agents copy two blocks from `forgebee/templates/` byte for byte, from the first `## `
-heading to the end: `prompt-defense-baseline.md` and `karpathy-principles.md`. Edit the
+Agents copy three blocks from `forgebee/templates/` byte for byte, from the first `## `
+heading to the end: `prompt-defense-baseline.md`, `karpathy-principles.md`, and
+`web-css-rules.md` (only the agents that write CSS). Edit the
 template, then copy the change into each agent. `scripts/check-shared-blocks.js` fails on
 drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
 block and are exempt.

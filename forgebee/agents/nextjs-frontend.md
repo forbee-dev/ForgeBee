@@ -55,7 +55,7 @@ Patterns (route structure, Server Actions, caching, Tailwind v4, Supabase SSR cl
 
 ## Self-Review (before marking done)
 
-Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. In `/team` and `/workflow`, `review-all` runs the full review after you.
 
 **Run and show output:**
 - [ ] `npm run build` succeeds

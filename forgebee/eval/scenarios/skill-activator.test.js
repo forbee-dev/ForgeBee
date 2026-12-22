@@ -14,11 +14,11 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const HOOK = path.join(ROOT, 'hooks', 'scripts', 'skill-activator.js');
 const SCRATCH = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fb-activator-')));
 
-function route(prompt, session = 's1') {
+function route(prompt, session = 's1', project = SCRATCH) {
   const r = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ session_id: session, prompt }),
-    cwd: SCRATCH,
-    env: { ...process.env, HOME: SCRATCH, CLAUDE_PLUGIN_ROOT: ROOT, CLAUDE_PROJECT_DIR: SCRATCH },
+    cwd: project,
+    env: { ...process.env, HOME: SCRATCH, CLAUDE_PLUGIN_ROOT: ROOT, CLAUDE_PROJECT_DIR: project },
     encoding: 'utf8',
     timeout: 10000,
   });
@@ -55,7 +55,17 @@ try {
     route('set up RLS policies in supabase', 'f1');
     const ctx = route('yes, do it', 'f1');
     assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:supabase-specialist'), ctx);
-    assert.ok(ctx.includes('**forgebee:supabase-specialist** agent: read its file and do the work, or dispatch it'), 'agent hint forces a dispatch');
+    const file = path.join(ROOT, 'agents', 'supabase-specialist.md');
+    assert.ok(ctx.includes(`**forgebee:supabase-specialist** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
+  });
+  test('a project agent keeps its bare name and shows its file', () => {
+    const project = path.join(SCRATCH, 'own');
+    fs.mkdirSync(path.join(project, '.claude', 'agents'), { recursive: true });
+    fs.writeFileSync(path.join(project, '.claude', 'agents', 'zebrafish-keeper.md'),
+      '---\nname: zebrafish-keeper\ndescription: Use when feeding zebrafish in an aquarium.\n---\n');
+    const ctx = route('the zebrafish keeper should plan the aquarium feeding', 'own', project);
+    assert.ok(ctx.includes('**zebrafish-keeper** agent: read ~/own/.claude/agents/zebrafish-keeper.md and do the work, or dispatch it'), ctx);
+    assert.ok(!ctx.includes('forgebee:zebrafish-keeper'), ctx);
   });
   test('follow-up does not leak across sessions', () => {
     assert.ok(!route('yes, do it', 'other').includes('Follow-up'));

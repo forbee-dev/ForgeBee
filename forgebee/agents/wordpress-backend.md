@@ -123,7 +123,7 @@ Settle architecture before the first `get_field()` call.
 
 ## Self-Review (before marking done)
 
-Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you. Show command output and snippets as evidence, not "I followed WPCS."
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. In `/team` and `/workflow`, `review-all` runs the full review after you. Show command output and snippets as evidence, not "I followed WPCS."
 
 - [ ] `phpcs --standard=WordPress` passes (when available)
 - [ ] Input sanitized (after `wp_unslash`), output escaped

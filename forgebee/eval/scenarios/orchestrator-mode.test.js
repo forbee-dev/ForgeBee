@@ -18,8 +18,8 @@ const PROJECT = path.join(SCRATCH, 'proj');
 fs.mkdirSync(HOME);
 fs.mkdirSync(PROJECT);
 
-function run(input) {
-  const r = spawnSync(process.execPath, [HOOK], {
+function run(input, hook = HOOK) {
+  const r = spawnSync(process.execPath, [hook], {
     input: JSON.stringify(input),
     cwd: PROJECT,
     env: { ...process.env, HOME, CLAUDE_PROJECT_DIR: PROJECT },
@@ -31,8 +31,8 @@ function run(input) {
 
 const main = { agent_type: 'forgebee:orchestrator' };
 // Claude Code caps additionalContext at 10,000 characters (code.claude.com/docs/en/hooks).
-// The rules go out on every prompt, so 3,600 bytes is a context-cost budget, not a platform limit.
-const RULES_MAX_BYTES = 3600;
+// The rules go out on every prompt, so 3,800 bytes is a context-cost budget, not a platform limit.
+const RULES_MAX_BYTES = 3800;
 
 let passed = 0;
 let failed = 0;
@@ -100,10 +100,33 @@ try {
       fs.rmSync(path.join(PROJECT, '.trail'), { recursive: true, force: true });
     }
   });
+  const learningLine = hook => JSON.parse(run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' }, hook).stdout)
+    .hookSpecificOutput.additionalContext.includes('learning-cli.js');
+  test('prompt: learning line is absent when the user disabled learning', () => {
+    const dir = path.join(HOME, '.claude', 'forgebee-learning');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'disabled'), '');
+    try {
+      assert.ok(!learningLine(), 'learning line shown');
+    } finally {
+      fs.rmSync(path.join(HOME, '.claude'), { recursive: true, force: true });
+    }
+  });
+  test('prompt: learning line is absent when auto_learn.enabled is false', () => {
+    const copy = path.join(SCRATCH, 'plugin');
+    for (const d of [['hooks', 'scripts'], ['skills', 'continuous-learning']]) {
+      fs.cpSync(path.join(ROOT, ...d), path.join(copy, ...d), { recursive: true });
+    }
+    const hook = path.join(copy, 'hooks', 'scripts', 'orchestrator-mode.js');
+    assert.ok(learningLine(hook), 'the copy shows the line before the change');
+    fs.writeFileSync(path.join(copy, 'skills', 'continuous-learning', 'config.json'), JSON.stringify({ auto_learn: { enabled: false } }));
+    assert.ok(!learningLine(hook), 'learning line shown');
+  });
   test('prompt: rules say when to edit, when to dispatch, and what a direct edit must do', () => {
     const ctx = JSON.parse(run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' }).stdout).hookSpecificOutput.additionalContext;
     for (const [what, re] of [
-      ['edit by default', /Edit directly by default\./],
+      ['ticket goes to a command', /- A ticket \(key, link, or pasted text\) → run `\/team` with the Skill tool, or `\/workflow` when it needs an architecture decision or changes auth, payments, or the data model\. The user can ask to skip it\./],
+      ['edit by default', /For other work, edit directly by default\./],
       ['when to dispatch', /Dispatch when independent parts can run in parallel, when the work would fill this conversation[^\n]*a fresh view of your own work, or when the user asks/],
       ['handoff read first', /Your own edits follow the implementer handoff: read that file \(path below\) before your first product-code edit\./],
       ['commands keep their steps', /A running `\/team`, `\/workflow`, or `\/growth` keeps its own steps\./],

@@ -64,6 +64,8 @@ function lastAssistantModel(text, cli) {
 function recordSessionModel(transcriptPath) {
   if (typeof transcriptPath !== 'string' || !transcriptPath) return;
   try {
+    const { LEARNING_DIR } = require(path.join(path.dirname(CLI), 'detect-project.js'));
+    if (fs.existsSync(path.join(LEARNING_DIR, 'disabled'))) return;
     const cli = require(CLI);
     const model = lastAssistantModel(readTail(transcriptPath), cli);
     if (model) cli.recordModel(model);
