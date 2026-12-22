@@ -39,6 +39,7 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 - **The learning opt-out works again.** With `~/.claude/forgebee-learning/disabled` present or `auto_learn.enabled` set to `false`, the orchestrator rules no longer ask for a code learning. With the `disabled` file, `session-save` also records no model.
 - **Routing hints name your own surfaces correctly.** A project or user agent or skill is printed with its bare name, not with a `forgebee:` prefix. An agent hint also gives the path of the agent file.
 - **Agent files** say that `review-all` follows them in `/team` and `/workflow`, not on every request.
+- **The version audit skips the eval fixtures again.** Two skip entries had a file name only, but the audit compares paths. An ESLint version in a fixture then failed the release check.
 - **Docs:** the shared-block list, the `.claude/` folder note, and the counts of review skills, templates, and eval scenarios are corrected.
 
 ### Removed
