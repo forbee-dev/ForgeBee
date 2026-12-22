@@ -52,11 +52,11 @@ try {
     assert.ok(!route('check the session-save hook for parallel sessions', 'n1').includes('Follow-up'));
   });
   test('short follow-up carries the last strong routing for the same session', () => {
-    route('set up RLS policies in supabase', 'f1');
+    route('the flutter app crashes on startup', 'f1');
     const ctx = route('yes, do it', 'f1');
-    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:supabase-specialist'), ctx);
-    const file = path.join(ROOT, 'agents', 'supabase-specialist.md');
-    assert.ok(ctx.includes(`**forgebee:supabase-specialist** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
+    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:flutter-expert'), ctx);
+    const file = path.join(ROOT, 'agents', 'flutter-expert.md');
+    assert.ok(ctx.includes(`**forgebee:flutter-expert** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
   });
   test('a project agent keeps its bare name and shows its file', () => {
     const project = path.join(SCRATCH, 'own');
@@ -131,6 +131,14 @@ try {
     const ctx = route('build the ACF field groups with JSON sync, field keys and meta storage', 'same');
     assert.ok(ctx.includes('use the **forgebee:wordpress-backend** skill'), ctx);
     assert.strictEqual(names(ctx).filter(n => n === 'forgebee:wordpress-backend').length, 1, ctx);
+    for (const [name, prompt] of [
+      ['nextjs-frontend', 'Add a Next.js App Router page with a Server Action'],
+      ['supabase-specialist', 'set up RLS policies in supabase'],
+    ]) {
+      const hint = route(prompt, `same-${name}`);
+      assert.ok(hint.includes(`use the **forgebee:${name}** skill`), hint);
+      assert.strictEqual(names(hint).filter(n => n === `forgebee:${name}`).length, 1, hint);
+    }
   });
   test('an own surface with a ForgeBee name replaces the plugin one in the hint', () => {
     const project = path.join(SCRATCH, 'same-name');

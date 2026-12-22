@@ -1,6 +1,6 @@
 # Supabase Specialist — Reference Material
 
-Working library for `${CLAUDE_PLUGIN_ROOT}/agents/supabase-specialist.md`. The persona holds rules; this file holds patterns.
+Working library for the `supabase-specialist` skill. The skill holds rules; this file holds patterns.
 
 ---
 

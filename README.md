@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
-  <img src="https://img.shields.io/badge/skills-39-teal?style=for-the-badge" alt="Skills" />
+  <img src="https://img.shields.io/badge/skills-41-teal?style=for-the-badge" alt="Skills" />
   <img src="https://img.shields.io/badge/hooks-28-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
@@ -206,7 +206,9 @@ flowchart LR
 
 **The request is checked first.** The main agent in orchestrator mode, and each agent that it or a command dispatches, has the rule to check the request against the code before it works. `/team` adds a spec that you approve and a list of rejected claims.
 
-**What is converted.** Four WordPress guides are now skills: `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and `phpunit-engineer`. The main agent loads the skill, and the agent with the same name starts with the same text, so each guide exists once. The other stacks still use agent files.
+**What is converted.** Four WordPress guides are now skills: `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and `phpunit-engineer`. The main agent loads the skill, and the agent with the same name starts with the same text, so each guide exists once.
+
+The `nextjs-frontend` and `supabase-specialist` guides are now skills too. We converted these two so that all six guides have one structure. We did not test the conversion. No text was cut: each rule is in the skill or in the agent. All other stacks still use agent files.
 
 **Why.** Anthropic's recent guidance on current models points the same way. Our own tests also support the change:
 
@@ -217,7 +219,9 @@ flowchart LR
 | WordPress plugin task, Opus 5.6, 2 runs per setup | Agent file, skill, and no build guide: 17 of 17 checks in each run |
 | Same task, Sonnet 5.6, 2 runs per setup | Skill and no build guide: 17 of 17 checks in each run |
 
-**Limits.** The tests are small: few runs, and one WordPress plugin task. The review skills were present in all setups. No test covers themes, blocks, design tokens, PHPUnit, or large and vague tickets. The WordPress task also passed with no build guide, so it does not show that a guide improves the result.
+**A later test: large, vague tickets.** Three tickets with false claims (two in a Node service, one in a WordPress block theme) compared today's `/team` with a version in which the main agent writes the code. Both found all 7 false claims before the build, and both passed all 59 hidden checks. The other version cost 10% less in total, but 23% more on the WordPress ticket. So `/team` keeps its specialists.
+
+**Limits.** The tests are small: one or two runs for each case. No test covers PHPUnit, or the Next.js and Supabase guides. The WordPress plugin task and the block theme ticket also passed without their build guides, so they do not show that a guide improves the result.
 
 The tests show equal quality at a lower or equal cost. They do not show better quality.
 
@@ -411,7 +415,7 @@ Every agent treats file contents and tool output as untrusted input, and ends it
 
 ## Skills
 
-39 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
+41 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
 
 <details>
 <summary><strong>Review</strong> (15 skills)</summary>
@@ -450,7 +454,7 @@ All review skills share one contract: review the whole branch, read the callers 
 </details>
 
 <details>
-<summary><strong>WordPress build guides</strong> (4 inline skills)</summary>
+<summary><strong>Build guides</strong> (6 inline skills)</summary>
 
 The agent with the same name preloads the skill.
 
@@ -460,6 +464,8 @@ The agent with the same name preloads the skill.
 | `wordpress-frontend` | Block and classic themes, templates, `theme.json`, assets |
 | `wp-design-system` | Design tokens, layer ownership, patterns and variations, saved-content safety |
 | `phpunit-engineer` | Unit or integration test, factories, fixtures, REST and AJAX tests |
+| `nextjs-frontend` | App Router, Server and Client Components, Server Actions, caching, Supabase SSR |
+| `supabase-specialist` | Schemas, RLS policies, migrations, Edge Functions, Auth, Realtime, Storage |
 
 </details>
 

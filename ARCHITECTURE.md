@@ -22,12 +22,12 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 | Main-thread agent | `forgebee/settings.json` → `agents/orchestrator.md` | runs the main conversation every turn; `orchestrator-mode.js` adds the rules each prompt. It blocks nothing. Opt out of the rules: `agents/direct.md` |
 | Agents (46) | `forgebee/agents/*.md` | dispatched via `Agent` (formerly `Task`) as `forgebee:<name>` |
 | References | `forgebee/references/*.md` | read by agents and skills on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
-| Skills (39) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator`; preloaded by an agent that names them in `skills:` |
+| Skills (41) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator`; preloaded by an agent that names them in `skills:` |
 | Commands (39) | `forgebee/commands/*.md` | `/name` slash invocation |
 | Shared contracts | `forgebee/skills/_review-finding-contract.md`, `_debate-protocol.md` | imported by review/debate skills |
 
-**Build guides.** `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and
-`phpunit-engineer` exist as a skill and as an agent. The skill holds the stack rules. The agent
+**Build guides.** `wordpress-backend`, `wordpress-frontend`, `wp-design-system`,
+`phpunit-engineer`, `nextjs-frontend`, and `supabase-specialist` exist as a skill and as an agent. The skill holds the stack rules. The agent
 preloads it (`skills:`) and holds only the subagent rules: spec handoff, test policy, escalation,
 and status. The main thread loads the skill with the Skill tool. All other stacks keep their
 rules in the agent file.

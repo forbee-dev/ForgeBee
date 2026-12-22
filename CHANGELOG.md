@@ -21,6 +21,8 @@ Hints show your own surfaces, common rules always load, cut lists say so:
 ### Changed
 
 - **One style rule inside an existing file.** Agents match the file's naming, formatting, and structure, write new logic in the standard idiom, and never copy an unsafe pattern. Before, "match existing style" and "Idiom first" had no tie-break.
+- **A test of `/team` on large, vague tickets.** `/team` keeps its specialists. The README has the numbers (docs: record the /team test on large vague tickets).
+- **Next.js and Supabase build guides are a library.** `nextjs-frontend` and `supabase-specialist` are now skills, with the same structure as the four WordPress guides. The main thread loads the matching skill before it edits, and the agent with the same name preloads it. No text was cut: each rule is in the skill or in the agent. The conversion was not tested; its reason is one common structure. The routing hint shows each guide once, as the skill, and "Next.js" with a dot now gives the hint too. All other stacks still use agent files. The skill count is now 41.
 
 ## [9.0.0] — 2026-12-22
 
