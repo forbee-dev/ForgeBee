@@ -12,6 +12,7 @@ touches:
 
 - Four WordPress build guides are skills. The agent with the same name preloads the skill through `skills:`, so each guide exists once.
 - Every ticket goes through `/team` or `/workflow`. This is the owner's workflow choice, not a measured quality gain.
+- Every agent checks the request before it works (`templates/check-the-request.md`). A specialist got the same wrong brief with and without the rule, one run each. Without it, the agent found the wrong cause but chose its own approach and removed a key from a second file. With it, the agent stopped, showed the evidence, and asked. A clear request got no question.
 - Cut guide text only where a test covers it. Only `wordpress-backend` was tested, so only that guide is shorter.
 
 ## Tried and ruled out

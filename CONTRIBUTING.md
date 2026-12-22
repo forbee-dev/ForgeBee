@@ -26,6 +26,9 @@ Every agent MUST carry the **load-bearing contract** (enforced by
 2. **`## Status Reporting`** section listing `DONE` / `DONE_WITH_CONCERNS` / `BLOCKED`
    / `NEEDS_CONTEXT`, with the `Status:` line as the **last non-empty line** of output
    (orchestrators parse this with an EOF anchor).
+3. **Check the Request First** (the `<!-- check-the-request -->` block), after the
+   preamble and the role lines. The agent treats causes, premises, and suggested
+   solutions as claims to verify.
 
 Strongly recommended, by agent type: `## Use When` (trigger conditions) and/or
 `## When Invoked` (operating steps), `## Expertise`, `## Principles`, the
@@ -119,11 +122,12 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 
 ### Shared blocks
 
-Agents and skills copy three blocks from `forgebee/templates/` byte for byte, from the first `## `
+Agents and skills copy four blocks from `forgebee/templates/` byte for byte, from the first `## `
 heading to the end: `prompt-defense-baseline.md`, `karpathy-principles.md`, and
-`web-css-rules.md` (only the agents and skills for CSS work). Edit the
+`web-css-rules.md` (only the agents and skills for CSS work), and `check-the-request.md`
+(each agent except `orchestrator` and `direct`). Edit the
 template, then copy the change into each file. `scripts/check-shared-blocks.js` fails on
-drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
+drift and on an agent without `check-the-request`. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
 block and are exempt.
 
 ### Script exit codes

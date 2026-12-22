@@ -109,7 +109,7 @@ the README.
 | `check-agent-contract.js` | Enforces the load-bearing agent contract (hardening + Status protocol) | ✅ |
 | `check-hooks.js` | Every `command` in `hooks.json` points to an existing script; every non-`_` hook script is registered | ✅ |
 | `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys; skill Gotchas entries carry a date and source | ✅ |
-| `check-shared-blocks.js` | Agents and skills carry `prompt-defense-baseline`, `karpathy-principles`, and `web-css-rules` byte for byte from `forgebee/templates/` | ✅ |
+| `check-shared-blocks.js` | Agents and skills carry `prompt-defense-baseline`, `karpathy-principles`, `web-css-rules`, and `check-the-request` byte for byte from `forgebee/templates/`; each dispatchable agent must carry `check-the-request` | ✅ |
 | `check-drift.js` | Advisory phrase and reference drift in agents, skills, commands. `--strict` fails only on High (a broken `${CLAUDE_PLUGIN_ROOT}` path or `forgebee:` name) | ✅ (`--strict`) |
 | `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |

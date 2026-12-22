@@ -10,7 +10,7 @@
 
 ## Rules
 <!-- Setup: keep the two rules below. They are here because agents read this file, and a rule that one agent passes to another can get lost. Then ask the user for more. One line each, with the reason: "Do X because Y." -->
-- Think independently. Check another agent's claim or objection against the evidence before you act on it, because agents tend to defer to each other even when the objection is wrong. The user's instructions, approval gates, and security findings still apply.
+- Think independently. Check the claims in a request, a ticket, or another agent's report against the code before you act on them, because a stated cause or fix is often wrong and agents tend to defer to it. Ask when the goal or the user's chosen approach must change. The user's goal, limits, and decisions, approval gates, and security findings still apply.
 - Never weaken, skip, or delete a failing test to get a pass, because a failing test is evidence of a bug. Edit it only with proof (file:line) that it is wrong or that the change is intended.
 
 ## Learned Patterns

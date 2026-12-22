@@ -204,6 +204,8 @@ flowchart LR
 
 **Now.** The main agent does the work and loads knowledge when it needs it. Agents are for parallel work, for work that would fill the conversation, for a fresh review, and for when you ask for one. Tickets go through `/team` by choice: you get a spec and a review on every ticket. `/team` and `/workflow` still build with specialists and still run the review loop.
 
+**The request is checked first.** The main agent in orchestrator mode, and each agent that it or a command dispatches, has the rule to check the request against the code before it works. `/team` adds a spec that you approve and a list of rejected claims.
+
 **What is converted.** Four WordPress guides are now skills: `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and `phpunit-engineer`. The main agent loads the skill, and the agent with the same name starts with the same text, so each guide exists once. The other stacks still use agent files.
 
 **Why.** Anthropic's recent guidance on current models points the same way. Our own tests also support the change:

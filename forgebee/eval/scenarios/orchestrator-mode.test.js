@@ -31,8 +31,8 @@ function run(input, hook = HOOK) {
 
 const main = { agent_type: 'forgebee:orchestrator' };
 // Claude Code caps additionalContext at 10,000 characters (code.claude.com/docs/en/hooks).
-// The rules go out on every prompt, so 4,000 bytes is a context-cost budget, not a platform limit.
-const RULES_MAX_BYTES = 4000;
+// The rules go out on every prompt, so 4,600 bytes is a context-cost budget, not a platform limit.
+const RULES_MAX_BYTES = 4600;
 
 let passed = 0;
 let failed = 0;
@@ -125,6 +125,7 @@ try {
   test('prompt: rules say when to edit, when to dispatch, and what a direct edit must do', () => {
     const ctx = JSON.parse(run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' }).stdout).hookSpecificOutput.additionalContext;
     for (const [what, re] of [
+      ['check the request first', /orchestrator mode\.\*\*[^\n]*\n- Never follow a request line by line, whoever wrote it: the user, a ticket, a spec, or an agent\. The goal, the user's limits, and approvals bind\. A cause, premise, named file, or suggested fix is a claim\. Before the first edit, check each claim that the work depends on against the code, and ask if the suggested way reaches the goal without damage\. Wrong → say so with evidence\. Ask before you build when the goal, the risk, or the user's chosen approach must change\. Match the depth to the task\./],
       ['ticket goes to a command', /- A ticket \(key, link, or pasted text\) → run `\/team` with the Skill tool, or `\/workflow` when it needs an architecture decision or changes auth, payments, or the data model\. The user can ask to skip it\./],
       ['edit by default', /For other work, edit directly by default\./],
       ['when to dispatch', /Dispatch when independent parts can run in parallel, when the work would fill this conversation[^\n]*a fresh view of your own work, or when the user asks/],
