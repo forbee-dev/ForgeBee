@@ -62,7 +62,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds 
    - Type safety issues
    - Off-by-one errors
 
-6. **Test coverage**: Check for a test per the 'When to write a test' list in `rules/common/testing.md`. Rate per `review-tests`.
+6. **Test coverage**: Check for a test per the 'When to write a test' list in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`. Rate per `review-tests`.
 
 ## Output Format
 

@@ -1,6 +1,6 @@
 # ForgeBee — Gemini Context Pointer
 
-For ForgeBee's full instructions, conventions, and agent/skill catalog, see [CLAUDE.md](./CLAUDE.md).
+For ForgeBee's full instructions, conventions, and agent/skill catalog, see [forgebee/INDEX.md](./forgebee/INDEX.md).
 
 ForgeBee is harness-agnostic where possible — the same skills, agents, and commands work across Claude Code, Cursor, Codex, and Gemini.
 

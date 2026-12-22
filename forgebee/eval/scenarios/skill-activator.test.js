@@ -111,6 +111,36 @@ try {
     const dbg = route('debug why the checkout total is wrong', 'g3d');
     assert.ok(dbg.includes('Debug intent detected') || names(dbg).includes('forgebee:debugger-detective'), 'g4');
   });
+  // Labeled rows: the strict rule plus curated triggers (user decision, 2026-12-18).
+  test('curated triggers route alone (rows h1-h3)', () => {
+    for (const [row, prompt, want] of [
+      ['h1', 'the flutter app crashes on startup', 'forgebee:flutter-expert'],
+      ['h2', 'check the accessibility of the header menu', 'forgebee:review-accessibility'],
+      // The last trigger sits before "-->" in the comment.
+      ['h3', 'open the project in xcode and fix signing', 'forgebee:ios-expert'],
+    ]) {
+      const n = names(route(prompt, row));
+      assert.ok(n.includes(want), `${row} ${n.join()}`);
+    }
+  });
+  test('an everyday word that names one surface gives no hint (rows i1-i5)', () => {
+    for (const [row, prompt] of [
+      ['i1', 'the payment field shows NaN'],
+      ['i2', 'the brand logo is blurry'],
+      ['i3', 'add the release date to the product card'],
+      ['i4', 'send an email to the team'],
+      ['i5', 'launch the dev server'],
+    ]) {
+      assert.deepStrictEqual(names(route(prompt, row)), [], row);
+    }
+  });
+  test('a trigger matches whole words only (row i7)', () => {
+    assert.ok(!names(route('update the dartboard image', 'i7')).includes('forgebee:flutter-expert'), 'i7');
+  });
+  test('a prompt with no hint leaves nothing to carry (row i6)', () => {
+    route('send an email to the team', 'i6');
+    assert.ok(!route('ok go', 'i6').includes('Follow-up'));
+  });
 } finally {
   fs.rmSync(SCRATCH, { recursive: true, force: true });
 }

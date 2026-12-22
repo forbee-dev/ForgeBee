@@ -78,7 +78,8 @@ function extractFrontmatter(content) {
 
 // ── Helper: Extract triggers from content ──────────────────────────────
 function extractTriggers(content) {
-  const match = content.match(/MANDATORY TRIGGERS:\s*(.+)/i);
+  // Surfaces declare triggers in an HTML comment, so the line is metadata, not prompt text.
+  const match = content.match(/MANDATORY TRIGGERS:\s*(.+?)\s*(?:-->|$)/im);
   if (!match) {
     return '';
   }
@@ -261,9 +262,11 @@ function scoreEntry(entry, prompt, promptWords, stacks) {
   // Explicit triggers are an exact-intent signal — treat as decisive.
   // Match against the raw prompt, not the token set: a trigger is often a
   // phrase ("design system"), which no single-token lookup can ever hit.
+  // Whole words only: "dart" must not match "dartboard".
   for (const trigger of (entry.triggers || '').split(',')) {
     const clean = trigger.trim().toLowerCase();
-    if (clean && prompt.includes(clean)) {
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (clean && new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`).test(prompt)) {
       score += 6;
       strong = true;
       break;

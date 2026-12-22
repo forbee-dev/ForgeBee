@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: Use when planning a version upgrade, framework transition, or data migration with a rollback plan.
+description: Use when planning and running a version upgrade, framework transition, or data migration with a rollback plan.
 allowed-tools: Read, Glob, Grep, Bash, Task, Edit, Write, WebSearch
 ---
 

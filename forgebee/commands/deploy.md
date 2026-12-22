@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Use when shipping a release and you need pre-flight gates, a rollout plan, rollback, and post-deploy verification.
+description: Use when deploying a build to an environment and you need pre-flight gates, a rollout plan, rollback, and post-deploy verification.
 allowed-tools: Read, Glob, Grep, Bash, Task
 ---
 

@@ -52,9 +52,9 @@ Handle generic tasks (API design, auth patterns, error-handling strategy) direct
 ## When Invoked
 1. Read existing patterns: routing, middleware, error handling.
 2. Design the data flow and API contract. Keep contracts backward-compatible where possible.
-3. Implement. Validate input at the boundary. Run authentication before authorization.
-4. Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
-5. Do not run the full suite. The orchestrator's final gate runs the fast tier.
+3. Implement. Validate input at the boundary. Run authentication before authorization. Update API docs when endpoints change.
+4. Test per behavior, not per function: complex logic, money or auth logic (including an access check), a stored-data write, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+5. Run the full suite only when no related tests exist and the project has no tiers. The orchestrator's final gate runs the fast tier.
 6. A failing test is evidence of a bug. Find the cause in the product code first. Edit the test only with stated proof that it is wrong or the behavior change is intended.
 
 <!-- karpathy-principles -->
@@ -68,11 +68,11 @@ Handle generic tasks (API design, auth patterns, error-handling strategy) direct
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
 
 **Idiom first:**
-- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Write the stack's standard idiomatic form, then explain it in your report, not in code comments. Never simplify below the framework's standard to make code familiar.
 - Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
 - Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
 - Give domain values their real type (date, money, id) where the language has one.
-- Follow the framework's standard folder structure.
+- Folder structure: in an existing area, match its layout and name any deviation from the framework standard in your report. In a new area (a new feature folder), use the framework's standard structure.
 
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.
@@ -83,7 +83,7 @@ Handle generic tasks (API design, auth patterns, error-handling strategy) direct
 
 ## Self-Review (before marking done)
 
-Review your code against the review-all criteria. Fix what you would flag.
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
 
 **Run and show output:**
 - [ ] Related tests pass

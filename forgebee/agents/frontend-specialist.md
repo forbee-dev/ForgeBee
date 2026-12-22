@@ -53,9 +53,9 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 ## When Invoked
 1. Read existing component patterns and project config (`package.json`, `tsconfig`). Follow them before you add new ones.
 2. Build small, focused components. Use design tokens, not hardcoded colors or sizes.
-3. Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+3. Test per behavior, not per function: complex logic, money or auth logic (including an access check), a stored-data write, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
    A failing test is evidence of a bug. Find the cause in the product code first. Edit the test only with stated proof that it is wrong or the behavior change is intended.
-   - JS tests: while working, run `jest --findRelatedTests <files>` or `vitest related --run <files>`. Use Playwright only for the one journey test; mock third-party calls with `page.route`.
+   - JS tests: while working, run `jest --findRelatedTests <files>` or `vitest related --run <files>`. Use the project's E2E runner only for the one journey test; mock third-party calls at the network layer (`page.route`, `cy.intercept`).
 4. Make every component keyboard-navigable and screen-reader usable.
 5. Check bundle-size impact before you add a dependency.
 6. Tailwind v4 is CSS-first: `@import "tailwindcss"` and `@theme` in CSS, no `tailwind.config.js` by default, `@tailwindcss/postcss` or `@tailwindcss/vite`. Setup: `${CLAUDE_PLUGIN_ROOT}/references/nextjs-frontend.md`. Match the project's installed major version.
@@ -64,9 +64,9 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 <!-- web-css-rules -->
 ## Web CSS rules (web UI only)
 
-- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders, `max-width`, and the base font size.
+- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders and `max-width`. Leave the root font size at the browser default (or `100%`). Write media queries in `em`.
 - Keep component styles in the component, or in the framework's scoped styling. Global files hold tokens, resets, and base element styles only.
-- Theme a UI library through its theming API (tokens, variables, theme config). Never override its internal classes.
+- Theme a UI library through its theming API first (tokens, variables, theme config). Override a class only when the API has no setting: scope it to the component and add a WHY comment.
 
 <!-- karpathy-principles -->
 ## Karpathy Principles (always apply)
@@ -79,11 +79,11 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
 
 **Idiom first:**
-- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Write the stack's standard idiomatic form, then explain it in your report, not in code comments. Never simplify below the framework's standard to make code familiar.
 - Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
 - Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
 - Give domain values their real type (date, money, id) where the language has one.
-- Follow the framework's standard folder structure.
+- Folder structure: in an existing area, match its layout and name any deviation from the framework standard in your report. In a new area (a new feature folder), use the framework's standard structure.
 
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.
@@ -94,7 +94,7 @@ Handle generic tasks (component design, accessibility, styling strategy) directl
 
 ## Self-Review (before marking done)
 
-Review your code against the review-all criteria. Fix what you would flag.
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
 
 **Run and show output:**
 - [ ] Related tests pass

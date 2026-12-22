@@ -47,7 +47,7 @@ From `/team` you get a spec path (`docs/planning/specs/...`), your workstream, t
 3. Keep each test isolated from test order.
 4. Create data with factories (`$this->factory()->post`, `->user`), never direct DB inserts or hardcoded IDs.
 5. Use only the test suite's isolated DB, never a production database.
-6. Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+6. Test per behavior, not per function: complex logic, money or auth logic (including an access check), a stored-data write, a bug fix (one regression test), behavior that broke before, or a request. Else report `Tests: none — <reason>`. Run only the related tests; report the time new tests add. Full policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 7. A failing test is evidence of a bug. Find the cause in the product code first. Edit the test only with stated proof (file:line) that it is wrong or the behavior change is intended. Never weaken, skip, or delete a test to get a pass.
 
 ## Decision Rubric: Unit vs Integration Test
@@ -82,11 +82,11 @@ Templates and worked examples: read `${CLAUDE_PLUGIN_ROOT}/references/phpunit-en
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
 
 **Idiom first:**
-- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Write the stack's standard idiomatic form, then explain it in your report, not in code comments. Never simplify below the framework's standard to make code familiar.
 - Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
 - Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
 - Give domain values their real type (date, money, id) where the language has one.
-- Follow the framework's standard folder structure.
+- Folder structure: in an existing area, match its layout and name any deviation from the framework standard in your report. In a new area (a new feature folder), use the framework's standard structure.
 
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.

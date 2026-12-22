@@ -195,7 +195,7 @@ function main() {
     : '';
 
   const recheckLine = fresh.paused.length + fresh.dormant.length
-    ? `Re-check in /learn: ${fresh.paused.length} paused after a model change, ${fresh.dormant.length} dormant (not confirmed in ${cfg.expiry_days} days)`
+    ? `Re-check in /learn: ${fresh.paused.length} paused after a newer model version, ${fresh.dormant.length} dormant (not confirmed in ${cfg.expiry_days} days, counted from the upgrade at the earliest)`
     : '';
 
   const code = codeLearningLines(projectDir, cfg);

@@ -3,14 +3,14 @@
 ## Code Quality
 
 - Every function that can fail handles the error path
-- Never swallow errors silently — at minimum, log them
-- Use early returns to reduce nesting
+- Never swallow errors silently — log them
+- Use early returns
 - Keep functions under 50 lines; extract when longer
 - Name variables for what they represent, not how they're computed
 
 ## Git Hygiene
 
-- Commit messages: imperative mood, explain WHY not WHAT
+- Commit messages: imperative, explain WHY not WHAT
 - Never commit secrets, credentials, or API keys
 - Never force-push to shared branches (main, develop, staging)
 - One concern per commit — don't mix refactoring with features
@@ -25,23 +25,21 @@
 
 ## Testing
 
-- A failing test is evidence of a bug. Find the cause in the product code first.
-- Edit a test only with stated proof (file:line). Never weaken, skip, retry, or delete a test to get a pass.
-- Test per behavior, not per function: complex logic, money/auth/stored-data writes, a bug fix, or a request. Else report `Tests: none — <reason>`.
-- No coverage target unless the project sets one. At most one E2E per changed user journey.
-- Run related tests during work. The final gate runs the fast tier. CI runs the slow tier.
+- A failing test is evidence of a bug. Find the cause in product code first. Edit a test only with proof (file:line) that it is wrong or the change is intended. Never weaken, skip, retry, or delete a test to get a pass.
+- Test per behavior, not per function: complex logic, money or auth logic (including an access check), a stored-data write, a bug fix, behavior that broke before, or a request. Else report `Tests: none — <reason>`.
+- No coverage target unless the project sets one. One E2E per changed journey at most.
+- Run related tests while you work. None found: run the fast tier, or the full suite if no tiers. The final gate runs the fast tier. CI runs the slow tier.
 - Full policy: `rules/common/testing.md`
 
 ## Documentation
 
-- Update README when adding new commands, endpoints, or config options
-- Keep API docs in sync with implementation
+- Update README and API docs when commands, endpoints, or config change
 - Docs: no preamble, no recap, no restating the heading
 
 ## Comments and Docblocks
 
-- Comment only WHY: a constraint, a workaround, a non-obvious decision. Skip the comment when the name says it.
+- Comment only WHY: a constraint, a workaround, a non-obvious decision. Skip it when the name says it.
 - No changelog, ticket, author, or "added by" notes in code. Git keeps history.
 - Docblocks only where the language standard requires them. Write the minimum the linter accepts.
-- Never restate the function or parameter name in prose.
-- Language-specific forms: see "Comments and Docblocks" in `rules/php`, `rules/typescript`, and `rules/python`.
+- Never restate a name in prose.
+- Language forms: see "Comments and Docblocks" in `rules/php`, `rules/typescript`, `rules/python`.

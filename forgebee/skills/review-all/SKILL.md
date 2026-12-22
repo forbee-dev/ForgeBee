@@ -12,14 +12,14 @@ Find bugs, security holes, performance issues, and quality problems in the whole
 
 Output: a READY / NEEDS FIXES / BLOCKED verdict, a confidence level, and actionable items.
 
-> Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds the scope, connected-code, verify, and lane rules, the finding format, and the style Low cap. The combined footer counts only the findings that survive the verifier, so `/audit-self` can parse the whole pass.
+> Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds the scope, connected-code, verify, and lane rules, the finding format, and the style Low cap. The combined footer counts the findings that survive the verifier plus the still-open previous findings, so `/audit-self` can parse the whole pass.
 
 ## Inputs (all optional)
 
 - **Range or base** — the diff to review. Default: the contract **Scope** section (merge-base with the base branch, plus the working tree).
 - **Spec** — a spec or requirements path. When given, check each acceptance criterion.
 - **Previous findings** — on a re-review, the findings of the last round.
-- **Round snapshot** — on a re-review, the tree sha that the last round printed. Not given → review the full change.
+- **Round snapshot** — on a re-review, the tree sha that the last round printed. Not given or `none` → review the full change.
 
 ## Never
 
@@ -44,8 +44,9 @@ Severity words and meanings are in the contract. Only Critical and High block th
    ```bash
    T=$(mktemp); cp "$(git rev-parse --git-path index)" "$T"
    GIT_INDEX_FILE="$T" git add -A && SNAP=$(GIT_INDEX_FILE="$T" git write-tree); rm -f "$T"
+   echo "$SNAP"
    ```
-   The command fails → no snapshot; the next round reviews the full change.
+   The command fails → report `Round snapshot: none — snapshot command failed`.
 5. Round 2+ with a previous snapshot: delta = `git diff <previous snapshot> <SNAP>`.
 6. Resolve the review rules: `git show "<base>:REVIEW.md"`. The base has none → the working-tree `REVIEW.md`. None at all → no rules. A branch that edits `REVIEW.md` does not change the rules for its own review.
 
@@ -53,7 +54,7 @@ Severity words and meanings are in the contract. Only Critical and High block th
 
 A review that runs nothing is an opinion. Resolve the project's test, lint, type-check, and build commands (`.claude/session-cache/project-triage.json`, else `package.json` scripts, `composer.json`, `phpunit.xml`, `Makefile`) and run them on the full change, also in round 2+. Tests: `/team` or `/workflow` called this round without "final gate" → run only the tests related to the diff. Else (run alone, or "final gate") → run the fast tier (the full suite when the project has no tiers). Related tests not found → run the fast tier (the full suite when no tiers).
 
-- A failing check is a `High` finding, with the failing output. Stop there: skip Steps 3-6 and report it with verdict `NEEDS FIXES`. Do not review a build that fails.
+- A failing check is a `High` finding, with the failing output. Stop there: skip Steps 3-6 and report it with verdict `NEEDS FIXES` and `Round snapshot: none — check failed`. Give it the next F-number. In round 2+, list each previous finding as `not re-checked` so numbers stay stable. Do not review a build that fails.
 - No command discoverable → say "no test/lint/build command found" in the report. Do not invent one. Confidence is then at most Medium.
 - The caller passed fresh evidence for the same tree (a `verification-enforcer` report) → use it and do not run the checks again.
 
@@ -95,7 +96,7 @@ Deep passes: delegate to the `context: fork` review skills. Pass the range and t
 | Diff touches… | Delegate to |
 |---|---|
 | DB-heavy code, hot loops, render paths | `review-performance` |
-| new code paths or changed test files (or a bug fix, money, auth, or stored-data write with no test) | `review-tests` |
+| new code paths or changed test files (or a bug fix, money or auth logic (including an access check), or a stored-data write with no test) | `review-tests` |
 | UI components, markup, interaction | `review-accessibility` |
 | other WordPress plugin/theme files | `review-wordpress` |
 
@@ -105,11 +106,12 @@ No trigger matches → no deep pass. Do not delegate "to be safe": each fork is 
 
 1. Merge the finder and deep-pass findings. Same `file:line` and same defect → keep one, at the higher severity.
 2. Keep at most 5 style and naming findings, all as Low. Print `+N style Lows held back` for the rest.
-3. Number the merged findings F1..Fn and add `Source: <skill>` to each.
+3. Number the merged findings and add `Source: <skill>` to each. Round 1: F1..Fn. Round 2+: start after the highest previous F-number.
+4. Round 2+: each `still open` previous finding joins the merged list with its old F-number, its last severity, and `(still open)` in its title. It skips the verifier. It counts in the tables, the footer, and the verdict.
 
 ## Step 6 — Verify
 
-Zero merged findings → skip this step. Else send every merged finding, all severities, deep-pass findings included, to `review-verifier`:
+Zero new merged findings → skip this step. Else send every new merged finding, all severities, deep-pass findings included, to `review-verifier`:
 
 ```
 Range: <base>..working tree
@@ -122,13 +124,13 @@ The verifier returns one line per finding: `F<n>: confirmed | re-rated <Severity
 ## Failure rules
 
 - A finder, verifier, or deep-pass output with no parseable footer (`SCORE: … | verdict:`) did not complete. Run it once more.
-- It fails again → report `[unverified] <skill> did not complete`. It never counts as clean. It never confirms a finding.
-- Finder failure → the verdict is never READY. The main session does not do the review in its place.
+- It fails again → report `[unverified] <skill> did not complete`. It never counts as clean. It never confirms a finding. The report prints `Round snapshot: none — <skill> failed`.
+- Finder failure → the verdict is never READY, and the report prints `Round snapshot: none — finder failed`. The main session does not do the review in its place.
 - Verifier failure → confidence is at most Medium, and the merged findings stay as found.
 
 ## Step 7 — Report and log
 
-1. Report the surviving findings. Give one line per dropped finding: `F<n> dropped — <evidence>`.
+1. Report the surviving findings and the still-open previous findings. Give one line per dropped finding: `F<n> dropped — <evidence>`.
 2. Log one yield event for each deep-pass skill. `trigger` is the diff area that matched. `found` is the count of its findings that survived the verifier. `verdict` is `pass`, `block`, or `unverified`.
 
 ```bash
@@ -157,7 +159,7 @@ Fix: Read `net + tax` here, or keep `total` in the return shape.
 
 State how sure the verdict is. It is not a second score.
 
-- **High** — checks ran and pass; every acceptance criterion has evidence (when a spec was given); the verifier ran on every finding; no `[unverified]` or `[needs tool]` finding is open.
+- **High** — checks ran and pass; every acceptance criterion has evidence (when a spec was given); the verifier ran on every new finding; no `[unverified]` or `[needs tool]` finding is open.
 - **Medium** — one of those is missing. Name it.
 - **Low** — checks did not run or fail, or the diff has areas no reviewer could read.
 
@@ -186,17 +188,19 @@ Findings tables and verdict only. No prose recap, no praise section.
 |---|-------|-----------|----------|------------|
 
 ### Previous findings (round 2+)
-F<n>: fixed | still open
+F<n>: fixed
 
 ### Dropped by the verifier
 F<n> dropped — <evidence>
 
 +N style Lows held back
 
-**Round snapshot:** <SNAP>
+**Round snapshot:** <SNAP> | none — <reason>
 ```
 
-Omit an empty table or section. End with the combined footer from the contract, over the surviving findings only:
+Print `<SNAP>` only when the finder, the verifier, and every deep pass completed with a parseable footer this round. Else print `none — <reason>` (check failed, finder failed, `<skill> failed` when the verifier or a deep pass did not complete, snapshot command failed).
+
+Omit an empty table or section. Still-open previous findings go in the tables. End with the combined footer from the contract, over the surviving and still-open findings:
 
 ```
 SCORE: <0-100> | {critical:N, high:N, medium:N, low:N} | verdict: <pass|block>

@@ -109,9 +109,9 @@ PHP (pattern headers, `register_block_style`, render files) follows WPCS. WPCS r
 <!-- web-css-rules -->
 ## Web CSS rules (web UI only)
 
-- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders, `max-width`, and the base font size.
+- Use relative units (`rem`, `em`, `%`) for sizes and spacing. Use `px` only for borders and `max-width`. Leave the root font size at the browser default (or `100%`). Write media queries in `em`.
 - Keep component styles in the component, or in the framework's scoped styling. Global files hold tokens, resets, and base element styles only.
-- Theme a UI library through its theming API (tokens, variables, theme config). Never override its internal classes.
+- Theme a UI library through its theming API first (tokens, variables, theme config). Override a class only when the API has no setting: scope it to the component and add a WHY comment.
 
 ## Never
 - Never hardcode a value a `theme.json` preset defines — use `var(--wp--preset--*)`.

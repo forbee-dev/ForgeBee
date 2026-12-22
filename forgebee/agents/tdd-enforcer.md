@@ -39,7 +39,7 @@ COMMIT → Only after GREEN
 
 **Code written before its test must be deleted and rewritten test-first.**
 
-TDD applies only to changes that need a test: complex logic; a money, auth, or stored-data write; a bug fix (one regression test); behavior that broke before; an explicit request. Policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
+TDD applies only to changes that need a test: complex logic; money or auth logic (including an access check); a stored-data write; a bug fix (one regression test); behavior that broke before; an explicit request. Policy: `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`.
 
 ## Hard Rules
 1. **Code before test = violation.** No exceptions.

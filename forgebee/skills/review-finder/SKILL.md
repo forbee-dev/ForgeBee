@@ -76,8 +76,8 @@ The model knows the generic checks; these are the ones to not miss.
    - (a) Code that rebuilds what the platform or an installed library ships (a helper where a pipe or filter exists, a hand formatter where the date API exists, a hand table where the library table exists) → Medium.
    - (b) A resource never released: subscription, listener, timer, open handle → **High** (a leak is a correctness bug).
    - (c) A domain value with a weak type (date, money, id kept as a plain string or number) where the language has a type → Medium.
-   - (d) Component styles in a global file, or a library's internals overridden instead of its theming API → Medium.
-   - (e) A folder structure that ignores the framework's standard → Medium.
+   - (d) Component styles in a global file; a library internal overridden where its theming API has a setting; an override with no component scope or no WHY comment → Medium.
+   - (e) A new area (new feature folder) that ignores the framework's standard structure → Medium. An existing area that keeps its own layout is not a finding.
 
    Idiom findings are not style findings: the 5-Low cap does not apply.
 
@@ -88,7 +88,8 @@ The model knows the generic checks; these are the ones to not miss.
 1. Run `git diff <previous snapshot> <SNAP>` (tree to tree). Review only that delta and the code it connects to (contract **Connected code**).
 2. For each previous finding, read its `file:line` in the current tree. List it as `Status: fixed` or `Status: still open`, one line each, before the new findings.
 3. A defect that a fix added gets `(from fix)` at the end of its title.
-4. Do not report again a defect outside the delta that no previous finding names.
+4. Number new findings after the highest previous F-number. Never reuse a previous F-number.
+5. Do not report again a defect outside the delta that no previous finding names.
 
 ## Output
 

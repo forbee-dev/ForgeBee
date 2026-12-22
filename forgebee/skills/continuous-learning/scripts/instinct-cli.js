@@ -34,7 +34,7 @@ const ALLOWED_EXTENSIONS = ['.yaml', '.yml', '.md'];
 const DOMAINS = ['code-style', 'testing', 'git', 'debugging', 'workflow', 'security', 'general'];
 const MAX_TRIGGER_CHARS = 200;
 const MAX_BODY_CHARS = 4096;
-const AUTO_LEARN_DEFAULTS = { enabled: true, min_tool_calls: 3, auto_activate_confidence: 0.7, code_learnings: true, expiry_days: 90 };
+const AUTO_LEARN_DEFAULTS = { enabled: true, auto_activate_confidence: 0.7, code_learnings: true, expiry_days: 90 };
 
 function autoLearnConfig() {
   try {
@@ -71,37 +71,75 @@ function readModelState() {
 }
 
 // First model seen seeds a baseline, so the first run pauses nothing. Writes only on change.
+// freshness_epoch marks when freshness tracking began; it is set once and never rewritten.
 function recordModel(raw) {
   const model = normalizeModel(raw);
-  if (!model) return null;
   const state = readModelState();
+  const now = new Date().toISOString();
   if (!state) {
-    const first = { current: model, seen: { [model]: BASELINE_SEEN } };
+    if (!model) return null;
+    const first = { current: model, seen: { [model]: BASELINE_SEEN }, freshness_epoch: now };
     writeNoFollow(MODEL_STATE_FILE, JSON.stringify(first, null, 2) + '\n', { root: LEARNING_DIR });
     return first;
   }
-  if (state.current === model && state.seen[model]) return state;
-  const next = { current: model, seen: { ...state.seen } };
-  if (!next.seen[model]) next.seen[model] = new Date().toISOString();
+  const next = { ...state, seen: { ...state.seen } };
+  let changed = false;
+  if (!Number.isFinite(Date.parse(state.freshness_epoch))) { next.freshness_epoch = now; changed = true; }
+  if (model) {
+    if (state.current !== model) { next.current = model; changed = true; }
+    if (!next.seen[model]) { next.seen[model] = now; changed = true; }
+  }
+  if (!changed) return state;
   writeNoFollow(MODEL_STATE_FILE, JSON.stringify(next, null, 2) + '\n', { root: LEARNING_DIR });
   return next;
 }
 
-function confirmedMs(inst) {
-  const t = Date.parse(inst.last_confirmed || inst.created);
-  return Number.isFinite(t) ? t : null;
+// claude-<family>-<major>[-<minor>][-<date>], or the older claude-<major>[-<minor>]-<family>[-<date>].
+// Any other id: null.
+function parseModel(model) {
+  if (typeof model !== 'string') return null;
+  const id = model.replace(/-\d{8}$/, '');
+  const named = id.match(/^claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?$/);
+  const older = id.match(/^claude-(\d{1,2})(?:-(\d{1,2}))?-([a-z]+)$/);
+  if (!named && !older) return null;
+  const [family, major, minor = 0] = named ? named.slice(1) : [older[3], older[1], older[2]];
+  // One number per version, so that 5.10 sorts after 5.9.
+  return { family, version: Number(major) * 100 + Number(minor) };
 }
 
-// 'live' | 'dormant' | 'paused' for a non-pending instinct. No parseable date: always live.
+// Without last_confirmed an instinct counts as confirmed at max(created, freshness_epoch).
+// No epoch yet: null, so the instinct stays live.
+function confirmedMs(inst, state) {
+  if (inst.last_confirmed) {
+    const t = Date.parse(inst.last_confirmed);
+    return Number.isFinite(t) ? t : null;
+  }
+  const created = Date.parse(inst.created);
+  const epoch = Date.parse(state && state.freshness_epoch);
+  if (!Number.isFinite(created) || !Number.isFinite(epoch)) return null;
+  return Math.max(created, epoch);
+}
+
+// Paused only when the current model is newer than every known version of its family
+// among the models first seen at or before the confirmation.
+function newerVersion(state, confirmed) {
+  const current = parseModel(state.current);
+  if (!current) return false;
+  const known = Object.entries(state.seen)
+    .filter(([, firstSeen]) => Date.parse(firstSeen) <= confirmed)
+    .map(([id]) => parseModel(id))
+    .filter(m => m && m.family === current.family)
+    .map(m => m.version);
+  return known.length > 0 && current.version > Math.max(...known);
+}
+
+// 'live' | 'dormant' | 'paused' for a non-pending instinct. No usable date: always live.
 function instinctFreshness(inst, state, cfg, now = Date.now()) {
-  const confirmed = confirmedMs(inst);
+  const confirmed = confirmedMs(inst, state);
   if (confirmed === null) return 'live';
   const days = Number(cfg && cfg.expiry_days);
   if (now - confirmed > (days > 0 ? days : AUTO_LEARN_DEFAULTS.expiry_days) * DAY_MS) return 'dormant';
-  if (inst.domain && inst.domain !== 'general' && state) {
-    const first = Date.parse(state.seen[state.current]);
-    if (Number.isFinite(first) && first > confirmed) return 'paused';
-  }
+  if (inst.domain && inst.domain !== 'general' && state && newerVersion(state, confirmed)) return 'paused';
   return 'live';
 }
 
@@ -297,7 +335,7 @@ function cmdStatus() {
   }
 
   if (fresh.paused.length) {
-    console.log('## PAUSED (model change — re-check: /learn)\n');
+    console.log('## PAUSED (newer model version — re-check: /learn)\n');
     printInstinctsByDomain(fresh.paused);
   }
 
@@ -1061,8 +1099,11 @@ function parseArgs() {
       options.activate = args[++i];
     } else if (arg === '--reject' && args[i + 1]) {
       options.reject = args[++i];
-    } else if (arg === '--confirm' && args[i + 1]) {
-      options.confirm = args[++i];
+    } else if (arg === '--confirm') {
+      // An id follows only when it is not another flag: `--confirm --all-paused`.
+      options.confirm = args[i + 1] && !args[i + 1].startsWith('-') ? args[++i] : true;
+    } else if (arg === '--all-paused') {
+      options.allPaused = true;
     } else if (arg === '--reason' && args[i + 1]) {
       options.reason = args[++i];
     } else if (arg === '--auto') {
@@ -1269,6 +1310,14 @@ function autoActivate(project, projectDir, threshold = autoLearnConfig().auto_ac
 // S-010: Review Pending Instincts
 // ─────────────────────────────────────────────
 
+function loadPersonalInstincts(project) {
+  const personal = [];
+  for (const dir of personalDirs(project)) {
+    personal.push(...loadInstinctsFromDir(dir, 'personal', dir === GLOBAL_PERSONAL_DIR ? 'global' : 'project').filter(i => i.status !== 'pending'));
+  }
+  return personal;
+}
+
 function cmdReview(action, options) {
   const project = detectProject();
   const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -1302,7 +1351,7 @@ function cmdReview(action, options) {
     return 0;
   }
 
-  if (options.confirm) {
+  if (typeof options.confirm === 'string') {
     const id = options.confirm;
     const file = validateInstinctId(id) ? findInstinctFile(project, id) : null;
     if (!file) {
@@ -1311,6 +1360,14 @@ function cmdReview(action, options) {
     }
     setFrontmatterFields(file, confirmStamp());
     console.log(`Confirmed: ${id}`);
+    return 0;
+  }
+
+  if (options.confirm === true && options.allPaused) {
+    const personal = loadPersonalInstincts(project);
+    const { paused } = splitByFreshness(personal, readModelState(), autoLearnConfig());
+    for (const inst of paused) setFrontmatterFields(inst._source_file, confirmStamp());
+    console.log(`Confirmed ${paused.length} paused instinct(s)`);
     return 0;
   }
 
@@ -1340,10 +1397,7 @@ function cmdReview(action, options) {
   const yamlPending = loadPendingYaml(project);
   const jsonlPending = readJsonl(pendingFile).map(r => r.entry).filter(isPendingEntry);
   const cfg = autoLearnConfig();
-  const personal = [];
-  for (const dir of personalDirs(project)) {
-    personal.push(...loadInstinctsFromDir(dir, 'personal', dir === GLOBAL_PERSONAL_DIR ? 'global' : 'project').filter(i => i.status !== 'pending'));
-  }
+  const personal = loadPersonalInstincts(project);
   const fresh = splitByFreshness(personal, readModelState(), cfg);
   if (!yamlPending.length && !jsonlPending.length && !fresh.paused.length && !fresh.dormant.length) {
     console.log('No pending instincts awaiting review.');
@@ -1374,6 +1428,7 @@ function cmdReview(action, options) {
   }
   console.log('  Use: instinct-cli.js review --activate <id>');
   console.log('  Use: instinct-cli.js review --confirm <id>  (keep a paused or dormant instinct)');
+  console.log('  Use: instinct-cli.js review --confirm --all-paused  (keep every paused instinct)');
   console.log('  Use: instinct-cli.js review --reject <id> [--reason "<text>"]');
   console.log(`  Use: instinct-cli.js review --auto  (activates candidates >= ${autoLearnConfig().auto_activate_confidence})`);
   return 0;
@@ -1560,7 +1615,7 @@ function main() {
       console.log('  export            Export instincts to file');
       console.log('  evolve            Cluster instincts into skills/commands/agents');
       console.log('  promote [id]      Promote project instincts to global scope');
-      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> [--reason "..."] | --confirm <id> | --auto | --list)');
+      console.log('  review <action>   Review pending instincts (--activate <id> | --reject <id> [--reason "..."] | --confirm <id> | --confirm --all-paused | --auto | --list)');
       console.log('  add               Save an instinct: --id --trigger --confidence --domain [--scope], body on stdin');
       console.log('  projects          List known projects and instinct counts');
       exitCode = command === 'help' ? 0 : 1;

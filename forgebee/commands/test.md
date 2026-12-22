@@ -14,7 +14,7 @@ Write the fewest tests that catch real bugs, per `${CLAUDE_PLUGIN_ROOT}/rules/co
 
 - Never write tests that pass without the feature code
 - Never mock internal logic — mock only at process boundaries
-- Never write a test outside the trigger list: complex logic, a money/auth/stored-data write, a bug fix (one regression test), behavior that broke before, or a request
+- Never write a test outside the trigger list: complex logic, money or auth logic (including an access check), a stored-data write, a bug fix (one regression test), behavior that broke before, or a request
 - Never write two tests for one behavior. Test per behavior, not per function or per branch
 - Never write a test only to raise coverage
 
@@ -62,7 +62,7 @@ You are a testing expert. Write the fewest tests that prove the changed behavior
 1. **Detect test framework**: Scan for existing test configs (`jest.config`, `vitest.config`, `pytest.ini`, `Cargo.toml [dev-dependencies]`, etc.) and match the project's testing patterns.
 
 2. **Analyze target**: Read the code to test. Skip code that needs no test (markup, styles, copy, config, glue code) or that a test already covers. Identify:
-   - The changed behaviors that match the trigger list in `rules/common/testing.md`
+   - The changed behaviors that match the trigger list in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`
    - The process boundaries to mock (network, third-party services, clock, randomness)
    - The expected value for each behavior, from the spec, the ticket, or a hand calculation
 
@@ -102,4 +102,4 @@ You are a testing expert. Write the fewest tests that prove the changed behavior
 - Always run tests after writing them
 - Measure coverage only against a configured or given target
 - Mock only at process boundaries, not internal logic
-- Over the time budget in `rules/common/testing.md`: run Prune Mode
+- Over the time budget in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md`: run Prune Mode

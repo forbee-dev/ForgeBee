@@ -125,6 +125,41 @@ test('writes nothing inside the project', () => {
   assert.deepStrictEqual(fs.readdirSync(path.join(p.project, 'scripts')), ['check.sh']);
 });
 
+test('no TMPDIR: private folder under HOME, nothing in /tmp', () => {
+  const sandbox = tmp();
+  const p = makeProject(sandbox);
+  p.setCheck('fail');
+  const home = path.join(sandbox, 'home');
+  fs.mkdirSync(home);
+  const env = { ...process.env, ...CLOUD, CLAUDE_PROJECT_DIR: p.project, HOME: home };
+  delete env.TMPDIR;
+  delete env.FORGEBEE_STOP_CHECK;
+  const inTmp = () => fs.readdirSync('/tmp').filter(f => f.startsWith('forgebee-check-'));
+  const before = inTmp();
+  const r = spawnSync('bash', [HOOK], { env, encoding: 'utf8' });
+  assert.strictEqual(r.status, 2, r.stderr);
+  const dir = path.join(home, '.cache', 'forgebee');
+  assert.strictEqual(fs.statSync(dir).mode & 0o777, 0o700, 'folder mode');
+  const files = fs.readdirSync(dir);
+  assert.ok(files.some(f => f.endsWith('.tries')) && files.some(f => f.endsWith('.log')), files.join());
+  assert.deepStrictEqual(inTmp().filter(f => !before.includes(f)), [], 'new file in /tmp');
+});
+
+test('symlinked private folder → exit 1, nothing written through it', () => {
+  const sandbox = tmp();
+  const p = makeProject(sandbox);
+  p.setCheck('fail');
+  const target = path.join(sandbox, 'target');
+  fs.mkdirSync(target);
+  fs.mkdirSync(p.tmpdir, { recursive: true });
+  fs.symlinkSync(target, path.join(p.tmpdir, 'forgebee'));
+  const r = stop(p, CLOUD);
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.ok(r.stderr.includes('symlink'), r.stderr);
+  assert.deepStrictEqual(fs.readdirSync(target), [], 'file written through the symlink');
+  assert.strictEqual(p.runs(), 0, 'check.sh ran');
+});
+
 for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
 
 if (failed) {

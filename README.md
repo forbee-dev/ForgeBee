@@ -525,7 +525,7 @@ ForgeBee learns two things from your sessions, with no setup.
 
 ```mermaid
 flowchart LR
-    A["Tool calls<br/>(observed)"] --> B["Heuristics +<br/>end-of-session ask"]
+    A["Tool calls<br/>(observed)"] --> B["Heuristics +<br/>/learn analysis"]
     B --> C{"Confidence"}
     C -->|"0.7 or more"| D["Active instinct"]
     C -->|"below 0.7"| E["Pending<br/>/learn to review"]
@@ -660,6 +660,8 @@ node ForgeBee/openclaw/install-openclaw.js
 ```
 
 Each agent becomes `forgebee-<agent-name>/SKILL.md` and each command becomes `forgebee-cmd-<command-name>/SKILL.md` in `~/.openclaw/workspace/skills/`. OpenClaw selects the model through its own config.
+
+OpenClaw does not get `templates/` or `rules/`, and `${CLAUDE_PLUGIN_ROOT}` paths stay unresolved. `/team` and `/workflow` need the handoff file (and the orchestrator rules): paste `forgebee/templates/implementer-handoff.md` into the prompt by hand.
 
 </details>
 

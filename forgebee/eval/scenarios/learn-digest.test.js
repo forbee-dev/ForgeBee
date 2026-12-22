@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * learn-digest.test.js — SessionStart digest: size budget, resume receipt, read-side shape filter,
- * instinct expiry, model-change pause, confirm, and the Stop-time model record.
+ * instinct expiry, newer-version pause, upgrade grace, confirm (one and all), and the Stop-time model record.
  *
  * Every case gets its own HOME and project dir, so the real
  * ~/.claude/forgebee-learning store is never touched.
@@ -245,6 +245,11 @@ const EPOCH = '1970-01-01T00:00:00.000Z';
 const personalDir = ctx => path.join(ctx.home, '.claude', 'forgebee-learning', 'instincts', 'personal');
 const stateFile = ctx => path.join(ctx.home, '.claude', 'forgebee-learning', 'model-state.json');
 const today = () => new Date().toISOString().slice(0, 10);
+const OPUS5 = 'claude-opus-5-5';
+const FABLE5 = 'claude-fable-5-2';
+const OPUS56 = 'claude-opus-5-6';
+const OPUS6 = 'claude-opus-6-0';
+const readState = ctx => JSON.parse(fs.readFileSync(stateFile(ctx), 'utf8'));
 
 function writeInstinct(ctx, id, { domain = 'testing', created, last_confirmed } = {}) {
   fs.mkdirSync(personalDir(ctx), { recursive: true });
@@ -266,29 +271,111 @@ test('an instinct not confirmed for over 90 days goes dormant, stays on disk', (
   const recent = writeInstinct(ctx, 'rule-recent', { last_confirmed: ago(89) });
   const out = digest(ctx, { source: 'startup' });
   assert.ok(out.includes('rule-recent') && !out.includes('rule-old'), out);
-  assert.ok(out.includes('Re-check in /learn: 0 paused after a model change, 1 dormant (not confirmed in 90 days)'), out);
+  assert.ok(out.includes('Re-check in /learn: 0 paused after a newer model version, 1 dormant (not confirmed in 90 days'), out);
   assert.ok(fs.existsSync(old) && fs.existsSync(recent));
 });
 
-test('an instinct with no last_confirmed ages from created', () => {
+test('no last_confirmed: grace from freshness_epoch', () => {
   const ctx = fresh();
-  writeInstinct(ctx, 'rule-legacy', { created: ago(100) });
-  writeInstinct(ctx, 'rule-new', { created: ago(10) });
-  const out = digest(ctx, { source: 'startup' });
-  assert.ok(out.includes('rule-new') && !out.includes('rule-legacy'), out);
+  writeState(ctx, { current: OPUS5, seen: { [OPUS5]: EPOCH } });
+  writeInstinct(ctx, 'rule-legacy', { created: ago(200) });
+  const out = digest(ctx, { source: 'startup', model: OPUS5 });
+  assert.ok(out.includes('rule-legacy') && !out.includes('Re-check in /learn'), out);
+  const epoch = readState(ctx).freshness_epoch;
+  assert.ok(Math.abs(Date.now() - Date.parse(epoch)) < 60000, epoch);
+  digest(ctx, { source: 'startup', model: OPUS5 });
+  assert.strictEqual(readState(ctx).freshness_epoch, epoch);
 });
 
-test('a new model pauses behavior-fix instincts, not general ones', () => {
+test('no last_confirmed: dormant 91 days after the epoch', () => {
   const ctx = fresh();
-  writeState(ctx, { current: 'model-a', seen: { 'model-a': EPOCH } });
+  writeState(ctx, { current: OPUS5, seen: { [OPUS5]: EPOCH }, freshness_epoch: ago(91) });
+  writeInstinct(ctx, 'rule-legacy', { created: ago(200) });
+  writeInstinct(ctx, 'rule-grace', { created: ago(200), last_confirmed: ago(10) });
+  const out = digest(ctx, { source: 'startup', model: OPUS5 });
+  assert.ok(out.includes('rule-grace') && !out.includes('rule-legacy'), out);
+  assert.ok(out.includes('0 paused after a newer model version, 1 dormant'), out);
+  writeState(ctx, { current: OPUS5, seen: { [OPUS5]: EPOCH }, freshness_epoch: ago(89) });
+  assert.ok(digest(ctx, { source: 'startup', model: OPUS5 }).includes('rule-legacy'));
+});
+
+// Records `seen` as the only model, confirms an instinct, then starts a session on `next`.
+function pausesOn(seen, next) {
+  const ctx = fresh();
+  writeState(ctx, { current: seen, seen: { [seen]: EPOCH } });
+  writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
+  const out = digest(ctx, { source: 'startup', model: next });
+  const paused = !out || !out.includes('rule-testing');
+  if (paused) assert.ok(out && out.includes('1 paused after a newer model version'), String(out));
+  return paused;
+}
+
+test('a newer version of the same family pauses behavior-fix instincts, not general ones', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: OPUS5, seen: { [OPUS5]: EPOCH } });
   const fix = writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
   const gen = writeInstinct(ctx, 'rule-general', { domain: 'general', last_confirmed: ago(1) });
-  const out = digest(ctx, { source: 'startup', model: 'model-b' });
+  const out = digest(ctx, { source: 'startup', model: OPUS56 });
   assert.ok(out.includes('rule-general') && !out.includes('rule-testing'), out);
-  assert.ok(out.includes('Re-check in /learn: 1 paused after a model change, 0 dormant'), out);
+  assert.ok(out.includes('Re-check in /learn: 1 paused after a newer model version, 0 dormant'), out);
   assert.ok(fs.existsSync(fix) && fs.existsSync(gen));
-  const back = digest(ctx, { source: 'startup', model: 'model-a' });
-  assert.ok(back.includes('rule-testing') && back.includes('rule-general'), back);
+});
+
+test('going back to an older version pauses nothing', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: OPUS56, seen: { [OPUS5]: EPOCH, [OPUS56]: ago(2) } });
+  writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(5) });
+  assert.ok(!digest(ctx, { source: 'startup' }).includes('rule-testing'));
+  for (const model of [OPUS5, 'claude-opus-5-4']) {
+    const back = digest(ctx, { source: 'startup', model });
+    assert.ok(back.includes('rule-testing') && !back.includes('Re-check in /learn'), `${model}: ${back}`);
+  }
+});
+
+test('alternating two families pauses nothing, in either direction', () => {
+  for (const [first, second] of [[OPUS5, FABLE5], [FABLE5, OPUS5]]) {
+    // Once with the second family unknown at confirmation, once with both known.
+    for (const seen of [{ [first]: EPOCH }, { [first]: EPOCH, [second]: EPOCH }]) {
+      const ctx = fresh();
+      writeState(ctx, { current: first, seen });
+      writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
+      for (const model of [second, first, second]) {
+        const out = digest(ctx, { source: 'startup', model });
+        assert.ok(out.includes('rule-testing') && !out.includes('Re-check in /learn'), `${model}: ${out}`);
+      }
+    }
+  }
+});
+
+test('version parts compare as numbers: 5.10 is newer than 5.9', () => {
+  assert.strictEqual(pausesOn('claude-opus-5-9', 'claude-opus-5-10'), true);
+  assert.strictEqual(pausesOn('claude-opus-5-10', 'claude-opus-5-9'), false);
+});
+
+test('a trailing date does not change the version', () => {
+  assert.strictEqual(pausesOn(OPUS5, `${OPUS5}-20261101`), false);
+  assert.strictEqual(pausesOn(`${OPUS5}-20261101`, OPUS5), false);
+  assert.strictEqual(pausesOn(OPUS5, `${OPUS56}-20261101`), true);
+  assert.strictEqual(pausesOn(`${OPUS5}-20261101`, OPUS56), true);
+});
+
+test('a missing minor counts as 0', () => {
+  assert.strictEqual(pausesOn('claude-opus-5-0', 'claude-opus-5'), false);
+  assert.strictEqual(pausesOn('claude-opus-5', 'claude-opus-5-1'), true);
+  assert.strictEqual(pausesOn(OPUS5, 'claude-opus-6-20261101'), true);
+});
+
+test('the older id form, version before family, is the same family', () => {
+  assert.strictEqual(pausesOn('claude-3-5-sonnet-20241022', 'claude-3-7-sonnet-20250219'), true);
+  assert.strictEqual(pausesOn('claude-3-opus-20240229', OPUS5), true);
+  assert.strictEqual(pausesOn('claude-3-5-sonnet-20241022', OPUS5), false);
+});
+
+test('an unparseable model id never pauses', () => {
+  for (const model of ['opus', 'model-b', 'claude-opus', 'claude-opus-5-6-preview']) {
+    assert.strictEqual(pausesOn(OPUS5, model), false, model);
+  }
+  assert.strictEqual(pausesOn('model-a', OPUS6), false);
 });
 
 test('the first model seen pauses nothing; a missing model keeps the state', () => {
@@ -296,7 +383,10 @@ test('the first model seen pauses nothing; a missing model keeps the state', () 
   writeInstinct(ctx, 'rule-testing', { domain: 'testing', last_confirmed: ago(1) });
   const out = digest(ctx, { source: 'startup', model: 'Model-A[1m]' });
   assert.ok(out.includes('rule-testing'), out);
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(stateFile(ctx), 'utf8')), { current: 'model-a', seen: { 'model-a': EPOCH } });
+  const state = readState(ctx);
+  assert.strictEqual(state.current, 'model-a');
+  assert.deepStrictEqual(state.seen, { 'model-a': EPOCH });
+  assert.ok(Number.isFinite(Date.parse(state.freshness_epoch)), state.freshness_epoch);
   const before = fs.readFileSync(stateFile(ctx), 'utf8');
   digest(ctx, { source: 'startup' });
   assert.strictEqual(fs.readFileSync(stateFile(ctx), 'utf8'), before);
@@ -304,7 +394,7 @@ test('the first model seen pauses nothing; a missing model keeps the state', () 
 
 test('review --confirm brings back a paused and a dormant instinct', () => {
   const ctx = fresh();
-  writeState(ctx, { current: 'model-b', seen: { 'model-a': EPOCH, 'model-b': ago(2) } });
+  writeState(ctx, { current: OPUS6, seen: { [OPUS5]: EPOCH, [OPUS6]: ago(2) } });
   const paused = writeInstinct(ctx, 'rule-paused', { domain: 'testing', last_confirmed: ago(5) });
   const dormant = writeInstinct(ctx, 'rule-dormant', { domain: 'general', last_confirmed: ago(200) });
   const before = digest(ctx, { source: 'startup' });
@@ -318,11 +408,33 @@ test('review --confirm brings back a paused and a dormant instinct', () => {
   assert.ok(out.includes('rule-paused') && out.includes('rule-dormant'), out);
   for (const f of [paused, dormant]) {
     const text = fs.readFileSync(f, 'utf8');
-    assert.ok(text.includes(`last_confirmed: ${today()}`) && /^model: model-b$/m.test(text), text);
+    assert.ok(text.includes(`last_confirmed: ${today()}`) && /^model: claude-opus-6-0$/m.test(text), text);
   }
   const bad = run(ctx, ICLI, ['review', '--confirm', 'no-such-id'], {});
   assert.strictEqual(bad.status, 1);
   assert.ok(bad.stderr.includes('Instinct "no-such-id" not found.'), bad.stderr);
+});
+
+test('review --confirm --all-paused confirms every paused instinct', () => {
+  const ctx = fresh();
+  writeState(ctx, { current: OPUS6, seen: { [OPUS5]: EPOCH, [OPUS6]: ago(2) } });
+  const p1 = writeInstinct(ctx, 'rule-paused-1', { domain: 'testing', last_confirmed: ago(5) });
+  const p2 = writeInstinct(ctx, 'rule-paused-2', { domain: 'code-style', last_confirmed: ago(6) });
+  const dormant = writeInstinct(ctx, 'rule-dormant', { domain: 'testing', last_confirmed: ago(200) });
+  const dormantBefore = fs.readFileSync(dormant, 'utf8');
+  const r = run(ctx, ICLI, ['review', '--confirm', '--all-paused'], {});
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes('Confirmed 2 paused instinct(s)'), r.stdout);
+  for (const f of [p1, p2]) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.ok(text.includes(`last_confirmed: ${today()}`) && /^model: claude-opus-6-0$/m.test(text), text);
+  }
+  assert.strictEqual(fs.readFileSync(dormant, 'utf8'), dormantBefore);
+  const out = digest(ctx, { source: 'startup' });
+  assert.ok(out.includes('rule-paused-1') && out.includes('rule-paused-2') && !out.includes('rule-dormant'), out);
+  const single = run(ctx, ICLI, ['review', '--confirm', 'rule-dormant'], {});
+  assert.strictEqual(single.status, 0, single.stderr);
+  assert.ok(single.stdout.includes('Confirmed: rule-dormant'), single.stdout);
 });
 
 test('add stamps last_confirmed and model; a lower re-add only refreshes the date', () => {
@@ -353,7 +465,10 @@ test('session-save records the model of the last assistant entry, not an Agent t
   const r = run(ctx, SESSION_SAVE, [], { session_id: 's1', transcript_path: transcript });
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout.trim(), '');
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(stateFile(ctx), 'utf8')), { current: 'claude-opus-5-5', seen: { 'claude-opus-5-5': EPOCH } });
+  const state = readState(ctx);
+  assert.strictEqual(state.current, OPUS5);
+  assert.deepStrictEqual(state.seen, { [OPUS5]: EPOCH });
+  assert.ok(Number.isFinite(Date.parse(state.freshness_epoch)), state.freshness_epoch);
 });
 
 let failed = 0;

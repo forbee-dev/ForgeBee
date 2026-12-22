@@ -42,15 +42,16 @@ Run `review` again and find the `[PAUSED]` and `[DORMANT]` rows:
 node "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning/scripts/instinct-cli.js" review
 ```
 
-For each `[PAUSED]` instinct, show its trigger, action, domain, and the model it was confirmed under. Ask the user:
+A model pauses an instinct only when it is newer than every version of its own family seen up to the confirmation of the instinct. For each `[PAUSED]` instinct, show its trigger, action, domain, and the model it was confirmed under. Ask the user:
 - **Keep**: `review --confirm <id>`
+- **Keep all**: `review --confirm --all-paused` confirms every paused instinct at once. Dormant ones are not included.
 - **Reject**: `review --reject <id> [--reason "<text>"]`
 
 For each `[DORMANT]` instinct, revive only when the user wants it: `review --confirm <id>`. Otherwise leave it. It stays on disk.
 
 ### Step 2: Analyze Observations
 
-You do not always need to run this step by hand. `/team` and `/workflow` ask for one code learning in their Report step. The `learn-digest.js` SessionStart hook auto-activates candidates at 0.7 or higher.
+`/team`, `/workflow`, and orchestrator sessions ask for code learnings. Instincts from observations come from this step, run by hand. The `learn-digest.js` SessionStart hook auto-activates heuristic candidates at 0.7 or higher.
 
 1. **Load observations** from the current project's `observations.jsonl`
 2. **Analyze patterns** looking for:

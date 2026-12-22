@@ -236,9 +236,9 @@
 
 - `/browser-debug` — Use when debugging client-side browser problems with Chrome DevTools, network analysis, console errors, DOM inspection, or rendering issues.
 - `/codemaps` — Use when generating or refreshing token-lean architecture docs that give AI context about a codebase.
-- `/deploy` — Use when shipping a release and you need pre-flight gates, a rollout plan, rollback, and post-deploy verification.
+- `/deploy` — Use when deploying a build to an environment and you need pre-flight gates, a rollout plan, rollback, and post-deploy verification.
 - `/docs` — Use when writing API docs, guides, READMEs, or ADRs.
-- `/migrate` — Use when planning a version upgrade, framework transition, or data migration with a rollback plan.
+- `/migrate` — Use when planning and running a version upgrade, framework transition, or data migration with a rollback plan.
 - `/pm` — Use when you need project status, a TASKS.md sync, regenerated markdown dashboards, feature status, story progress, decision history, or ...
 - `/refactor` — Use when improving code structure without changing behavior; --simplify cuts dead, duplicate, and over-abstracted code.
 

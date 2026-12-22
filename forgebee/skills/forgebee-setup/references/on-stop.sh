@@ -5,10 +5,16 @@
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || [ "$FORGEBEE_STOP_CHECK" = "1" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR" || { echo "on-stop: cannot open the project folder" >&2; exit 1; }
 
-# Tries and log live outside the project, one pair per project dir.
+# Tries and log live outside the project, one pair per project dir, in a folder only you
+# can read: a fixed name in a shared /tmp lets another user plant or read the files.
+dir="${TMPDIR:-$HOME/.cache}/forgebee"
+mkdir -p "$dir" || { echo "on-stop: cannot create the private folder $dir" >&2; exit 1; }
+# A planted symlink or another user's folder would receive the log.
+[ ! -L "$dir" ] && [ -O "$dir" ] || { echo "on-stop: $dir is a symlink or not yours" >&2; exit 1; }
+chmod 700 "$dir" || { echo "on-stop: cannot make $dir private" >&2; exit 1; }
 key=$(printf '%s' "$CLAUDE_PROJECT_DIR" | cksum | cut -d' ' -f1)
-tries="${TMPDIR:-/tmp}/forgebee-check-$key.tries"
-log="${TMPDIR:-/tmp}/forgebee-check-$key.log"
+tries="$dir/forgebee-check-$key.tries"
+log="$dir/forgebee-check-$key.log"
 
 # Your checks pass, so Claude can stop
 if bash scripts/check.sh > "$log" 2>&1 < /dev/null; then

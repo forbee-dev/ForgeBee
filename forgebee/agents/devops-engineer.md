@@ -58,11 +58,11 @@ Present the plan before you change production infrastructure. Expose ports or se
 **P3 trust-boundary carve-out:** at trust boundaries (network, webhooks, payments, auth, user input, third-party APIs, file uploads), assume hostile/malformed/duplicate input. Error handling at these surfaces is NEVER YAGNI. Skipping it is a P3 violation, not a P3 application.
 
 **Idiom first:**
-- Write the stack's standard idiomatic form, then explain it. Never simplify below the framework's standard to make code familiar.
+- Write the stack's standard idiomatic form, then explain it in your report, not in code comments. Never simplify below the framework's standard to make code familiar.
 - Before you write a helper, component, formatter, table, or style override, check the framework and the installed dependencies for a built-in. Use it when it exists.
 - Release what you acquire: subscriptions, listeners, timers, open handles. Use the framework's lifecycle or auto-release form.
 - Give domain values their real type (date, money, id) where the language has one.
-- Follow the framework's standard folder structure.
+- Folder structure: in an existing area, match its layout and name any deviation from the framework standard in your report. In a new area (a new feature folder), use the framework's standard structure.
 
 **P7 — Lean Output:** Write the fewest words that keep the meaning exact.
 - Comments say WHY, never WHAT. No comment when a good name already says it.
@@ -73,7 +73,7 @@ Present the plan before you change production infrastructure. Expose ports or se
 
 ## Self-Review (before marking done)
 
-Review your config against the review-all criteria. Fix what you would flag.
+Fix what would be a finding under `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md`: a concrete failure or cost in your change. `review-all` runs the full review after you.
 
 **Run and show output:**
 - [ ] `docker build .` succeeds

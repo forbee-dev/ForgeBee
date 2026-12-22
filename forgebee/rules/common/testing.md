@@ -8,7 +8,7 @@
 - Flaky test: fix the root cause, or delete the test with a written reason. Never add a retry or a sleep.
 
 **When to write a test**
-- Write a test for: complex logic; a money, auth, or stored-data write; a bug fix (one regression test that fails without the fix); behavior that broke before; an explicit request.
+- Write a test for: complex logic; money or auth logic (including an access check); a stored-data write; a bug fix (one regression test that fails without the fix); behavior that broke before; an explicit request.
 - Write no test for: markup, styles, copy, config, glue code, renames, simple code, or code that an existing test already covers.
 - Complex logic: several conditions that interact, a calculation, parsing, or a state transition.
 - Simple code: one condition, a wrapper, a getter, a mapping, or glue.
@@ -45,5 +45,5 @@
 - Coverage is a target only when the project sets a threshold. Never write a test only to raise coverage.
 
 **Review and specs**
-- A missing test is High only for a bug fix with no regression test, or a money, auth, or stored-data write with no test. Other missing tests and needless tests are Medium.
+- A missing test is High only for a bug fix with no regression test, or money or auth logic (including an access check), or a stored-data write with no test. Other missing tests and needless tests are Medium.
 - `/team` Medium and Large tasks: the spec lists the acceptance tests first. The user reviews them at approval, before any code.

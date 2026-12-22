@@ -20,7 +20,7 @@ Find untested code paths and weak tests in the diff (contract **Scope**) or the 
 
 ## Method
 
-1. **Map each changed behavior in the diff to the test that proves it.** No test, and the behavior needs one per `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md` (complex logic, money/auth/stored-data write, bug fix, behavior that broke before, request) → coverage gap. Markup, styles, copy, config, glue code, and simple code need no test.
+1. **Map each changed behavior in the diff to the test that proves it.** No test, and the behavior needs one per `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md` (complex logic, money or auth logic (including an access check), a stored-data write, bug fix, behavior that broke before, request) → coverage gap. Markup, styles, copy, config, glue code, and simple code need no test.
 2. **Mutation check, in your head:** for each mapped behavior, would the test fail if the condition were inverted, the branch deleted, or the return value changed? If not, the test asserts nothing about it.
 3. **A bug fix needs a regression test** that fails on the old code. None → `High`.
 4. No suite in the repo → say so once; do not list every function as untested.
@@ -28,8 +28,8 @@ Find untested code paths and weak tests in the diff (contract **Scope**) or the 
 ## Checks
 
 ### Coverage Gaps
-- **High:** a bug fix with no regression test; a money, auth, or stored-data write with no test.
-- **Medium:** any other missing test that the trigger list in `rules/common/testing.md` asks for.
+- **High:** a bug fix with no regression test; money or auth logic (including an access check) or a stored-data write with no test.
+- **Medium:** any other missing test that the trigger list in `${CLAUDE_PLUGIN_ROOT}/rules/common/testing.md` asks for.
 
 ### Test Tampering (High)
 - The diff weakens an assertion, adds a skip or `only`, raises a timeout, adds a retry, or deletes a test.

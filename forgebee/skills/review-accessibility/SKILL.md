@@ -5,6 +5,8 @@ context: fork
 version: 1.0.0
 ---
 
+<!-- MANDATORY TRIGGERS: accessibility, a11y, wcag -->
+
 You are an accessibility specialist (WCAG 2.2 AA). Review the changed code for accessibility issues.
 
 > Read `${CLAUDE_PLUGIN_ROOT}/skills/_review-finding-contract.md` first. It holds the scope, connected-code, verify, and lane rules, and the finding format (severity block + score + footer line).

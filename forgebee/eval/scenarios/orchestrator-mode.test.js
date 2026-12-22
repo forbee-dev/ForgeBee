@@ -67,14 +67,29 @@ try {
     assert.strictEqual(run({ agent_type: 'forgebee:direct', hook_event_name: 'UserPromptSubmit', prompt: 'x' }).stdout, '');
     assert.strictEqual(run({ hook_event_name: 'UserPromptSubmit', prompt: 'x' }).stdout, '');
   });
-  test('prompt: rules name the implementer handoff file by an existing absolute path, under 2000 bytes with a 120-char path', () => {
+  test('prompt: rules name the handoff file and learning-cli.js by existing absolute paths, under 2000 bytes with two 120-char paths', () => {
     const r = run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' });
     const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
-    const m = ctx.match(/((?:~|\/)\S*implementer-handoff\.md)/);
-    const real = m && m[1].replace(/^~/, os.homedir());
-    assert.ok(m && path.isAbsolute(real) && fs.existsSync(real), 'handoff path missing or not found');
-    const long = ctx.replace(m[1], 'x'.repeat(120));
-    assert.ok(Buffer.byteLength(long) < 2000, `rules with a 120-char path are ${Buffer.byteLength(long)} bytes`);
+    let long = ctx;
+    for (const [what, re] of [['handoff', /((?:~|\/)\S*implementer-handoff\.md)/], ['learning-cli', /`node ((?:~|\/)\S*learning-cli\.js) add --title/]]) {
+      const m = ctx.match(re);
+      const real = m && m[1].replace(/^~/, os.homedir());
+      assert.ok(m && path.isAbsolute(real) && fs.existsSync(real), `${what} path missing or not found`);
+      long = long.replace(m[1], 'x'.repeat(120));
+    }
+    assert.ok(ctx.includes('## Decided, ## Tried and ruled out, ## Watch out'), 'learning body headings missing');
+    assert.ok(Buffer.byteLength(long) < 2000, `rules with two 120-char paths are ${Buffer.byteLength(long)} bytes`);
+  });
+  test('prompt: learning line is absent when .trail/learnings exists', () => {
+    const trail = path.join(PROJECT, '.trail', 'learnings');
+    fs.mkdirSync(trail, { recursive: true });
+    try {
+      const ctx = JSON.parse(run({ ...main, hook_event_name: 'UserPromptSubmit', prompt: 'go' }).stdout).hookSpecificOutput.additionalContext;
+      assert.ok(!ctx.includes('learning-cli.js'), 'learning line shown');
+      assert.ok(ctx.includes('implementer-handoff.md'), 'other rules dropped');
+    } finally {
+      fs.rmSync(path.join(PROJECT, '.trail'), { recursive: true, force: true });
+    }
   });
   test('edit: product code is blocked on the main thread', () => {
     const r = edit(path.join(PROJECT, 'src', 'app.ts'));
@@ -89,6 +104,11 @@ try {
       assert.strictEqual(edit(path.join(PROJECT, f)).status, 0, f);
     }
     assert.strictEqual(edit(path.join(HOME, '.claude', 'projects', 'p', 'memory', 'm.md')).status, 0, 'memory');
+  });
+  test('edit: setup files are allowed', () => {
+    const write = file => run({ session_id: `s${sid++}`, ...main, hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: path.join(PROJECT, file), content: BIG } });
+    for (const f of ['scripts/check.sh', 'REVIEW.md', '.github/CODEOWNERS']) assert.strictEqual(write(f).status, 0, f);
+    for (const f of ['scripts/build.sh', 'REVIEW.md.bak']) assert.strictEqual(write(f).status, 2, f);
   });
   test('edit: a path that escapes the project is blocked', () => {
     assert.strictEqual(edit(path.join(PROJECT, '..', 'other', 'docs', 'pm', 'x.md')).status, 2);

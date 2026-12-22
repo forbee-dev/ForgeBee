@@ -61,7 +61,7 @@ Ambiguity resolves **downward**. A tier is a ceiling, not a target.
 
 **Cost rule:** every agent is a fresh session that re-reads the whole preamble on each of its tool calls. Dispatch one only for work you would otherwise do serially, or work you cannot do.
 
-4. **Stack brief** (uses the tier from item 3). Read `primary` from `.claude/session-cache/project-triage.json`. `primary.specialist` is false and `primary.framework` is not `none` → check `.claude/stack-brief.md`. Reuse it when its first line `<!-- stack-brief: <framework>@<major> · YYYY-MM-DD -->` matches the installed framework major and is younger than 180 days. Else, Small and above: dispatch `forgebee:deep-researcher` once. Ask for an idiom checklist from the framework's official style guide and docs: tiered, dated sources, at most 40 lines, sections structure, types, resource lifecycle, built-ins to use, styling/theming (web only), testing idiom. The researcher has no Write tool: write its returned text to `.claude/stack-brief.md` yourself, under the header line. Direct tier: reuse only, never dispatch. Pass the path in every implementer handoff (`Stack brief:` bullet, Step 5).
+4. **Stack brief** (uses the tier from item 3). Read `primary` from `.claude/session-cache/project-triage.json`. `primary.specialist` is false and `primary.framework` is not `none` → check `.claude/stack-brief.md`. Reuse it when its first line `<!-- stack-brief: <framework>@<major> · YYYY-MM-DD -->` matches the installed framework major and is younger than 180 days. Take the major from the installed version in the lockfile or the installed package manifest. Else, Small and above: dispatch `forgebee:deep-researcher` once. Ask for an idiom checklist from the framework's official style guide and docs: tiered, dated sources, at most 40 lines, sections structure, types, resource lifecycle, built-ins to use, styling/theming (web only), testing idiom. The researcher has no Write tool: write its returned text to `.claude/stack-brief.md` yourself, under the header line. Direct tier: reuse only, never dispatch. Pass the path in every implementer handoff (`Stack brief:` bullet, Step 5).
 
 A `Rejected` claim that changes the goal or the outcome → tell the user before you continue.
 
@@ -120,7 +120,7 @@ Reject a `DONE` with no evidence (test, lint, or build output; the verify line o
 
 When all workstreams report `DONE`:
 
-**Verifier brief:** the criteria, the steps, and the evidence to return. Withhold the implementer's claimed result and report. The implementer, or a fork of it, never grades its own build. Exception: your own Direct-tier tiny change; a fresh reviewer costs more than the change.
+**Verifier brief:** the criteria, the steps, and the evidence to return. Withhold the implementer's claimed result and report. The implementer, or a fork of it, never grades its own build. Your own Direct-tier tiny change still goes through `review-all`, with a fresh finder.
 
 **Each round:**
 

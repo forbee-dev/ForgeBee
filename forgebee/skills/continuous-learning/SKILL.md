@@ -87,7 +87,7 @@ Below threshold (1-2 observations, or one event type), leave it in the pool. Fil
 
 The loop runs without `/learn`. Set `auto_learn.enabled: false` in `config.json` to stop it.
 
-1. **Report ask.** No hook requests learnings. `/team` and `/workflow` ask for one code learning in their Report step. Instinct patterns come from `/learn` and the heuristic hooks.
+1. **Report ask.** No Stop hook requests learnings. The orchestrator rules ask for one code learning after decision, dead-end, or trap work. `/team` and `/workflow` ask in their Report step. Instinct patterns come from `/learn` and the heuristic hooks.
 2. **Save.** Claude runs `instinct-cli.js add` once per pattern, with the body on stdin (`## Action`, `## Evidence`, `## Check`).
 3. **Auto-activate.** `add` saves an instinct at 0.7 or higher as `active`, else as `pending`. At session start, `learn-digest.js` also activates heuristic candidates at 0.7 or higher.
 4. **Apply.** The session-start digest injects all active instincts. It lists new activations with the veto command `review --reject <id> --reason "<text>"`.
@@ -96,7 +96,8 @@ The loop runs without `/learn`. Set `auto_learn.enabled: false` in `config.json`
 ## Freshness
 
 - **Dormant.** An instinct not confirmed for `auto_learn.expiry_days` (default 90) stops loading. It stays on disk. `/learn` revives it.
-- **Model change.** Each instinct stores the model that confirmed it. After a new model appears, non-`general` instincts pause until `/learn` re-checks them.
+- **Upgrade grace.** An instinct with no `last_confirmed` counts as confirmed at the later of its `created` date and `freshness_epoch`. `model-state.json` stores the epoch once, at the first run after the upgrade. So these instincts go dormant 90 days after the epoch, not at once.
+- **Newer version.** The model id gives a family and a version (`claude-<family>-5-6` is version 5.6). A non-`general` instinct pauses only when the current version is newer than every version of the same family seen at or before its confirmed date. Version parts compare as numbers, a missing minor is 0, and a trailing date does not count. A change of family or a return to an older version pauses nothing. An id with no family or version never pauses. `review --confirm --all-paused` confirms every paused instinct at once.
 - **General.** The `general` domain keeps loading after a model change.
 
 ## Code learnings

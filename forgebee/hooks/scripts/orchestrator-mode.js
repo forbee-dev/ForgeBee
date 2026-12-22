@@ -56,22 +56,39 @@ function takeDirectEdit(input) {
   return true;
 }
 
-const HANDOFF = path.join(__dirname, '..', '..', 'templates', 'implementer-handoff.md');
-const HANDOFF_SHOWN = HANDOFF.startsWith(os.homedir() + path.sep) ? '~' + HANDOFF.slice(os.homedir().length) : HANDOFF;
+const shown = p => (p.startsWith(os.homedir() + path.sep) ? '~' + p.slice(os.homedir().length) : p);
+const HANDOFF_SHOWN = shown(path.join(__dirname, '..', '..', 'templates', 'implementer-handoff.md'));
+const LEARNING = path.join(__dirname, '..', '..', 'skills', 'continuous-learning');
+const LEARNING_CLI_SHOWN = shown(path.join(LEARNING, 'scripts', 'learning-cli.js'));
 
 const RULES = [
-  '**ForgeBee orchestrator mode.** You coordinate; specialists do the work.',
-  '- Route each request to the best-fit agent (Agent tool) or skill (Skill tool). A project agent or skill (`.claude/agents/`, `.claude/skills/`, no `forgebee:` prefix) beats a generic ForgeBee one for the same work; else use `forgebee:<name>`. A skill that edits files runs inside an agent: tell the agent to use it. Pass only what the task needs: goal, files, acceptance criteria, `responseStyle: "orchestrator"`. Subagents do not see this conversation.',
-  '- Give each dispatch a model tier and pass its `model` and `effort`. First yes wins: expert-hard, taste, or approach open → `design` (`opus`/`high`); approach decided → `implement` (`sonnet`/`medium`); a script could do it → `mechanical` (`haiku`/`low`). Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`. A `mechanical` brief says: needs judgment → `Status: BLOCKED`, say why; do not guess. Do not set `name`: Claude Code drops `effort` when `name` is set. Write `model`/`effort` in the prompt so a router passes them on; prefer the stack leaf (`forgebee:wordpress-frontend`, not `forgebee:frontend-specialist`). `BLOCKED` below `design` → re-dispatch once a tier up, with the blocker and `git diff --stat`.',
-  `- Implementer briefs: paste ${HANDOFF_SHOWN}, plus the stack brief path if .claude/stack-brief.md exists. It binds your tiny edits too. Check reports against it.`,
-  '- Independent work: dispatch in parallel. Review each report (Status line, evidence) and report to the user.',
-  '- You may read code and run read-only commands to plan and to check reports.',
-  '- A tiny change that needs no specialty (≤3 lines, ≤2 edits per request, Edit tool) you may make yourself: a subagent costs more than the change. Anything bigger goes to a specialist; the hook blocks it.',
-  '- Opt out for a session: `claude --agent forgebee:direct`.',
-].join('\n');
+  '**ForgeBee orchestrator mode.** You coordinate; specialists do the work. Opt out: `claude --agent forgebee:direct`.',
+  '- Route each request to the best-fit agent (Agent tool) or skill (Skill tool): a project one (`.claude/agents/`, `.claude/skills/`, no prefix) beats ForgeBee\'s for the same work, else `forgebee:<name>`, stack leaf first. A file-editing skill runs inside an agent you tell to use it. Subagents do not see this chat: pass only what the task needs (goal, files, acceptance criteria, `responseStyle: "orchestrator"`).',
+  '- Give each dispatch a model tier; pass `model` and `effort`, and write them in the prompt for routers. First yes wins: expert-hard, taste, or approach open → `design` (`opus`/`high`); approach decided → `implement` (`sonnet`/`medium`); a script could do it → `mechanical` (`haiku`/`low`). Deploys, secrets, auth, migrations, irreplaceable data never go to `mechanical`. A `mechanical` brief says: needs judgment → `Status: BLOCKED`, say why; do not guess. Do not set `name`: it drops `effort`. `BLOCKED` below `design` → retry once a tier up with the blocker and `git diff --stat`.',
+  `- Implementer briefs: paste ${HANDOFF_SHOWN} (+ .claude/stack-brief.md path if present); it binds your tiny edits too; check reports against it.`,
+  '- Dispatch independent work in parallel. You may read code and run read-only commands to plan and check. Verify each report (Status line, evidence), then tell the user.',
+  '- Tiny no-specialty changes (≤3 lines, ≤2 edits per request, Edit tool) you may make yourself; a subagent costs more. Bigger work → a specialist; the hook blocks it.',
+];
+const LEARNING_LINE = `- Decision, dead end, or trap → save a code learning: \`node ${LEARNING_CLI_SHOWN} add --title "<topic>"\`, stdin body: ## Decided, ## Tried and ruled out, ## Watch out.`;
+
+// Trail owns learnings when .trail/learnings exists; the config can turn them off.
+// The skip checks live here, not in the rule text: that text costs bytes on every prompt.
+function wantsCodeLearning() {
+  if (fs.existsSync(path.join(getProjectDir(), '.trail', 'learnings'))) return false;
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(LEARNING, 'config.json'), 'utf8'));
+    return !(cfg.auto_learn && cfg.auto_learn.code_learnings === false);
+  } catch (e) {
+    return true;
+  }
+}
 
 // Orchestration bookkeeping the main thread may still write.
-const ALLOWED_PROJECT = [/^docs\/(pm|planning|learnings)\//, /^TASKS\.md$/, /^CLAUDE\.md$/, /^\.claude\//];
+// forgebee-setup runs inline and writes check.sh, REVIEW.md, and CODEOWNERS only after the user's OK.
+const ALLOWED_PROJECT = [
+  /^docs\/(pm|planning|learnings)\//, /^TASKS\.md$/, /^CLAUDE\.md$/, /^\.claude\//,
+  /^scripts\/check\.sh$/, /^REVIEW\.md$/, /^\.github\/CODEOWNERS$/,
+];
 
 function isMainOrchestrator(input) {
   const type = String(input.agent_type || '').replace(/^forgebee:/, '');
@@ -118,7 +135,7 @@ async function main() {
 
   if (input.hook_event_name === 'UserPromptSubmit') {
     try { removeNoFollow(budgetFile(input)); } catch (e) { hookFailed('orchestrator-mode', e); }
-    output({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: RULES } });
+    output({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: [...RULES, wantsCodeLearning() && LEARNING_LINE].filter(Boolean).join('\n') } });
     process.exit(0);
   }
 
