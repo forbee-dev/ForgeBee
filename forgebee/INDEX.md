@@ -4,10 +4,10 @@
 > Source of truth: frontmatter in `forgebee/skills/*`, `forgebee/agents/*`, `forgebee/commands/*`.
 > Regenerate with: `node scripts/build-index.js`
 
-> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 122 frontmatter blocks.
+> Loaded on SessionStart so Claude routes user intent to the right surface in one read instead of scanning 126 frontmatter blocks.
 
 
-**Stats:** 35 skills · 48 agents · 39 commands
+**Stats:** 39 skills · 48 agents · 39 commands
 
 ---
 
@@ -35,7 +35,14 @@
 
 ---
 
-## Skills (35)
+## Skills (39)
+
+### Build Guides
+
+- `phpunit-engineer` — Use when writing or changing WordPress PHPUnit tests, before the first edit — WP_UnitTestCase, bootstrap, factories, ACF fields, or REST ...
+- `wordpress-backend` — Use when writing or changing WordPress PHP, before the first edit — plugin logic, hooks, AJAX, REST endpoints, WP-Cron, custom tables, th...
+- `wordpress-frontend` — Use when building or changing WordPress block or classic themes, before the first edit — templates, template hierarchy, template parts, t...
+- `wp-design-system` — Use when working on WordPress block design systems, before the first edit — theme.json tokens, Figma variables to presets, patterns, bloc...
 
 ### Pre-Implementation Discipline
 

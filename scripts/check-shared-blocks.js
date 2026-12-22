@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * check-shared-blocks.js — Agents carry the shared blocks byte for byte.
+ * check-shared-blocks.js — Agents and skills carry the shared blocks byte for byte.
  *
  * Canonical text = a template file from its first `## ` heading to the end.
- * An agent with `<!-- marker -->` must contain that marker line plus the canonical text.
+ * An agent or a skill with `<!-- marker -->` must contain that marker line plus the canonical text.
  * Exit 0 = ok; 1 = drift; 2 = could not run.
  *
  * Run: node scripts/check-shared-blocks.js [root]
@@ -40,16 +40,22 @@ function firstDiff(expected, actual) {
 
 function main() {
   const agentsDir = path.join(PLUGIN_DIR, 'agents');
+  const skillsDir = path.join(PLUGIN_DIR, 'skills');
   const agents = fs.readdirSync(agentsDir).filter((f) => f.endsWith('.md'));
+  const skills = fs.readdirSync(skillsDir).map((d) => `${d}/SKILL.md`).filter((f) => fs.existsSync(path.join(skillsDir, f)));
+  const files = [
+    ...agents.map((name) => ({ name, file: path.join(agentsDir, name) })),
+    ...skills.map((f) => ({ name: `skills/${f}`, file: path.join(skillsDir, f) })),
+  ];
   const problems = [];
   let checked = 0;
 
   for (const marker of MARKERS) {
     const canonical = canonicalFor(marker);
     const tag = `<!-- ${marker} -->\n`;
-    for (const f of agents) {
-      if ((TAILORED[marker] || []).includes(f)) continue;
-      const content = fs.readFileSync(path.join(agentsDir, f), 'utf8');
+    for (const { name, file } of files) {
+      if ((TAILORED[marker] || []).includes(name)) continue;
+      const content = fs.readFileSync(file, 'utf8');
       const at = content.indexOf(tag);
       if (at === -1) continue;
       checked++;
@@ -57,11 +63,11 @@ function main() {
       // Compare the same number of lines as the canonical block to find the first drift.
       const got = content.slice(at + tag.length).split('\n').slice(0, canonical.split('\n').length).join('\n');
       const d = firstDiff(canonical, got);
-      problems.push(`${f}: ${marker} block drifts at block line ${d ? d.line : '?'}\n    expected: ${d ? JSON.stringify(d.expected) : ''}\n    actual:   ${d ? JSON.stringify(d.actual) : ''}`);
+      problems.push(`${name}: ${marker} block drifts at block line ${d ? d.line : '?'}\n    expected: ${d ? JSON.stringify(d.expected) : ''}\n    actual:   ${d ? JSON.stringify(d.actual) : ''}`);
     }
   }
 
-  console.log(`Shared blocks check: ${checked} blocks in ${agents.length} agents`);
+  console.log(`Shared blocks check: ${checked} blocks in ${agents.length} agents and ${skills.length} skills`);
   if (problems.length === 0) {
     console.log('✓ All shared blocks match their templates.');
     return 0;

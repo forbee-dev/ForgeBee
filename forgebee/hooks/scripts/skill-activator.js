@@ -16,7 +16,8 @@ common.hookGuard('skill-activator');
 
 // ── Bootstrap: resolve paths for both plugin and legacy installs ──────
 const PROJECT_DIR = common.getProjectDir();
-const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest.json');
+// "-v2": entries carry `file`; a cache from an older version does not.
+const CACHE_FILE = path.join(PROJECT_DIR, '.claude/session-cache/routing-manifest-v2.json');
 const TRIAGE_CACHE = path.join(PROJECT_DIR, '.claude/session-cache/project-triage.json');
 const CACHE_TTL = 300; // 5 minutes
 const MAX_RECOMMENDATIONS = 3;
@@ -366,10 +367,18 @@ async function main() {
   const KIND_RANK = { command: 0, agent: 1, skill: 2 };
   const emitted = new Set();
 
-  const ranked = getRoutingManifest()
+  // An agent and a skill with one name in one root share one guide. Show the skill:
+  // the main thread can load it, and the agent preloads the same text.
+  const manifest = getRoutingManifest();
+  const skillsByFile = new Map(manifest.filter(e => e.kind === 'skill').map(e => [e.file, e]));
+  const guideOf = e =>
+    (e.kind === 'agent' && skillsByFile.get(path.join(path.dirname(e.file), '..', 'skills', e.name, 'SKILL.md'))) || e;
+
+  const ranked = manifest
     .filter(entry => !(entry.kind === 'agent' && MAIN_THREAD_AGENTS.has(entry.name)))
     .map(entry => ({ entry, ...scoreEntry(entry, PROMPT_LOWER, promptWords, STACKS) }))
     .filter(r => r.strong && r.score >= MIN_SCORE)
+    .map(r => ({ ...r, entry: guideOf(r.entry) }))
     .sort(
       (a, b) =>
         b.score - a.score ||

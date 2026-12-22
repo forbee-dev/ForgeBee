@@ -21,10 +21,16 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 |---------|----------|--------|
 | Main-thread agent | `forgebee/settings.json` → `agents/orchestrator.md` | runs the main conversation every turn; `orchestrator-mode.js` adds the rules each prompt. It blocks nothing. Opt out of the rules: `agents/direct.md` |
 | Agents (46) | `forgebee/agents/*.md` | dispatched via `Agent` (formerly `Task`) as `forgebee:<name>` |
-| References | `forgebee/references/*.md` | read by agents on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
-| Skills (35) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator` |
+| References | `forgebee/references/*.md` | read by agents and skills on demand via `${CLAUDE_PLUGIN_ROOT}/references/` |
+| Skills (39) | `forgebee/skills/*/SKILL.md` | activated by name / `skill-activator`; preloaded by an agent that names them in `skills:` |
 | Commands (39) | `forgebee/commands/*.md` | `/name` slash invocation |
 | Shared contracts | `forgebee/skills/_review-finding-contract.md`, `_debate-protocol.md` | imported by review/debate skills |
+
+**Build guides.** `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and
+`phpunit-engineer` exist as a skill and as an agent. The skill holds the stack rules. The agent
+preloads it (`skills:`) and holds only the subagent rules: spec handoff, test policy, escalation,
+and status. The main thread loads the skill with the Skill tool. All other stacks keep their
+rules in the agent file.
 
 ## Hooks (Claude Code only)
 
@@ -99,11 +105,11 @@ the README.
 | Script | Role | In `npm run check`? |
 |--------|------|:---:|
 | `build-index.js` | Generates INDEX.md from frontmatter (`--check` validates sync; also surfaces injection-scan rejections) | ✅ |
-| `check-references.js` | Validates persona ↔ reference pairs | ✅ |
+| `check-references.js` | Validates persona ↔ reference pairs, reference links in skills, and the skill names in an agent's `skills:` field | ✅ |
 | `check-agent-contract.js` | Enforces the load-bearing agent contract (hardening + Status protocol) | ✅ |
 | `check-hooks.js` | Every `command` in `hooks.json` points to an existing script; every non-`_` hook script is registered | ✅ |
 | `check-frontmatter.js` | Agent `model`/`effort` values and allowed keys; skill keys; skill Gotchas entries carry a date and source | ✅ |
-| `check-shared-blocks.js` | Agents carry `prompt-defense-baseline`, `karpathy-principles`, and `web-css-rules` byte for byte from `forgebee/templates/` | ✅ |
+| `check-shared-blocks.js` | Agents and skills carry `prompt-defense-baseline`, `karpathy-principles`, and `web-css-rules` byte for byte from `forgebee/templates/` | ✅ |
 | `check-drift.js` | Advisory phrase and reference drift in agents, skills, commands. `--strict` fails only on High (a broken `${CLAUDE_PLUGIN_ROOT}` path or `forgebee:` name) | ✅ (`--strict`) |
 | `leak-scan.js` | Scans tracked text files for secrets, home paths, private IPs, and `SENSITIVE_TERMS`; `scripts/leak-scan-allow.json` lists exceptions | ✅ |
 | `bump-version.sh` | Syncs the version string across all declared files (`--check`, `--audit`); does **not** sync counts | ✅ (`--check`) |
@@ -127,7 +133,7 @@ the README.
 
 One source, four manifests: `.claude-plugin/marketplace.json` (+ `forgebee/.claude-plugin/plugin.json`),
 `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `gemini-extension.json`,
-plus `openclaw/install-openclaw.js` (converts agents/commands to OpenClaw skills)
+plus `openclaw/install-openclaw.js` (converts agents/commands to OpenClaw skills; a build guide is added to the text of its agent)
 and `opencode/install-opencode.js` (converts skills, agents, commands to OpenCode format).
 All version-bearing files are listed in `.version-bump.json` and kept in sync by
 `bump-version.sh`. Surface **counts** in manifest/README prose are maintained by hand.

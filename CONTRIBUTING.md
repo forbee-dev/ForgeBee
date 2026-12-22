@@ -33,6 +33,10 @@ Strongly recommended, by agent type: `## Use When` (trigger conditions) and/or
 checklist, `## Never`, a `## Failure Modes` table, `## Escalation`, `## Communication`.
 Copy the closest existing agent (e.g. `backend-engineer.md`) as a template.
 
+When the stack rules live in a skill with the same name, the agent lists it in `skills:` and
+keeps only the subagent rules. One line in the body gives the path of the `SKILL.md`, because
+tools other than Claude Code may not support the field. See `wordpress-backend.md`.
+
 ### A skill (`forgebee/skills/<name>/SKILL.md`)
 
 Frontmatter: `name`, `description` ("Use when …"), `version`, and `context: fork`
@@ -44,6 +48,12 @@ format (severity block + 0-100 score + machine-parseable footer) so `review-all`
 and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
+
+A build guide (`wordpress-backend`, `wordpress-frontend`, `wp-design-system`,
+`phpunit-engineer`) is written for whoever does the work, the main thread or a specialist. It
+holds the stack rules: targets, standards, checklists, and when to stop and ask. It holds no
+status lines, no spec handoff, and no text about who calls it. Those stay in the agent. Do not
+put a rule in both files.
 
 The `/audit-self` scorecard checks a skill for `## Ideal State` (what a correct run leaves
 behind) and `## Anti-criteria` (what must stay unchanged). Existing skills do not carry them yet.
@@ -109,10 +119,10 @@ note when a command is easily confused with another (`/review` vs `/review-all`)
 
 ### Shared blocks
 
-Agents copy three blocks from `forgebee/templates/` byte for byte, from the first `## `
+Agents and skills copy three blocks from `forgebee/templates/` byte for byte, from the first `## `
 heading to the end: `prompt-defense-baseline.md`, `karpathy-principles.md`, and
-`web-css-rules.md` (only the agents that write CSS). Edit the
-template, then copy the change into each agent. `scripts/check-shared-blocks.js` fails on
+`web-css-rules.md` (only the agents and skills for CSS work). Edit the
+template, then copy the change into each file. `scripts/check-shared-blocks.js` fails on
 drift. `content-creator`, `performance-optimizer`, and `scrum-master` keep a tailored Karpathy
 block and are exempt.
 

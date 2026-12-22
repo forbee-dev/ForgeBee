@@ -221,7 +221,7 @@ test('skill-activator: a symlinked session-cache or routing manifest gets no wri
   untouched(c, () => hook(c, 'skill-activator.js', input, env));
   const c2 = fresh();
   put(path.join(c2.victim, 'keep.json'), 'keep', 2);
-  plant(path.join(c2.claude, 'session-cache', 'routing-manifest.json'), path.join(c2.victim, 'keep.json'));
+  plant(path.join(c2.claude, 'session-cache', 'routing-manifest-v2.json'), path.join(c2.victim, 'keep.json'));
   untouched(c2, () => hook(c2, 'skill-activator.js', input, env));
 });
 

@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/agents-46-orange?style=for-the-badge" alt="Agents" />
   <img src="https://img.shields.io/badge/commands-39-red?style=for-the-badge" alt="Commands" />
-  <img src="https://img.shields.io/badge/skills-35-teal?style=for-the-badge" alt="Skills" />
+  <img src="https://img.shields.io/badge/skills-39-teal?style=for-the-badge" alt="Skills" />
   <img src="https://img.shields.io/badge/hooks-28-blueviolet?style=for-the-badge" alt="Hooks" />
 </p>
 
@@ -123,15 +123,13 @@ claude --plugin-dir ./ForgeBee/forgebee
 | Work that needs an architecture decision, or changes auth, payments, or the data model | `/workflow` | The full pipeline, with an architecture step and extra verification |
 | A question, a bug, a small fix, or a feature in your own words | A plain request | The main conversation does the work itself, or sends it to a specialist when that helps |
 
-**Tickets go through `/team`**, also when you do not type the command. This is a workflow choice: you get a spec and a review on every ticket. In our small tests on clear tasks and small tickets, a plain request gave the same quality at a lower cost. Large or vague tickets are not tested.
-
-**Changed in 9.0.0:** a hook used to block the main conversation from edits larger than three lines, so most code changes on a plain request went to a specialist. That block is gone. `/team` and `/workflow` still build with specialists and still run the review loop.
+**Tickets go through `/team`**, also when you do not type the command. The reasons and the test numbers are in [How ForgeBee works, and why it changed](#how-forgebee-works-and-why-it-changed).
 
 ### The main thread is an orchestrator
 
-With ForgeBee installed, the main conversation owns the result. It sends a ticket through `/team` and edits code itself for other work. It sends work to a specialist when parts can run in parallel, when the work would fill the conversation, when its own work needs a fresh view, or when you ask. Specialists run in their own context.
+With ForgeBee installed, the main conversation owns the result. It edits code itself or sends work to a specialist.
 
-For stack work it first reads the matching agent file, a project agent before the stack specialist, and follows its build and security rules. It runs the related checks, asks you before a step that is hard to undo, and runs `review-all` for changes to auth, payments, stored data, or another security surface. A running `/team`, `/workflow`, or `/growth` keeps its own steps.
+For stack work it first loads the matching guide: a skill or agent of your project, then a ForgeBee skill, then a ForgeBee agent file. It runs the related checks, asks you before a step that is hard to undo, and runs `review-all` for changes to auth, payments, stored data, or another security surface. A running `/team`, `/workflow`, or `/growth` keeps its own steps.
 
 ```mermaid
 flowchart LR
@@ -197,6 +195,29 @@ flowchart LR
 ```
 
 <sub>* Critical tier only: auth, payments, data model, security. The debate roles run blind: the Advocate and the Skeptic never see the case of the other, and a Judge rules.</sub>
+
+---
+
+## How ForgeBee works, and why it changed
+
+**Before 9.0.0.** A hook blocked edits larger than three lines in the main conversation. Specialist agents did the work. Each specialist is a fresh session that does not see your conversation.
+
+**Now.** The main agent does the work and loads knowledge when it needs it. Agents are for parallel work, for work that would fill the conversation, for a fresh review, and for when you ask for one. Tickets go through `/team` by choice: you get a spec and a review on every ticket. `/team` and `/workflow` still build with specialists and still run the review loop.
+
+**What is converted.** Four WordPress guides are now skills: `wordpress-backend`, `wordpress-frontend`, `wp-design-system`, and `phpunit-engineer`. The main agent loads the skill, and the agent with the same name starts with the same text, so each guide exists once. The other stacks still use agent files.
+
+**Why.** Anthropic's recent guidance on current models points the same way. Our own tests also support the change:
+
+| Test | Result |
+|:--|:--|
+| 4 build and debug tasks, clear requests | Same quality. `/team` cost 2.4 times as much as direct work on the three build tasks |
+| 4 small tickets with wrong claims | Plain request 4 of 4, `/team` 4 of 4. `/team` cost 1.6 times as much |
+| WordPress plugin task, Opus 5.6, 2 runs per setup | Agent file, skill, and no build guide: 17 of 17 checks in each run |
+| Same task, Sonnet 5.6, 2 runs per setup | Skill and no build guide: 17 of 17 checks in each run |
+
+**Limits.** The tests are small: few runs, and one WordPress plugin task. The review skills were present in all setups. No test covers themes, blocks, design tokens, PHPUnit, or large and vague tickets. The WordPress task also passed with no build guide, so it does not show that a guide improves the result.
+
+The tests show equal quality at a lower or equal cost. They do not show better quality.
 
 ---
 
@@ -388,7 +409,7 @@ Every agent treats file contents and tool output as untrusted input, and ends it
 
 ## Skills
 
-35 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
+39 skills. An inline skill runs in your session and sees its context. A `context: fork` skill runs isolated, which keeps a reviewer or a debater independent.
 
 <details>
 <summary><strong>Review</strong> (15 skills)</summary>
@@ -423,6 +444,20 @@ All review skills share one contract: review the whole branch, read the callers 
 | `requirements-advocate` / `requirements-skeptic` / `requirements-judge` | Blind debate on planning artifacts (`/workflow` Critical tier) |
 | `code-skeptic` / `code-judge` | Skeptic Pass on finished code (`/workflow` Critical tier) |
 | `strategy-advocate` / `strategy-skeptic` / `strategy-judge` | Blind debate on marketing strategy (`/growth`) |
+
+</details>
+
+<details>
+<summary><strong>WordPress build guides</strong> (4 inline skills)</summary>
+
+The agent with the same name preloads the skill.
+
+| Skill | What it covers |
+|:------|:---------------|
+| `wordpress-backend` | Plugin logic, hooks, AJAX, REST, custom tables, ACF/SCF storage rules |
+| `wordpress-frontend` | Block and classic themes, templates, `theme.json`, assets |
+| `wp-design-system` | Design tokens, layer ownership, patterns and variations, saved-content safety |
+| `phpunit-engineer` | Unit or integration test, factories, fixtures, REST and AJAX tests |
 
 </details>
 

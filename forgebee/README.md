@@ -32,7 +32,8 @@ forgebee/
 │   ├── review-*/                # 14 focused review skills (context: fork)
 │   ├── review-all/              # Inline pre-push quality gate
 │   ├── strategy-{advocate,skeptic,judge}/  # Strategy debate triad (context: fork)
-│   └── surface-ambiguity/       # Catch silent picks mid-task
+│   ├── surface-ambiguity/       # Catch silent picks mid-task
+│   └── wordpress-{backend,frontend}/, wp-design-system/, phpunit-engineer/ # WordPress build guides, preloaded by the agents with the same name
 ├── templates/                   # Decision log, addendum, case files, implementer handoff, shared agent blocks, PM starter files
 └── eval/                        # Eval scenarios
 ```
@@ -67,12 +68,12 @@ forgebee/
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
-- **35 skills** — 13 inline + 22 context:fork
+- **39 skills** — 17 inline + 22 context:fork
 - **28 lifecycle hooks** across 9 events
 - **8 templates** — decision log, addendum, failure-capture, investigation case file, implementer handoff, prompt-defense baseline, Karpathy principles, web CSS rules
 
 ### Other capabilities
-- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, edits directly by default and dispatches specialists when that is better; turn the rules off with `claude --agent forgebee:direct`
+- **Orchestrator by default** — the main thread runs as `forgebee:orchestrator`, edits directly by default, loads the matching build guide for stack work, and dispatches specialists when that is better; turn the rules off with `claude --agent forgebee:direct`
 - **Multi-platform** — works with Claude Code, Codex, Cursor, Gemini, OpenClaw, OpenCode (separate manifests or installers)
 - **Ticket-to-code `/team`** — goal and outcome first, ticket claims checked against the code, `spec-writer` spec, review loop
 - **Decision logs + addenda** — `/workflow` and `/plan` persist decisions across runs

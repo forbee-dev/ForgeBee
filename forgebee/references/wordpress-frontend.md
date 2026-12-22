@@ -1,6 +1,6 @@
 # wordpress-frontend — Reference Material
 
-Working library for `forgebee/agents/wordpress-frontend.md`. The persona holds the rules.
+Working library for the `wordpress-frontend` skill. The skill holds the rules.
 
 ---
 

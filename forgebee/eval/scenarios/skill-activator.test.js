@@ -126,6 +126,12 @@ try {
     assert.ok(['review-security', 'security-auditor', 'wordpress-security', 'security'].some(x => sec.includes(`forgebee:${x}`)), `g2 ${sec.join()}`);
     assert.ok(names(route('build a WordPress plugin REST endpoint', 'g3c')).includes('forgebee:wordpress-backend'), 'g3');
   });
+  test('an agent and a skill with one name show the skill once', () => {
+    // The agent description scores higher on this prompt; the skill must still be the hint.
+    const ctx = route('build the ACF field groups with JSON sync, field keys and meta storage', 'same');
+    assert.ok(ctx.includes('use the **forgebee:wordpress-backend** skill'), ctx);
+    assert.strictEqual(names(ctx).filter(n => n === 'forgebee:wordpress-backend').length, 1, ctx);
+  });
   // Labeled rows: the strict rule plus curated triggers (user decision, 2026-12-18).
   test('curated triggers route alone (rows h1-h3)', () => {
     for (const [row, prompt, want] of [

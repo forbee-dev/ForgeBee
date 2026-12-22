@@ -80,9 +80,14 @@ try {
     for (const agentFile of agentFiles) {
       const agentPath = path.join(agentsDir, agentFile);
       const agentContent = fs.readFileSync(agentPath, 'utf-8');
-      const { fields, body } = parseFrontmatter(agentContent);
+      const { fields, body: agentBody } = parseFrontmatter(agentContent);
 
       const agentName = path.basename(agentFile, '.md');
+      // OpenClaw does not preload skills, so a guide with the agent's name goes into its text.
+      const guidePath = path.join(FORGEBEE_DIR, 'forgebee', 'skills', agentName, 'SKILL.md');
+      const body = fs.existsSync(guidePath)
+        ? `${agentBody}\n\n${parseFrontmatter(fs.readFileSync(guidePath, 'utf-8')).body}`
+        : agentBody;
       const skillDir = path.join(SKILLS_DIR, `forgebee-${agentName}`);
       fs.mkdirSync(skillDir, { recursive: true });
 

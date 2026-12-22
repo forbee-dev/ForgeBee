@@ -1,7 +1,7 @@
 # Web CSS Rules
 
-> Canonical text for the Web CSS rules section in agents that write web CSS.
-> `scripts/check-shared-blocks.js` compares agents with this file.
+> Canonical text for the Web CSS rules section in agents and skills for web CSS.
+> `scripts/check-shared-blocks.js` compares agents and skills with this file.
 
 ## Web CSS rules (web UI only)
 

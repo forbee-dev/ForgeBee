@@ -1,6 +1,7 @@
 # Agents Scorecard
 
-For each agent in `forgebee/agents/`, score Y/N on these questions:
+For each agent in `forgebee/agents/`, score Y/N on these questions.
+An agent with a `skills:` field keeps its stack rules in that skill: score items 2, 3, 4, and 9 on both files together.
 
 1. **Status protocol:** Has `## Status Reporting` block with the canonical four (`DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT`)?
 2. **Has Never rules:** Explicit hard boundaries?
