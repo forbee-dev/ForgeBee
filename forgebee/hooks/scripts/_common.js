@@ -49,6 +49,17 @@ function findForgebeeRoot() {
 }
 
 /**
+ * Caps lines that go to the model. A last line counts what is missing, so a cut list never looks complete.
+ * @param {string[]} lines
+ * @param {number} max
+ * @returns {string[]}
+ */
+function capLines(lines, max) {
+  const hidden = lines.slice(max).filter(l => l.trim()).length;
+  return hidden ? [...lines.slice(0, max), `… ${hidden} more`] : lines.slice(0, max);
+}
+
+/**
  * Finds the commands directory, checking plugin then project
  * @returns {string} Absolute path to commands directory
  */
@@ -1034,6 +1045,7 @@ module.exports = {
   getProjectDir,
   getPluginRoot,
   findForgebeeRoot,
+  capLines,
   findCommandsDir,
   findSkillsDirs,
   findAgentsDirs,

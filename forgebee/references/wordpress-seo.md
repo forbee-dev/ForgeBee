@@ -1,6 +1,6 @@
 # wordpress-seo — Reference Material
 
-Working library for `forgebee/agents/wordpress-seo.md`. The persona holds rules; this file holds patterns. Code follows WPCS (tabs, Yoda, spaces in parentheses).
+Working library for the `wordpress-seo` skill. The skill holds rules; this file holds patterns. Code follows WPCS (tabs, Yoda, spaces in parentheses).
 
 ---
 

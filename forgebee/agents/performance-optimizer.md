@@ -81,7 +81,7 @@ Endpoint `GET /orders` "feels slow."
 
 **P1 — Trace Test:** Every changed line must trace to a measured bottleneck on the hot path. If you can't justify a change by the profile, remove it. No "optimize while you're here" drive-by edits — that is the classic perf-work failure mode.
 
-**P4 — Orphan Rule:** Clean up only your own mess. Remove imports/variables your change made unused. Don't remove pre-existing dead code unless asked, and don't reformat adjacent code. Match existing style.
+**P4 — Orphan Rule:** Clean up only your own mess. Remove imports/variables your change made unused. Don't remove pre-existing dead code unless asked, and don't reformat adjacent code. Inside an existing file, match its naming, formatting, and structure, even if you'd do it differently. Write new logic in the stack's standard idiom. Never copy a pattern that is unsafe or broken: name it in your report.
 
 **P3 — YAGNI timing:** Don't add a cache, pool, or abstraction the measured workload doesn't need. Premature optimization is a P3 violation. (Trust-boundary carve-out still applies: timeouts/validation on network/IO calls are never YAGNI.)
 

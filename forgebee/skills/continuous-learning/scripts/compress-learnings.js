@@ -8,8 +8,8 @@
  * Rules:
  *   - Preserve EXACTLY: code blocks (fenced), file paths, line refs (path:line),
  *     ISO dates, URLs, commit hashes (7+ hex), error messages in quotes.
- *   - Compress prose: drop articles (the/a/an), filler (actually, basically,
- *     in order to), pleasantries. Allow fragments.
+ *   - Compress prose: drop filler (actually, basically, in order to) and pleasantries.
+ *     Keep articles, so sentences stay complete.
  *   - Refuse to compress entries containing sensitive markers (.env, credentials,
  *     .ssh/, .aws/, private key markers, "secret", "password").
  *   - Archive original to .claude/learnings/archive/learnings-YYYY-Q<N>.md
@@ -51,8 +51,6 @@ const SENSITIVE_PATTERNS = [
 ];
 
 const FILLER_PATTERNS = [
-  // articles at word boundaries
-  { from: /\b(the|a|an)\s+/g, to: '' },
   // common fillers
   { from: /\b(actually|basically|essentially|literally|simply|just|really|very)\s+/gi, to: '' },
   { from: /\bin order to\b/gi, to: 'to' },
@@ -124,7 +122,7 @@ function compressBody(body) {
     return `\u0000${stash.length - 1}\u0000`;
   });
 
-  // Apply filler rules (paths/dates/urls left alone — they're not articles/fillers)
+  // Apply filler rules (paths/dates/urls left alone — they're not fillers)
   for (const { from, to } of FILLER_PATTERNS) {
     stashed = stashed.replace(from, to);
   }

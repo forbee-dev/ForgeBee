@@ -4,8 +4,8 @@
  * Inject the active context and language rules as SessionStart additionalContext.
  *
  * The harness drops an oversized payload to disk and injects only a short preview,
- * so the payload stays under MAX_BYTES: whole files go in most-specific first, code
- * examples are stripped, and a file that does not fit is listed as a path to Read.
+ * so general.md always goes in first and the other files share MAX_BYTES: whole files,
+ * most-specific first, code examples stripped. A file that does not fit is listed as a path to Read.
  */
 
 const path = require('path');
@@ -21,7 +21,7 @@ const {
 
 hookGuard('load-context-rules', { every: true });
 
-// Body budget; header and the deferred-path line add ~300 bytes on top.
+// Budget for the files after general.md. The platform caps the whole string at 10,000 characters.
 const MAX_BYTES = 3200;
 
 function main() {
@@ -29,15 +29,16 @@ function main() {
     const projectDir = getProjectDir();
     const forgebeeRoot = findForgebeeRoot();
 
-    // Active context first: it is small and sets the session mode, so rules must not crowd it out.
-    const files = [];
+    const general = path.join(forgebeeRoot, 'rules', 'common', 'general.md');
+    // Active context next: it is small and sets the session mode, so other rules must not crowd it out.
+    const files = [general];
     const contextPath = path.join(forgebeeRoot, 'contexts', `${activeContext(projectDir)}.md`);
     if (fs.existsSync(contextPath)) files.push(contextPath);
 
     detectLanguages(projectDir).forEach(lang => {
       files.push(...mdFiles(path.join(forgebeeRoot, 'rules', lang)));
     });
-    files.push(...mdFiles(path.join(forgebeeRoot, 'rules', 'common')));
+    files.push(...mdFiles(path.join(forgebeeRoot, 'rules', 'common')).filter(f => f !== general));
 
     const included = [];
     const deferred = [];
@@ -46,7 +47,9 @@ function main() {
       const body = stripCodeBlocks(readFile(file) || '');
       if (!body) continue;
       const bytes = Buffer.byteLength(body, 'utf8');
-      if (size + bytes <= MAX_BYTES) {
+      if (file === general) {
+        included.push(body);
+      } else if (size + bytes <= MAX_BYTES) {
         included.push(body);
         size += bytes;
       } else {

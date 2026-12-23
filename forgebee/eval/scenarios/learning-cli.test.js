@@ -43,14 +43,14 @@ test('compress-learnings: idempotent, keeps quotes and nested bullets, archives 
   fs.writeFileSync(file, [
     '# Learnings', '',
     '### Session: 2020-01-01T00:00:00Z', '',
-    '- error was "a failure in the x"', '  - nested the item', '',
+    '- error was "a failure in the x"', '  - basically nested the item', '',
     '### Session: 2020-02-01T00:00:00Z', '<!-- compressed -->', '- already the done', '',
   ].join('\n'));
   const cli = path.join(SCRIPTS, 'compress-learnings.js');
   assert.strictEqual(node(ctx, [cli]).status, 0);
   const once = fs.readFileSync(file, 'utf8');
   assert.ok(once.includes('"a failure in the x"'), 'quoted text kept');
-  assert.ok(once.includes('\n  - nested item'), 'nested bullet indent kept');
+  assert.ok(once.includes('\n  - nested the item'), 'filler dropped, article and nested bullet indent kept');
   assert.ok(once.includes('- already the done'), 'compressed session untouched');
   const archive = path.join(dir, 'archive');
   const archived = () => fs.readdirSync(archive).map(f => fs.readFileSync(path.join(archive, f), 'utf8')).join('');

@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { output, hookGuard, hookFailed } = require('./_common.js');
+const { output, capLines, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('post-edit-typecheck');
 
@@ -134,7 +134,7 @@ function typecheckTs(file) {
   }
 
   if (relevantLines.length > 0) {
-    return [`[Hook] TypeScript errors in ${basename}:`, ...relevantLines.slice(0, 10)];
+    return [`[Hook] TypeScript errors in ${basename}:`, ...capLines(relevantLines, 10)];
   }
   return [];
 }
@@ -175,7 +175,7 @@ function typecheckPhp(file) {
   if (phpstanOutput && !phpstanOutput.includes('No errors')) {
     return [
       `[Hook] PHPStan errors in ${path.basename(file)}:`,
-      ...phpstanOutput.split('\n').filter((line) => line.trim()).slice(0, 10),
+      ...capLines(phpstanOutput.split('\n').filter((line) => line.trim()), 10),
     ];
   }
   return [];

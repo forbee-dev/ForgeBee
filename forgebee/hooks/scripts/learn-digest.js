@@ -133,18 +133,19 @@ function evolveLines(cli, active) {
 
 // Standing learnings first, newest first; the caller drops lines from the end to fit.
 function codeLearningLines(projectDir, cfg) {
-  if (cfg.code_learnings === false) return { standing: [], count: '' };
+  if (cfg.code_learnings === false) return { standing: [], hidden: 0, count: '' };
   // Trail owns learnings in this repo; instincts still run.
-  if (fs.existsSync(path.join(projectDir, '.trail', 'learnings'))) return { standing: [], count: '' };
+  if (fs.existsSync(path.join(projectDir, '.trail', 'learnings'))) return { standing: [], hidden: 0, count: '' };
   const lc = require(path.join(SCRIPTS, 'learning-cli.js'));
   const learnings = lc.listLearnings(projectDir);
-  if (!learnings.length) return { standing: [], count: '' };
-  const standing = learnings.filter(l => l.standing)
+  if (!learnings.length) return { standing: [], hidden: 0, count: '' };
+  const all = learnings.filter(l => l.standing);
+  const standing = all
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5)
     .filter(l => !instructionShapes(`${l.title}\n${lc.decidedLead(l)}`).length)
     .map(l => `- Standing: ${lc.safeTitle(clip(l.title, 100))} — ${redactForPrompt(lc.decidedLead(l))}`);
-  return { standing, count: `${learnings.length} code learnings in ${lc.LEARNINGS_REL}/ — recalled per prompt` };
+  return { standing, hidden: Math.max(0, all.length - 5), count: `${learnings.length} code learnings in ${lc.LEARNINGS_REL}/ — recalled per prompt` };
 }
 
 function main() {
@@ -199,10 +200,13 @@ function main() {
     : '';
 
   const code = codeLearningLines(projectDir, cfg);
-  const codeBlock = () => [...code.standing, code.count].filter(Boolean).join('\n');
+  const codeBlock = () => [...code.standing, code.hidden && `- … ${code.hidden} more standing`, code.count].filter(Boolean).join('\n');
   const replay = correctionReplay(projectDir);
   const others = () => [head, codeBlock(), pendingLine, recheckLine, evolve, replay].filter(Boolean).join('\n\n');
-  while (code.standing.length && others().length > MAX_CHARS - LIST_HEADER.length - 6) code.standing.pop();
+  while (code.standing.length && others().length > MAX_CHARS - LIST_HEADER.length - 6) {
+    code.standing.pop();
+    code.hidden++;
+  }
 
   // The instinct list gets whatever the other sections leave, up to LIST_BUDGET.
   let list = '';
@@ -227,7 +231,8 @@ function main() {
     if (lines.length) list = `${LIST_HEADER}\n${lines.join('\n')}`;
   }
 
-  const context = [head, list, codeBlock(), pendingLine, recheckLine, evolve, replay].filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
+  const full = [head, list, codeBlock(), pendingLine, recheckLine, evolve, replay].filter(Boolean).join('\n\n');
+  const context = full.length > MAX_CHARS ? full.slice(0, MAX_CHARS - 1) + '…' : full;
   if (!context) return;
   // A resumed session already holds an unchanged digest in its history.
   const sessionId = String(input.session_id || 'default').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 128);

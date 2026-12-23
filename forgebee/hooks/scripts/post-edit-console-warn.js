@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { output, hookGuard, hookFailed } = require('./_common.js');
+const { output, capLines, hookGuard, hookFailed } = require('./_common.js');
 
 hookGuard('post-edit-console-warn');
 
@@ -82,7 +82,7 @@ function checkJsDebug(file) {
     if (matches.length > 0) {
       return [
         `[Hook] WARNING: console.log found in ${path.basename(file)}`,
-        ...matches.slice(0, 5).map((match) => `  ${match}`),
+        ...capLines(matches, 5).map((match) => `  ${match}`),
         '[Hook] Remove console.log before committing',
       ];
     }
@@ -113,7 +113,7 @@ function checkPhpDebug(file) {
     if (matches.length > 0) {
       return [
         `[Hook] WARNING: Debug statements found in ${path.basename(file)}`,
-        ...matches.slice(0, 5).map((match) => `  ${match}`),
+        ...capLines(matches, 5).map((match) => `  ${match}`),
         '[Hook] Remove debug statements before committing',
       ];
     }

@@ -1,6 +1,6 @@
 # nextjs-frontend — Reference Material
 
-Working library for `${CLAUDE_PLUGIN_ROOT}/agents/nextjs-frontend.md`. The persona holds rules; this file holds patterns.
+Working library for the `nextjs-frontend` skill. The skill holds rules; this file holds patterns.
 
 ---
 

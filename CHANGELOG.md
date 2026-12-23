@@ -6,6 +6,26 @@ The format roughly follows [Keep a Changelog](https://keepachangelog.com/) and t
 
 ---
 
+## [9.1.0] — 2026-12-23
+
+### Fixed
+
+Hints show your own surfaces, common rules always load, cut lists say so:
+
+- **Routing hint, same name.** When the project or the user has an agent, skill, or command with the name of a ForgeBee one, the hint shows their own surface. Their own commands are now read too.
+- **Common rules always load.** `general.md` loads first at session start, in every mode and stack. It now holds a short "Check the Request First" rule, so `forgebee:direct` sessions get it too.
+- **`project-router`** names the commands that set `responseStyle`: `/workflow`, `/team`, and `/growth`, not `/plan`.
+- **`compress-learnings.js`** keeps the articles in old session learnings, so sentences stay complete.
+- **No silent cuts.** Capped task lists, uncommitted changes, debug-statement warnings, type errors, and standing learnings now say that more lines exist.
+
+### Changed
+
+- **One style rule inside an existing file.** Agents match the file's naming, formatting, and structure, write new logic in the standard idiom, and never copy an unsafe pattern. Before, "match existing style" and "Idiom first" had no tie-break.
+- **A test of `/team` on large, vague tickets.** `/team` keeps its specialists. The README has the numbers (docs: record the /team test on large vague tickets).
+- **All stack guides are a library.** The 13 stack guides that were agent files are now skills too: Next.js and Supabase (feat: Next.js and Supabase build guides are a library), then WordPress security, SEO, and content, WooCommerce and SaaS conversion, Next.js SEO and content, Flutter, iOS, n8n, and LLM apps (feat: all stack guides are a library). The main thread loads the matching skill, and the agent with the same name preloads it. No text was cut: each rule is in the skill or in the agent. The skill count is now 52.
+- **What was tested.** Next.js and Supabase had one ticket each, one run per version: same result and same cost as 9.0.0 (docs: record the Next.js and Supabase guide test). For the other 11, we checked that the text is complete, that the hint names the skill, and that the agent preloads it.
+- **Routing hint.** A stack guide shows once, as the skill. "Next.js" with a dot now gives the hint too.
+
 ## [9.0.0] — 2026-12-22
 
 **Theme: the main thread does the work itself and loads knowledge when it needs it; approvals and security findings always reach the user.**

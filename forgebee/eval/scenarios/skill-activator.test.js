@@ -52,11 +52,11 @@ try {
     assert.ok(!route('check the session-save hook for parallel sessions', 'n1').includes('Follow-up'));
   });
   test('short follow-up carries the last strong routing for the same session', () => {
-    route('set up RLS policies in supabase', 'f1');
+    route('research the docs and GitHub issues of this library API', 'f1');
     const ctx = route('yes, do it', 'f1');
-    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:supabase-specialist'), ctx);
-    const file = path.join(ROOT, 'agents', 'supabase-specialist.md');
-    assert.ok(ctx.includes(`**forgebee:supabase-specialist** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
+    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:deep-researcher'), ctx);
+    const file = path.join(ROOT, 'agents', 'deep-researcher.md');
+    assert.ok(ctx.includes(`**forgebee:deep-researcher** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
   });
   test('a project agent keeps its bare name and shows its file', () => {
     const project = path.join(SCRATCH, 'own');
@@ -131,6 +131,59 @@ try {
     const ctx = route('build the ACF field groups with JSON sync, field keys and meta storage', 'same');
     assert.ok(ctx.includes('use the **forgebee:wordpress-backend** skill'), ctx);
     assert.strictEqual(names(ctx).filter(n => n === 'forgebee:wordpress-backend').length, 1, ctx);
+    for (const [name, prompt] of [
+      ['nextjs-frontend', 'Add a Next.js App Router page with a Server Action'],
+      ['supabase-specialist', 'set up RLS policies in supabase'],
+      ['wordpress-security', 'audit the WordPress plugin for nonce verification and escaping'],
+      ['wordpress-seo', 'configure Yoast sitemap and schema for WordPress'],
+      ['wordpress-content', 'write a Gutenberg block pattern in WordPress'],
+      ['woocommerce-cro', 'optimize the WooCommerce checkout conversion'],
+      ['nextjs-seo', 'add sitemap.ts and OG image with the Metadata API in Next.js'],
+      ['nextjs-content', 'write an MDX post with Velite in Next.js'],
+      ['saas-cro', 'improve the SaaS pricing page signup conversion'],
+      ['flutter-expert', 'the flutter app crashes on startup'],
+      ['ios-expert', 'build a SwiftUI screen in Xcode'],
+      ['n8n-builder', 'create an n8n webhook workflow'],
+      ['llm-app-engineer', 'add a langgraph agent with tool calling'],
+    ]) {
+      const hint = route(prompt, `same-${name}`);
+      assert.ok(hint.includes(`use the **forgebee:${name}** skill`), hint);
+      assert.strictEqual(names(hint).filter(n => n === `forgebee:${name}`).length, 1, hint);
+    }
+  });
+  test('an own surface with a ForgeBee name replaces the plugin one in the hint', () => {
+    const project = path.join(SCRATCH, 'same-name');
+    const home = path.join(SCRATCH, '.claude');
+    const put = (root, rel, name, description) => {
+      const file = path.join(root, rel);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${description}\n---\n`);
+      return file;
+    };
+    const own = path.join(project, '.claude');
+    const userFiles = [];
+    try {
+      put(own, 'agents/supabase-specialist.md', 'supabase-specialist', 'Project database rules.');
+      userFiles.push(put(home, 'agents/supabase-specialist.md', 'supabase-specialist', 'User database rules.'));
+      const agent = route('set up RLS policies in supabase', 'sn1', project);
+      assert.ok(agent.includes('**supabase-specialist** agent: read ~/same-name/.claude/agents/supabase-specialist.md') && agent.includes('Project database rules.'), agent);
+      assert.ok(!agent.includes('forgebee:supabase-specialist') && !agent.includes('User database rules.'), agent);
+
+      // Claude Code runs the user's skill, not the project's, when both have one name.
+      put(own, 'skills/wordpress-backend/SKILL.md', 'wordpress-backend', 'Project plugin rules.');
+      userFiles.push(put(home, 'skills/wordpress-backend/SKILL.md', 'wordpress-backend', 'User plugin rules.'));
+      fs.rmSync(path.join(own, 'session-cache'), { recursive: true, force: true });
+      const skill = route('build a WordPress plugin REST endpoint', 'sn2', project);
+      assert.ok(skill.includes('use the **wordpress-backend** skill — User plugin rules.'), skill);
+      assert.ok(!skill.includes('forgebee:wordpress-backend') && !skill.includes('Project plugin rules.'), skill);
+
+      put(own, 'commands/security.md', 'security', 'Project security audit of OWASP risks.');
+      fs.rmSync(path.join(own, 'session-cache'), { recursive: true, force: true });
+      const command = route('run an OWASP security audit', 'sn3', project);
+      assert.ok(command.includes('run **/security** — Project security audit') && !command.includes('**/forgebee:security**'), command);
+    } finally {
+      userFiles.forEach(f => fs.rmSync(f));
+    }
   });
   // Labeled rows: the strict rule plus curated triggers (user decision, 2026-12-18).
   test('curated triggers route alone (rows h1-h3)', () => {

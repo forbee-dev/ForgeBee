@@ -1,6 +1,6 @@
 # woocommerce-cro — Reference Material
 
-Working library for `forgebee/agents/woocommerce-cro.md`. The persona holds the rules. Block checkout comes first; classic hooks are the fallback for stores that still run the shortcode checkout.
+Working library for the `woocommerce-cro` skill. The skill holds the rules. Block checkout comes first; classic hooks are the fallback for stores that still run the shortcode checkout.
 
 ---
 
