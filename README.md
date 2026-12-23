@@ -221,7 +221,7 @@ The `nextjs-frontend` and `supabase-specialist` guides are now skills too. We co
 
 **A later test: large, vague tickets.** Three tickets with false claims (two in a Node service, one in a WordPress block theme) compared today's `/team` with a version in which the main agent writes the code. Both found all 7 false claims before the build, and both passed all 59 hidden checks. The other version cost 10% less in total, but 23% more on the WordPress ticket. So `/team` keeps its specialists.
 
-**Limits.** The tests are small: one or two runs for each case. No test covers PHPUnit, or the Next.js and Supabase guides. The WordPress plugin task and the block theme ticket also passed without their build guides, so they do not show that a guide improves the result.
+**Limits.** The tests are small: one or two runs for each case. No test covers PHPUnit. The Next.js and Supabase guides had one ticket each: as skills they gave the same result at the same cost as the 9.0.0 agent files. The WordPress plugin task and the block theme ticket also passed without their build guides, so they do not show that a guide improves the result.
 
 The tests show equal quality at a lower or equal cost. They do not show better quality.
 
