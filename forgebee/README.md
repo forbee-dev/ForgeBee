@@ -33,7 +33,7 @@ forgebee/
 │   ├── review-all/              # Inline pre-push quality gate
 │   ├── strategy-{advocate,skeptic,judge}/  # Strategy debate triad (context: fork)
 │   ├── surface-ambiguity/       # Catch silent picks mid-task
-│   └── wordpress-{backend,frontend}/, wp-design-system/, phpunit-engineer/, nextjs-frontend/, supabase-specialist/ # Build guides, preloaded by the agents with the same name
+│   └── wordpress-*/, nextjs-*/, wp-design-system/, phpunit-engineer/, woocommerce-cro/, saas-cro/, supabase-specialist/, flutter-expert/, ios-expert/, n8n-builder/, llm-app-engineer/ # Build guides, preloaded by the agents with the same name
 ├── templates/                   # Decision log, addendum, case files, implementer handoff, shared agent blocks, PM starter files
 └── eval/                        # Eval scenarios
 ```
@@ -68,7 +68,7 @@ forgebee/
 ### Counts
 - **39 slash commands** — orchestration, diagnosis, quality, growth, learning, meta
 - **46 specialist agents** — code, growth, debate, WordPress, Next.js, mobile, CRO, tool
-- **41 skills** — 19 inline + 22 context:fork
+- **52 skills** — 30 inline + 22 context:fork
 - **28 lifecycle hooks** across 9 events
 - **8 templates** — decision log, addendum, failure-capture, investigation case file, implementer handoff, prompt-defense baseline, Karpathy principles, web CSS rules
 

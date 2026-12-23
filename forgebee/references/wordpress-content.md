@@ -1,6 +1,6 @@
 # wordpress-content — Reference Material
 
-Working library for `forgebee/agents/wordpress-content.md`. The persona holds the rules.
+Working library for the `wordpress-content` skill. The skill holds the rules.
 
 ---
 

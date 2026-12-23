@@ -52,8 +52,8 @@ and `/audit-self` can aggregate. A review skill has a `## Method` (how to find
 defects), not only a checklist. Debate skills follow
 [`_debate-protocol.md`](./forgebee/skills/_debate-protocol.md).
 
-A build guide (`wordpress-backend`, `wordpress-frontend`, `wp-design-system`,
-`phpunit-engineer`, `nextjs-frontend`, `supabase-specialist`) is written for whoever does the work, the main thread or a specialist. It
+A build guide (a skill with the same name as a stack agent, listed under "Build Guides" in
+`forgebee/INDEX.md`) is written for whoever does the work, the main thread or a specialist. It
 holds the stack rules: targets, standards, checklists, and when to stop and ask. It holds no
 status lines, no spec handoff, and no text about who calls it. Those stay in the agent. Do not
 put a rule in both files.

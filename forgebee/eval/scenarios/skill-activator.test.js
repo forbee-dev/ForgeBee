@@ -52,11 +52,11 @@ try {
     assert.ok(!route('check the session-save hook for parallel sessions', 'n1').includes('Follow-up'));
   });
   test('short follow-up carries the last strong routing for the same session', () => {
-    route('the flutter app crashes on startup', 'f1');
+    route('research the docs and GitHub issues of this library API', 'f1');
     const ctx = route('yes, do it', 'f1');
-    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:flutter-expert'), ctx);
-    const file = path.join(ROOT, 'agents', 'flutter-expert.md');
-    assert.ok(ctx.includes(`**forgebee:flutter-expert** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
+    assert.ok(ctx.includes('Follow-up') && ctx.includes('forgebee:deep-researcher'), ctx);
+    const file = path.join(ROOT, 'agents', 'deep-researcher.md');
+    assert.ok(ctx.includes(`**forgebee:deep-researcher** agent: read ${file} and do the work, or dispatch it`), 'plugin agent hint lacks the choice or the path');
   });
   test('a project agent keeps its bare name and shows its file', () => {
     const project = path.join(SCRATCH, 'own');
@@ -134,6 +134,17 @@ try {
     for (const [name, prompt] of [
       ['nextjs-frontend', 'Add a Next.js App Router page with a Server Action'],
       ['supabase-specialist', 'set up RLS policies in supabase'],
+      ['wordpress-security', 'audit the WordPress plugin for nonce verification and escaping'],
+      ['wordpress-seo', 'configure Yoast sitemap and schema for WordPress'],
+      ['wordpress-content', 'write a Gutenberg block pattern in WordPress'],
+      ['woocommerce-cro', 'optimize the WooCommerce checkout conversion'],
+      ['nextjs-seo', 'add sitemap.ts and OG image with the Metadata API in Next.js'],
+      ['nextjs-content', 'write an MDX post with Velite in Next.js'],
+      ['saas-cro', 'improve the SaaS pricing page signup conversion'],
+      ['flutter-expert', 'the flutter app crashes on startup'],
+      ['ios-expert', 'build a SwiftUI screen in Xcode'],
+      ['n8n-builder', 'create an n8n webhook workflow'],
+      ['llm-app-engineer', 'add a langgraph agent with tool calling'],
     ]) {
       const hint = route(prompt, `same-${name}`);
       assert.ok(hint.includes(`use the **forgebee:${name}** skill`), hint);

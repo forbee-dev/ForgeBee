@@ -1,6 +1,6 @@
 # saas-cro — Reference Material
 
-Working library for `${CLAUDE_PLUGIN_ROOT}/agents/saas-cro.md`. The persona holds rules; this file holds patterns.
+Working library for the `saas-cro` skill. The skill holds rules; this file holds patterns.
 
 ---
 
